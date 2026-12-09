@@ -432,8 +432,71 @@ export const manualJournalDocumentSchema = z.object({
   totals: z.object({ total: money.positive() }),
 }).strict();
 
+// [2026-12-09 01:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-044 (open-ketoan, K-030-3) — docType payroll: khuôn đóng theo open-ketoan PHASE-044 · 00 §4.1; kiểm phép cộng ở Kernel (§4.3)
+const payrollMoney = money.nonnegative();
 /**
- * Schema of any document sent to the accounting intake, chosen by `docType` (sale, returns, purchase, transfer, stock adjustment, cash, payments, manual journal).
+ * Một dòng bảng lương = một nhân viên. Mã nhân viên là mã đã có ở danh mục nhân viên của đơn vị (cửa nạp không tự tạo).
+ * `costGroup` quyết tài khoản chi phí qua khoá của gói định khoản; dòng không mang số tài khoản, không mang dữ liệu cá nhân
+ * (CCCD, MST, số tài khoản ngân hàng). Khuôn đóng: trường lạ bị từ chối.
+ * @bizcity-role CTR DOC
+ */
+export const payrollLineSchema = z.object({
+  lineKey: z.string().trim().min(1).max(64),
+  employeeCode: z.string().trim().min(1).max(64),
+  costGroup: z.enum(['production', 'production_overhead', 'selling', 'admin']),
+  orgUnitCode: z.string().trim().min(1).max(32).optional(),
+  gross: payrollMoney,
+  employeeContrib: z.object({ bhxh: payrollMoney, bhyt: payrollMoney, bhtn: payrollMoney }).strict(),
+  employerContrib: z.object({ bhxh: payrollMoney, bhyt: payrollMoney, bhtn: payrollMoney, kpcd: payrollMoney }).strict(),
+  pit: payrollMoney,
+  advance: payrollMoney.default(0),
+  otherDeductions: z.array(z.object({ reasonCode: z.string().trim().min(1).max(32), amount: money.positive() }).strict()).max(20).default([]),
+  net: payrollMoney,
+}).strict();
+/**
+ * One payroll line, as parsed by `payrollLineSchema`.
+ * @bizcity-role CTR DOC
+ */
+export type PayrollLine = z.infer<typeof payrollLineSchema>;
+
+/**
+ * Bảng lương một chi nhánh × một kỳ (`period` = YYYY-MM, cùng tháng với `docDate`). Không hoá đơn, không thanh toán, không đối tượng
+ * đầu phiếu (đối tượng là nhân viên của từng dòng). Kernel không tính lương: chỉ kiểm `net` từng dòng, tổng, và định khoản.
+ * Sửa bảng lương = `version` mới (sổ tự đảo rồi ghi lại).
+ * @bizcity-role CTR DOC
+ */
+export const payrollDocumentSchema = z.object({
+  docKey: baseDocument.docKey,
+  version: baseDocument.version,
+  branchCode: baseDocument.branchCode,
+  docNo: baseDocument.docNo,
+  docDate: baseDocument.docDate,
+  reasonCode: baseDocument.reasonCode,
+  description: baseDocument.description,
+  sourceSystem: baseDocument.sourceSystem,
+  sourceRef: baseDocument.sourceRef,
+  extra: baseDocument.extra,
+  policyRefs: baseDocument.policyRefs,
+  docType: z.literal('payroll'),
+  // Trường dùng chung của chứng từ mà bảng lương không có: khai "không được có" để Kernel đọc chung trên union, gửi giá trị là lỗi khuôn.
+  internalOnly: z.literal(false).default(false),
+  partner: z.undefined().optional(),
+  employee: z.undefined().optional(),
+  contract: z.undefined().optional(),
+  invoice: z.undefined().optional(),
+  dueDate: z.undefined().optional(),
+  period: z.string().trim().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Kỳ lương phải theo dạng YYYY-MM'),
+  lines: z.array(payrollLineSchema).min(1).max(2000),
+  totals: z.object({ gross: payrollMoney, employerContrib: payrollMoney, net: payrollMoney, total: payrollMoney }).strict(),
+}).strict();
+/**
+ * A payroll document, as parsed by `payrollDocumentSchema`.
+ * @bizcity-role CTR DOC
+ */
+export type PayrollDocument = z.infer<typeof payrollDocumentSchema>;
+
+/**
+ * Schema of any document sent to the accounting intake, chosen by `docType` (sale, returns, purchase, transfer, stock adjustment, cash, payments, manual journal, payroll).
  * @bizcity-role CTR DOC
  */
 export const ingestDocumentSchema = z.discriminatedUnion('docType', [
@@ -447,6 +510,7 @@ export const ingestDocumentSchema = z.discriminatedUnion('docType', [
   customerPaymentDocumentSchema,
   supplierPaymentDocumentSchema,
   manualJournalDocumentSchema,
+  payrollDocumentSchema,
 ]);
 /**
  * Any document accepted by the accounting intake, as parsed by `ingestDocumentSchema`.
@@ -541,7 +605,7 @@ export function isCashDocument(doc: IngestDocument): doc is CashDocument {
  * @bizcity-role DOC
  */
 export function skusOf(doc: IngestDocument): string[] {
-  if (isCashDocument(doc) || doc.docType === 'manual_journal') return [];
+  if (isCashDocument(doc) || doc.docType === 'manual_journal' || doc.docType === 'payroll') return []; // [2026-12-09 01:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-044 (open-ketoan, K-030-3) — bảng lương không có mã hàng
   return [...new Set((doc.lines as { sku: string }[]).map((l) => l.sku).filter(Boolean))];
 }
 
@@ -581,7 +645,7 @@ export const ingestBatchSchema = z.object({
  * mặc định chờ duyệt như mọi loại (đặc tả 3.15 K3): kế toán xem trước khi vào sổ.
  * @bizcity-role CTR DOC
  */
-export const APPROVABLE_DOC_TYPES = ['sale', 'sale_return', 'purchase', 'purchase_return', 'transfer', 'stock_adjustment', 'cash_transfer', 'customer_payment', 'supplier_payment', 'manual_journal'] as const;
+export const APPROVABLE_DOC_TYPES = ['sale', 'sale_return', 'purchase', 'purchase_return', 'transfer', 'stock_adjustment', 'cash_transfer', 'customer_payment', 'supplier_payment', 'manual_journal', 'payroll'] as const; // [2026-12-09 01:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-044 (open-ketoan, K-030-3) — payroll mặc định chờ duyệt (D044-7)
 /**
  * A document type whose posting mode can be set; one of `APPROVABLE_DOC_TYPES`.
  * @bizcity-role CTR DOC
