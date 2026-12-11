@@ -450,7 +450,10 @@ export const payrollLineSchema = z.object({
   employerContrib: z.object({ bhxh: payrollMoney, bhyt: payrollMoney, bhtn: payrollMoney, kpcd: payrollMoney }).strict(),
   pit: payrollMoney,
   advance: payrollMoney.default(0),
-  otherDeductions: z.array(z.object({ reasonCode: z.string().trim().min(1).max(32), amount: money.positive() }).strict()).max(20).default([]),
+  // [2026-12-09 06:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-044 — K-030-3 B3 (Q044-9): đối tượng của tạm ứng trừ lương (mã ở danh mục đối tượng, thường nhóm nhân viên) khi tài khoản tạm ứng bắt buộc đối tượng
+  advancePartnerCode: z.string().trim().min(1).max(64).optional(),
+  // [2026-12-11 11:30 AM khanhtd] PHASE-044 B4 (open-ketoan) — khoản trừ khác mang đối tượng của dòng Có (công đoàn nhận đoàn phí, nhân viên ở danh mục đối tượng với thu hồi) khi tài khoản Có của lý do bắt buộc đối tượng (đóng góp)
+  otherDeductions: z.array(z.object({ reasonCode: z.string().trim().min(1).max(32), amount: money.positive(), partnerCode: z.string().trim().min(1).max(64).optional() }).strict()).max(20).default([]),
   net: payrollMoney,
 }).strict();
 /**
@@ -486,6 +489,8 @@ export const payrollDocumentSchema = z.object({
   invoice: z.undefined().optional(),
   dueDate: z.undefined().optional(),
   period: z.string().trim().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Kỳ lương phải theo dạng YYYY-MM'),
+  // [2026-12-09 06:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-044 — K-030-3 B3 (Q044-9): đối tượng nhận khoản phải nộp (cơ quan BHXH, công đoàn, cơ quan thuế) — mã ở danh mục đối tượng; Kernel gắn vào dòng Có 338x / 3335
+  remitTo: z.object({ insurance: z.string().trim().min(1).max(64).optional(), union: z.string().trim().min(1).max(64).optional(), tax: z.string().trim().min(1).max(64).optional() }).strict().optional(),
   lines: z.array(payrollLineSchema).min(1).max(2000),
   totals: z.object({ gross: payrollMoney, employerContrib: payrollMoney, net: payrollMoney, total: payrollMoney }).strict(),
 }).strict();
