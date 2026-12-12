@@ -52,4 +52,19 @@ Setting only one of them leaves the app degraded or failing on the database. Wit
 
 When a write action asks for an `Idempotency-Key` header, the key must be **8 to 128 characters**. Use one key per intended operation and send the same key when you retry it.
 
+## Optional: signed work receipts for AI agents
+
+<!-- [2026-12-12 09:53 PM Johnny Chu - Chu Hoàng Anh] MAT-10c — optional open-agent bridge (PHASE-007 in bizcity-platform) -->
+
+[open-agent](https://github.com/hoanganh8389/open-agent) lets the AI agent working on your app sign what it did. The app does not depend on it: nothing is added to `package.json`, nothing runs with the app, and there is no account or telemetry. It is experimental.
+
+```bash
+git clone https://github.com/hoanganh8389/open-agent ../open-agent
+git -C ../open-agent checkout 51f5ed106edec4693ffc8a070454631a7a9ac7d2   # 0.1.1
+node ../open-agent/bin/open-agent.mjs init      # find or create the agent of this machine
+node ../open-agent/bin/open-agent.mjs doctor    # what works here, what is missing
+```
+
+To list your public repository in Bizcity Open Library, run `share on`, commit `.bizcity/open-agent.json` to the default branch and add the topic `opensilk`. If your `.gitignore` hides `.bizcity/`, `doctor` says so and shows the three lines that fix it.
+
 Test: `node --test templates/tarball-app/test/tarball.test.mjs`. It packs the current core, installs this app outside the repository with `pnpm install --offline`, and runs every step above on an empty Postgres database.
