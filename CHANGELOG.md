@@ -2,6 +2,8 @@
 
 ## [Chưa phát hành]
 
+- `templates/tarball-app` README: optional open-agent bridge for signed work receipts; no dependency added. <!-- [2026-12-12 09:53 PM Johnny Chu - Chu Hoàng Anh] MAT-10c -->
+
 ### Added (signed-in requests in app tests; pilot PHASE-006 finding 8) <!-- [2026-12-12 05:57 PM Johnny Chu - Chu Hoàng Anh] BAS-05 — signIn -->
 
 - `@bizcity/testing` has `signIn(url, tenantId, { role })`: it creates a user in a tenant of the test database and returns the headers of a valid session. Before, each app signed tokens with an internal function, and a numeric tenant id gave a 401 with no reason. The role is required, and an unknown role or tenant is refused with a clear message.
