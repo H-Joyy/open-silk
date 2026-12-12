@@ -12,9 +12,11 @@ const inCt = (conn) => {
 const tmp = () => `/tmp/oc_3c1_${process.pid}_${Date.now()}.dump`;
 
 export default {
-  async dump(conn, file) {
+  // [2026-12-13 01:38 AM Johnny Chu - Chu Hoàng Anh] UAR-06a-SNAPSHOT — như localInstancePgTools: có dumpAt để xuất đúng ảnh chụp
+  async dumpAt(conn, file, snapshot) { await this.dump(conn, file, snapshot); },
+  async dump(conn, file, snapshot) {
     const c = inCt(conn); const t = tmp();
-    try { chay(docker('exec', ...c.env, CT, 'pg_dump', '--format=custom', `--file=${t}`, ...c.args, c.db), 'pg_dump'); chay(docker('cp', `${CT}:${t}`, file), 'docker cp ra'); }
+    try { chay(docker('exec', ...c.env, CT, 'pg_dump', '--format=custom', `--file=${t}`, ...(snapshot ? [`--snapshot=${snapshot}`] : []), ...c.args, c.db), 'pg_dump'); chay(docker('cp', `${CT}:${t}`, file), 'docker cp ra'); }
     finally { docker('exec', CT, 'rm', '-f', t); }
   },
   async restore(conn, file) {

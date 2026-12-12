@@ -2,7 +2,9 @@
 //   khôi phục vào "môi trường thử" (CSDL B trống), đối soát lược đồ + số dòng + nội dung. Mỗi thao tác một TIẾN TRÌNH THẬT (fixtures/at32-op.mjs),
 //   pg_dump / pg_restore thật trong container máy thử. Không có docker / container ⇒ SKIP (không phải PASS).
 //   Ca chặn: đích không trống ⇒ UAR_RESTORE_TARGET_NOT_EMPTY · bộ phát hành khác ⇒ UAR_ARTIFACT_MISMATCH (cho phép tường minh thì chạy, nêu khác gì)
-//   · tệp dump bị sửa ⇒ UAR_BACKUP_INVALID trước khi chạm CSDL · ghi chen giữa lúc xuất ⇒ UAR_STATE, không để lại tệp dump.
+//   · tệp dump bị sửa ⇒ UAR_BACKUP_INVALID trước khi chạm CSDL.
+// [2026-12-13 01:38 AM Johnny Chu - Chu Hoàng Anh] UAR-06a-SNAPSHOT — ghi chen giữa lúc xuất: công cụ có dumpAt ⇒ xuất vẫn đạt, manifest đúng nội dung tệp (khôi phục khớp);
+//   công cụ chỉ có dump ⇒ vẫn UAR_STATE, không để lại tệp dump.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -81,9 +83,20 @@ test('AT-32 (lõi): xuất ở self-host → khôi phục vào môi trường th
   const sai = op(D, { op: 'restore', file: hong, lock: L1 });
   assert.equal(sai.error?.code, 'UAR_BACKUP_INVALID', JSON.stringify(sai));
 
-  // ⑥ ghi chen giữa lúc xuất ⇒ UAR_STATE, không để lại tệp dump nửa vời
+  // ⑥ app ĐANG GHI trong lúc xuất ⇒ xuất vẫn đạt: đo và pg_dump cùng một ảnh chụp; dòng ghi chen không nằm trong bản này
   const chen = path.join(dir, 'chen.dump');
   const ch = op(A, { op: 'export', file: chen, lock: L1, chenKhiXuat: true });
-  assert.equal(ch.error?.code, 'UAR_STATE', JSON.stringify(ch));
-  assert.equal(existsSync(chen) || existsSync(`${chen}.manifest.json`), false);
+  assert.equal(ch.ok, true, JSON.stringify(ch.error));
+  assert.equal(ch.data.rows['public.at32_hang'], 25, 'manifest theo ảnh chụp, không tính dòng ghi chen');
+  assert.deepEqual(await q(A, 'SELECT count(*)::int n FROM at32_hang'), [{ n: 26 }], 'ghi chen đã xảy ra thật');
+  const E = await csdlTrong('oc_t_at32_e');
+  const rsChen = op(E, { op: 'restore', file: chen, lock: L1 });
+  assert.equal(rsChen.ok, true, JSON.stringify(rsChen.error));
+  assert.deepEqual(await q(E, 'SELECT count(*)::int n FROM at32_hang'), [{ n: 25 }], 'tệp dump khớp manifest');
+
+  // ⑦ công cụ tự viết chỉ có dump (không nhận ảnh chụp) ⇒ giữ kiểm trước / sau: ghi chen ⇒ UAR_STATE, không để lại tệp dump nửa vời
+  const cu = path.join(dir, 'cu.dump');
+  const c7 = op(A, { op: 'export', file: cu, lock: L1, chenKhiXuat: true, khongAnhChup: true });
+  assert.equal(c7.error?.code, 'UAR_STATE', JSON.stringify(c7));
+  assert.equal(existsSync(cu) || existsSync(`${cu}.manifest.json`), false);
 });

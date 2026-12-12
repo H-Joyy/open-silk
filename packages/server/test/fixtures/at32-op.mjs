@@ -1,6 +1,6 @@
 // [2026-12-10 11:51 PM Johnny Chu - Chu Hoàng Anh] UAR-06a (AT-32) — một thao tác xuất / khôi phục trong MỘT tiến trình (như lệnh của người vận hành):
 //   DATABASE_URL chọn nơi chạy (self-host / môi trường thử). pg_dump / pg_restore chạy TRONG container máy thử (TEST_PG_CONTAINER).
-//   argv[2] = JSON { op: 'export' | 'restore', file, lock?, allowOtherArtifact?, chenKhiXuat? }. In JSON { ok, data | error } rồi thoát 0 / 1.
+//   argv[2] = JSON { op: 'export' | 'restore', file, lock?, allowOtherArtifact?, chenKhiXuat?, khongAnhChup? }. In JSON { ok, data | error } rồi thoát 0 / 1.
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 
@@ -13,15 +13,17 @@ const inCt = (conn) => {
   return { db: decodeURIComponent(u.pathname.slice(1)), env: ['-e', `PGPASSWORD=${decodeURIComponent(u.password)}`], args: ['--host=127.0.0.1', '--port=5432', `--username=${decodeURIComponent(u.username)}`] };
 };
 const tmp = `/tmp/oc_at32_${process.pid}.dump`;
+// [2026-12-13 01:38 AM Johnny Chu - Chu Hoàng Anh] UAR-06a-SNAPSHOT — dumpAt (đúng ảnh chụp đã xuất); khongAnhChup ⇒ công cụ kiểu cũ chỉ có dump
 const tools = {
-  async dump(conn, file) {
-    if (arg.chenKhiXuat) { // giả một lần ghi chen giữa lúc xuất (sau lần đo đầu, trước pg_dump)
+  async dumpAt(conn, file, snapshot) { await this.dump(conn, file, snapshot); },
+  async dump(conn, file, snapshot) {
+    if (arg.chenKhiXuat) { // giả một lần ghi chen giữa lúc xuất (trước pg_dump)
       const pg = createRequire(new URL('../../../platform/package.json', import.meta.url))('pg');
       const c = new pg.Client({ connectionString: conn }); await c.connect();
       try { await c.query('INSERT INTO at32_hang (ten) VALUES ($1)', ['chen giua']); } finally { await c.end(); }
     }
     const c = inCt(conn);
-    try { chay(docker('exec', ...c.env, CT, 'pg_dump', '--format=custom', `--file=${tmp}`, ...c.args, c.db), 'pg_dump'); chay(docker('cp', `${CT}:${tmp}`, file), 'docker cp ra'); }
+    try { chay(docker('exec', ...c.env, CT, 'pg_dump', '--format=custom', `--file=${tmp}`, ...(snapshot ? [`--snapshot=${snapshot}`] : []), ...c.args, c.db), 'pg_dump'); chay(docker('cp', `${CT}:${tmp}`, file), 'docker cp ra'); }
     finally { docker('exec', CT, 'rm', '-f', tmp); }
   },
   async restore(conn, file) {
@@ -32,6 +34,7 @@ const tools = {
   },
 };
 
+if (arg.khongAnhChup) delete tools.dumpAt;
 const S = await import('../../dist/index.js');
 let out;
 try {
