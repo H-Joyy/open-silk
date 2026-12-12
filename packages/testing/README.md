@@ -56,6 +56,7 @@ process.exitCode = report.exitCode;
 ## Other helpers
 
 - `addTenant(url, code)` inserts a tenant and returns its id.
+- `signIn(url, tenantId, { role })` creates a user in that tenant and returns `{ userId, headers }` for `app.inject({ headers })`. The role is required; test each action with a role that may use it and one that may not.
 - `testServer(opts)` is `createServer` with the `dev` profile, for `app.inject(...)` (no listen). Close it in `after()`.
 - `testDbName(name)` returns the real database name, with the folder suffix.
 

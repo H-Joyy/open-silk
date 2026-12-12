@@ -5,7 +5,7 @@
 //   Rút từ hai bản đang trùng: platform/test/_csdl.mjs (csdlMoi) và open-cake apps/api/test/fresh-db.ts (R-CORE-10 đường A).
 //   freshDb: một CSDL sạch mỗi tệp test (xoá nếu còn), migration lõi + app qua migrate() của @bizcity/server, vai app KHÔNG đặc quyền được cấp DML,
 //   đặt DATABASE_URL và kiểm lõi CHƯA nạp config trước đó (L-159 TEST-ENV-ORDER: nạp sớm ⇒ truy vấn đi vào CSDL mặc định của lõi).
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import pg from 'pg';
 import type { CreateServerOptions, ServerHandle } from '@bizcity/server';
 
@@ -114,6 +114,39 @@ export async function addTenant(url: string, code: string, name = code): Promise
     const r = await c.query('INSERT INTO tenants (id, code, name) VALUES ((SELECT coalesce(max(id), 0) + 1 FROM tenants), $1, $2) RETURNING id', [code, name]);
     return String(r.rows[0].id);
   } finally { await c.end(); }
+}
+
+// [2026-12-12 05:57 PM Johnny Chu - Chu Hoàng Anh] BAS-05 — signIn: phiên đăng nhập cho test của app (pilot PHASE-006 phát hiện 8, quan sát opensilk-pilot-dieu-chuyen:obs-0002; chủ duyệt 2026-12-12)
+/**
+ * Options for `signIn`. `role` has no default on purpose: a test that signs in as the owner by accident hides missing permission checks.
+ * @bizcity-role TST CTR
+ */
+export interface SignInOptions {
+  /** A core role or one registered by the app (`registerRoles`). */
+  role: string;
+  name?: string;
+}
+
+/**
+ * Create a user in a tenant of a test database and return its id and the headers of a signed session, ready for `app.inject({ headers })`.
+ * Throws when the role is unknown, the tenant does not exist or `NODE_ENV` is `production`. The user has no usable password.
+ * @bizcity-role TST
+ */
+export async function signIn(url: string, tenantId: string | number, opts: SignInOptions): Promise<{ userId: string; headers: { authorization: string } }> {
+  if (process.env.NODE_ENV === 'production') throw new Error('signIn is for tests only: NODE_ENV is production');
+  const { isKnownRole, listRoles } = await import('@bizcity/platform/core/roles');
+  if (!isKnownRole(opts.role)) throw new Error(`signIn: unknown role "${opts.role}" (known: ${listRoles().map((r) => r.key).join(', ')}); import the module that registers the app roles first`);
+  const tid = String(tenantId); // vé có tid là số bị verifySession từ chối ⇒ 401 không nói lý do
+  const name = opts.name ?? `Test ${opts.role}`;
+  const c = new pg.Client({ connectionString: url }); await c.connect();
+  let userId: string;
+  try {
+    if (!(await c.query('SELECT 1 FROM tenants WHERE id::text = $1', [tid])).rowCount) throw new Error(`signIn: tenant ${tid} does not exist; call addTenant first`);
+    const r = await c.query('INSERT INTO users (tenant_id, email, full_name, password_hash, role) VALUES ($1, $2, $3, $4, $5) RETURNING id', [tid, `${randomUUID()}@test.invalid`, name, '!', opts.role]);
+    userId = String(r.rows[0].id);
+  } finally { await c.end(); }
+  const { signSession } = await import('@bizcity/platform/core/security/tokens');
+  return { userId, headers: { authorization: `Bearer ${await signSession({ sub: userId, tid, role: opts.role, name })}` } };
 }
 
 /**

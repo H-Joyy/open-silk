@@ -4,7 +4,7 @@
  "coreVersion": "0.8.0-beta.21",
  "consumers": {
   "open-ketoan": {
-   "ref": "origin/dev@31a406c5",
+   "ref": "origin/dev@645bae11",
    "paths": [
     "@bizcity/contracts",
     "@bizcity/module-sdk",
@@ -71,6 +71,7 @@
     "@bizcity/platform/core/security/tokens",
     "@bizcity/platform/core/security/tool-password",
     "@bizcity/platform/core/settings",
+    "@bizcity/platform/core/settings-actions",
     "@bizcity/platform/core/tracing",
     "@bizcity/platform/core/users-admin-actions",
     "@bizcity/platform/core/version",
@@ -1685,6 +1686,17 @@
    "VALUES_STORAGE": {"kind":"const","sig":"ee3d70398222e914"},
    "writeTenantSection": {"kind":"function","sig":"5aa8fec59bbad43f","params":["!0a276e36c919a771","!473287f8298dba71","!473287f8298dba71","!b23a6a8439c0dde5"]}
   },
+  "@bizcity/platform/core/settings-actions": {
+   "isSecretSettingKey": {"kind":"const","sig":"0acbfb0fc7461f84","params":["!473287f8298dba71"]},
+   "SETTINGS_ACTIONS": {"kind":"const","sig":"40ecd92383c7c248"},
+   "SETTINGS_RECENT_DAYS": {"kind":"const","sig":"999b0d95215cdffb"},
+   "settingsGetAction": {"kind":"const","sig":"c0782d3ad13e7c2b"},
+   "settingsHistoryAction": {"kind":"const","sig":"98a22d4a44b8725d"},
+   "settingsImpactAction": {"kind":"const","sig":"0ea82f5befc56293"},
+   "settingsOverviewAction": {"kind":"const","sig":"32dda0d7f9903075"},
+   "settingsSetAction": {"kind":"const","sig":"37e977a68a2be5f6"},
+   "settingsValuesAction": {"kind":"const","sig":"06f9050d33f06d39"}
+  },
   "@bizcity/platform/core/tracing": {
    "_setTracingSdkLoader": {"kind":"function","sig":"129f49c102875c18","params":["?05ef08961ae02e76"]},
    "addLocalSpanSink": {"kind":"function","sig":"6662d1b597cfad65","params":["!f9ed8609573f393f"]},
@@ -2106,6 +2118,8 @@
    "FreshDbOptions": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"appRole":"?473287f8298dba71","migrations":"?7cded63bf3338a12"}},
    "HookIdempotentOptions": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"by":"?473287f8298dba71","watch":"?95fd5e34e312d864"}},
    "HookIdempotentResult": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"diff":"!5444db1618399858","hook":"!b845ac3a2df05d0a","ok":"!bf84d3d60e93cc95","tables":"!5444db1618399858"}},
+   "signIn": {"kind":"function","sig":"768f7780a2e4bd48","params":["!473287f8298dba71","!15e51ab172fa7063","!e640037144dc3ad7"]},
+   "SignInOptions": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"name":"?473287f8298dba71","role":"!473287f8298dba71"}},
    "testDbName": {"kind":"function","sig":"547d1852bdb26d96","params":["!473287f8298dba71","?473287f8298dba71","?8feaed7c955e3c4a"]},
    "testDbSkip": {"kind":"const","sig":"8a140e1da237c3b4","params":["?8feaed7c955e3c4a"]},
    "testServer": {"kind":"function","sig":"236ad5b3ddb6ace3","params":["?b766118a0a1c1334"]}
