@@ -2,6 +2,11 @@
 
 ## [Chưa phát hành]
 
+## [0.8.0-beta.22] — 2026-12-12
+<!-- [2026-12-12 10:41 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.8.0-beta.22 — lane R (chủ duyệt "đồng ý", 2026-12-12) -->
+
+> **Pre-release.** Contains every change merged into `main` after the beta.21 tag (`5c086dc9`), up to `27524d3b`: a TSDoc summary and a `@bizcity-role` tag on every public symbol (META-2), `signIn` in `@bizcity/testing`, document schemas and types re-exported by `@bizcity/module-sdk`, and backup dumps readable by the service account only. No new core migration, no breaking change.
+
 - `templates/tarball-app` README: optional open-agent bridge for signed work receipts; no dependency added. <!-- [2026-12-12 09:53 PM Johnny Chu - Chu Hoàng Anh] MAT-10c -->
 
 ### Added (signed-in requests in app tests; pilot PHASE-006 finding 8) <!-- [2026-12-12 05:57 PM Johnny Chu - Chu Hoàng Anh] BAS-05 — signIn -->
