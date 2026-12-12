@@ -48,3 +48,31 @@ test('addTenant + testServer: readiness schema pass, vai không đặc quyền �
   assert.equal(r.checks.schema, 'pass', JSON.stringify(r.checks));
   assert.equal(r.checks.role, 'pass', JSON.stringify(r.checks));
 });
+
+// [2026-12-12 05:57 PM Johnny Chu - Chu Hoàng Anh] BAS-05 — signIn
+test('signIn: phiên dùng được ngay, đúng đơn vị và vai; tenantId là số vẫn đúng; hai đơn vị không lẫn', { skip }, async () => {
+  const { registerRoles } = await import('@bizcity/platform/core/roles');
+  registerRoles('kit-app', [{ key: 'viewer', label: 'Người xem', permissions: [] }]);
+  const a = await T.addTenant(db.url, 'kit-a'); const b = await T.addTenant(db.url, 'kit-b');
+  const { authMeAction } = await import('@bizcity/platform/core/auth-actions');
+  const s = await T.testServer({ migrations: [{ name: 'kit-app', dir: mig }], actions: [authMeAction] }); handles.push(s);
+  const me = async (headers) => { const r = await s.app.inject({ url: '/api/v1/auth/me', headers }); return { status: r.statusCode, body: r.json() }; };
+  assert.equal((await me({})).status, 401);
+  const ua = await T.signIn(db.url, a, { role: 'owner' });
+  const ub = await T.signIn(db.url, Number(b), { role: 'viewer', name: 'Người xem' });
+  const ra = await me(ua.headers); const rb = await me(ub.headers);
+  assert.equal(ra.status, 200, JSON.stringify(ra.body)); assert.equal(rb.status, 200, JSON.stringify(rb.body));
+  assert.deepEqual([String(ra.body.data.user.id), String(ra.body.data.tenant.id), ra.body.data.role], [ua.userId, a, 'owner']);
+  assert.deepEqual([String(rb.body.data.user.id), String(rb.body.data.tenant.id), rb.body.data.role], [ub.userId, b, 'viewer']);
+});
+
+test('signIn: vai lạ, đơn vị không có, môi trường production ⇒ báo rõ, không tạo người dùng', { skip }, async () => {
+  const id = await T.addTenant(db.url, 'kit-c');
+  await assert.rejects(T.signIn(db.url, id, { role: 'khong_co' }), /unknown role "khong_co" \(known: .*owner/);
+  await assert.rejects(T.signIn(db.url, id, {}), /unknown role/);
+  await assert.rejects(T.signIn(db.url, '999999', { role: 'owner' }), /tenant 999999 does not exist/);
+  const cu = process.env.NODE_ENV; process.env.NODE_ENV = 'production';
+  try { await assert.rejects(T.signIn(db.url, id, { role: 'owner' }), /tests only/); } finally { if (cu === undefined) delete process.env.NODE_ENV; else process.env.NODE_ENV = cu; }
+  const pg = (await import('pg')).default; const c = new pg.Client({ connectionString: db.url }); await c.connect();
+  try { assert.equal((await c.query('SELECT count(*)::int AS n FROM users WHERE tenant_id = $1', [id])).rows[0].n, 0); } finally { await c.end(); }
+});

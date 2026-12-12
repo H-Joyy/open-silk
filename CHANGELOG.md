@@ -2,6 +2,10 @@
 
 ## [Chưa phát hành]
 
+### Added (signed-in requests in app tests; pilot PHASE-006 finding 8) <!-- [2026-12-12 05:57 PM Johnny Chu - Chu Hoàng Anh] BAS-05 — signIn -->
+
+- `@bizcity/testing` has `signIn(url, tenantId, { role })`: it creates a user in a tenant of the test database and returns the headers of a valid session. Before, each app signed tokens with an internal function, and a numeric tenant id gave a 401 with no reason. The role is required, and an unknown role or tenant is refused with a clear message.
+
 ### Security
 - `backupSite` now writes the dump and its manifest readable by the service account only (`0600`; newly created folders `0700`). Before, they followed the process umask, usually `0644`, so any local account could read the whole database. **If another account copies your backups (host cron, rsync under a different user), give it access explicitly.** Existing files keep their old permissions: run `chmod -R go-rwx <backup folder>` once. <!-- [2026-12-12 03:27 PM Johnny Chu - Chu Hoàng Anh] LCL-ASSET — quyền tệp sao lưu -->
 
