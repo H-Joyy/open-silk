@@ -1,10 +1,10 @@
 {
  "schema": "bizcity_api_surface@1",
  "$comment": "UAR-AT-10 — sinh bằng tools/api-surface.mjs --write; KHÔNG sửa tay. Phá vỡ ⇒ --check thoát 1.",
- "coreVersion": "0.8.0-beta.22",
+ "coreVersion": "0.8.0",
  "consumers": {
   "open-ketoan": {
-   "ref": "origin/dev@1c99dfb7",
+   "ref": "origin/dev@91e93ab1",
    "paths": [
     "@bizcity/contracts",
     "@bizcity/module-sdk",
@@ -87,7 +87,6 @@
     "@bizcity/platform/db/site-provisioner",
     "@bizcity/platform/db/site-registry",
     "@bizcity/platform/db/types",
-    "@bizcity/platform/inspect/actions",
     "@bizcity/platform/inspect/collector",
     "@bizcity/platform/system/diagnostics",
     "@bizcity/server",
@@ -2078,7 +2077,7 @@
    "InstanceArtifact": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"appId":"!5eeb3f060ece16de","appVersion":"!5eeb3f060ece16de","coreDigest":"!5eeb3f060ece16de","coreVersion":"!473287f8298dba71","lockDigest":"!5eeb3f060ece16de"}},
    "InstanceEvent": {"kind":"type","sig":"6ae24acb3e5ecc4e"},
    "InstanceExportManifest": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"artifact":"!96b84726954d993c","createdAt":"!473287f8298dba71","dump":"!c30d5bd5cb342f92","format":"!586c5936b1e1bae9","rows":"!8339a473d2fee50f","schemas":"!da57c00e8bb8f29d","schemaVersion":"!5eeb3f060ece16de"}},
-   "InstancePgTools": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"dump":"!5aa8fec59bbad43f#!473287f8298dba71,!473287f8298dba71","restore":"!5aa8fec59bbad43f#!473287f8298dba71,!473287f8298dba71"}},
+   "InstancePgTools": {"kind":"type","sig":"36a9e7f1c95b82ff","members":{"dump":"!5aa8fec59bbad43f#!473287f8298dba71,!473287f8298dba71","dumpAt":"?5aa8fec59bbad43f#!473287f8298dba71,!473287f8298dba71,!473287f8298dba71","restore":"!5aa8fec59bbad43f#!473287f8298dba71,!473287f8298dba71"}},
    "InstanceState": {"kind":"type","sig":"899218a5481d8f29"},
    "latestInstanceBackup": {"kind":"function","sig":"86d2fa67ff1e1975","params":["!473287f8298dba71","!473287f8298dba71"]},
    "LEASE_CLASS": {"kind":"const","sig":"ce7009041a2f2d49"},
