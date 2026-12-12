@@ -2,6 +2,8 @@
 
 ## [Chưa phát hành]
 
+- App templates install with pnpm 9 again: `pnpm-workspace.yaml` lists `packages` (pnpm 9 failed with "packages field missing or empty"). <!-- [2026-12-13 01:14 AM Johnny Chu - Chu Hoàng Anh] -->
+
 - Contributor rule: a new or changed exported function carries a Vietnamese `@bizcity-use` line ("when to use it"), collected by the Bizcity Open Library search. <!-- [2026-12-13 12:12 AM Johnny Chu - Chu Hoàng Anh] LCL -->
 
 ## [0.8.0-beta.22] — 2026-12-12
