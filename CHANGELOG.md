@@ -2,6 +2,8 @@
 
 ## [Chưa phát hành]
 
+- Contributor rule: a new or changed exported function carries a Vietnamese `@bizcity-use` line ("when to use it"), collected by the Bizcity Open Library search. <!-- [2026-12-13 12:12 AM Johnny Chu - Chu Hoàng Anh] LCL -->
+
 ## [0.8.0-beta.22] — 2026-12-12
 <!-- [2026-12-12 10:41 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.8.0-beta.22 — lane R (chủ duyệt "đồng ý", 2026-12-12) -->
 
