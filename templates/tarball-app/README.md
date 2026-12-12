@@ -13,6 +13,18 @@ modules/hello/        one module: bizcity.module.json + module.mjs (imports only
 migrations/           the app's own SQL migrations, numbered from 0100 (the runner sorts core 00xx and app files together by name)
 ```
 
+## Start a business repository from it
+
+<!-- [2026-12-13 02:41 AM Johnny Chu - Chu Hoàng Anh] BAS-09 — one INIT path: this folder is the runtime, the starter command adds the documents -->
+
+This folder is the runtime half. The other half is a set of documents: canon, architecture, domain model, business spec, capability map, acceptance, contributing guide. They come from one command, `opensilk.mjs starter`, run by the [`opensilk-init`](https://github.com/hoanganh8389/opensilk-agent-kit) skill. It pins its sources and never overwrites a file you already have.
+
+1. Copy this folder into the new repository.
+2. Ask your coding agent to use `opensilk-init`, or run `fetch` then `starter` from a kit yourself.
+3. Write `docs/BUSINESS-SPEC.md` with one worked example in numbers, then replace `modules/hello/`.
+
+None of this needs an account, and the app runs without the documents.
+
 ## Run it
 
 ```bash
