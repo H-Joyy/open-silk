@@ -2,6 +2,8 @@
 
 ## [Chưa phát hành]
 
+- **Sửa (K1):** `exportInstance` / `bizcity instance export | backup` đo lược đồ, số dòng và chạy pg_dump trên **cùng một ảnh chụp** (`pg_export_snapshot` + `--snapshot`) — app đang ghi vẫn sao lưu được; trước đây lỗi `UAR_STATE` "the database changed while it was being exported". `InstancePgTools` thêm `dumpAt?` (tuỳ chọn); bộ công cụ tự viết không có nó giữ luật cũ. App nguồn: open-ketoan (S046-8 lát 3c-2). <!-- [2026-12-13 01:39 AM Johnny Chu - Chu Hoàng Anh] UAR-06a-SNAPSHOT -->
+
 - App templates install with pnpm 9 again: `pnpm-workspace.yaml` lists `packages` (pnpm 9 failed with "packages field missing or empty"). <!-- [2026-12-13 01:14 AM Johnny Chu - Chu Hoàng Anh] -->
 
 - Contributor rule: a new or changed exported function carries a Vietnamese `@bizcity-use` line ("when to use it"), collected by the Bizcity Open Library search. <!-- [2026-12-13 12:12 AM Johnny Chu - Chu Hoàng Anh] LCL -->

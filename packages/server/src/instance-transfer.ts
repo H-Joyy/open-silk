@@ -4,7 +4,8 @@
 // [2026-12-10 11:49 PM Johnny Chu - Chu Hoàng Anh] UAR-06a (AT-32) — xuất / khôi phục MỘT app (một CSDL) giữa hai nơi chạy cùng bộ phát hành:
 //   self-host ⇄ môi trường thử Open-Setup. Lõi chỉ làm phần di động được và kiểm được; Open-Setup gọi hai thao tác này (runbook docs/uar/AT-32-*).
 /**
- * exportInstance  pg_dump -Fc CSDL của app (DATABASE_URL) → `<file>` + `<file>.manifest.json`:
+ * exportInstance  pg_dump -Fc CSDL của app (DATABASE_URL) → `<file>` + `<file>.manifest.json`, đo và dump trên CÙNG một ảnh chụp
+ *                 (pg_export_snapshot ⇒ pg_dump --snapshot) nên app đang ghi vẫn xuất được:
  *                 định dạng · bộ phát hành (digest lock, bản lõi, vân mã lõi) · phiên bản lược đồ · vân lược đồ từng schema · số dòng
  *                 từng bảng · sha256 + kích thước tệp dump.
  * restoreInstance kiểm sha256 → kiểm cùng bộ phát hành (digest lock / bản lõi; khác ⇒ UAR_ARTIFACT_MISMATCH trừ khi cho phép) → CSDL đích
@@ -53,6 +54,11 @@ export interface InstanceExportManifest {
  */
 export interface InstancePgTools {
   dump(connectionString: string, file: string): Promise<void>;
+  /**
+   * pg_dump of exactly the exported snapshot (`--snapshot`). With it, an export succeeds while the app keeps writing. A tool set without it keeps
+   * the older rule: the export fails with `UAR_STATE` if anything changed during the dump.
+   */
+  dumpAt?(connectionString: string, file: string, snapshot: string): Promise<void>;
   restore(connectionString: string, file: string): Promise<void>;
 }
 
@@ -70,6 +76,11 @@ export const localInstancePgTools: InstancePgTools = {
   async dump(url, file) {
     const c = conn(url);
     const r = await run('pg_dump', ['--format=custom', `--file=${file}`, ...c.args, c.db], c.env);
+    if (r.code !== 0) throw toolFail('pg_dump', r);
+  },
+  async dumpAt(url, file, snapshot) {
+    const c = conn(url);
+    const r = await run('pg_dump', ['--format=custom', `--file=${file}`, `--snapshot=${snapshot}`, ...c.args, c.db], c.env);
     if (r.code !== 0) throw toolFail('pg_dump', r);
   },
   async restore(url, file) {
@@ -146,23 +157,45 @@ export interface ExportInstanceOptions {
   now?: () => Date;
 }
 
+// [2026-12-13 01:39 AM Johnny Chu - Chu Hoàng Anh] UAR-06a-SNAPSHOT — trước đây đo trước + sau pg_dump và đòi bằng nhau ⇒ app đang ghi thì sao lưu đêm trượt. Nay như
+//   sao lưu site (UAR-AT-20): giao dịch REPEATABLE READ giữ ảnh chụp mở suốt pg_dump, đo trong chính ảnh đó. Dump TRƯỚC, đo SAU: lỗi khi đo
+//   không làm hỏng giao dịch giữ ảnh chụp giữa lúc pg_dump đang dùng nó. Tắt idle_in_transaction_session_timeout: dump lâu không bị ngắt.
+async function dumpSnapshot(tools: InstancePgTools, url: string, file: string): Promise<Pick<InstanceExportManifest, 'schemaVersion' | 'schemas' | 'rows'>> {
+  return withClient(async (q) => {
+    await q.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
+    try {
+      await q.query('SET LOCAL idle_in_transaction_session_timeout = 0');
+      const { id } = (await q.query<{ id: string }>('SELECT pg_export_snapshot() AS id')).rows[0]!;
+      await tools.dumpAt!(url, file, id);
+      return await measure(q);
+    } finally {
+      await q.query('ROLLBACK').catch(() => {}); // chỉ đọc — không có gì để ghi lại; lỗi gốc (nếu có) được ném tiếp
+    }
+  });
+}
+
+/** Công cụ không nhận ảnh chụp: đo trước và sau, khác nhau ⇒ không ghi manifest sai. */
+async function dumpUnchanged(tools: InstancePgTools, url: string, file: string): Promise<Pick<InstanceExportManifest, 'schemaVersion' | 'schemas' | 'rows'>> {
+  const before = await withClient(measure);
+  await tools.dump(url, file);
+  const after = await withClient(measure);
+  if (JSON.stringify(before) !== JSON.stringify(after)) {
+    throw new UarError('UAR_STATE', 'the database changed while it was being exported', [],
+      'Stop writes to this app (drain the server), then run the export again — or give the pg tools a dumpAt (--snapshot).');
+  }
+  return after;
+}
+
 export async function exportInstanceAt(opts: ExportInstanceOptions): Promise<InstanceExportManifest> {
   const tools = opts.tools ?? localInstancePgTools;
-  const before = await withClient(measure);
-  await tools.dump(process.env.DATABASE_URL!, opts.file);
-  const after = await withClient(measure);
-  // Ghi chen giữa lúc xuất ⇒ số dòng đo được không khớp bản dump: báo lỗi thay vì ghi manifest sai (dừng ghi rồi xuất lại).
-  if (JSON.stringify(before) !== JSON.stringify(after)) {
-    await unlink(opts.file).catch(() => {});
-    throw new UarError('UAR_STATE', 'the database changed while it was being exported', [],
-      'Stop writes to this app (drain the server), then run the export again.');
-  }
+  const measured = await (tools.dumpAt ? dumpSnapshot : dumpUnchanged)(tools, process.env.DATABASE_URL!, opts.file)
+    .catch(async (e: unknown) => { await unlink(opts.file).catch(() => {}); throw e; }); // không để lại tệp dump nửa vời
   const st = await stat(opts.file);
   const manifest: InstanceExportManifest = {
     format: INSTANCE_EXPORT_FORMAT,
     createdAt: (opts.now ?? (() => new Date()))().toISOString(),
     artifact: await instanceArtifact(opts.lock),
-    ...after,
+    ...measured,
     dump: { file: opts.file.split(/[\\/]/).pop()!, bytes: st.size, sha256: await sha256(opts.file) },
   };
   await writeFile(`${opts.file}.manifest.json`, JSON.stringify(manifest, null, 2) + '\n');
