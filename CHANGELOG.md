@@ -2,6 +2,12 @@
 
 ## [Chưa phát hành]
 
+## [0.8.0] — 2026-12-13
+
+<!-- [2026-12-13 02:16 AM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.8.0 — bản chính thức, chủ dự án quyết 13/12 -->
+
+> **Bản chính thức đầu tiên của dòng 0.8** (hết beta). Gồm mọi thay đổi sau `v0.8.0-beta.22`. Nâng từ 0.7.x: đọc [docs/UPGRADING-0.8.md](docs/UPGRADING-0.8.md). Chủ dự án cho phát hành khi một số điều kiện chốt chưa đạt; phần nợ ghi ở [55-DIEU-KIEN-0-8-0 §4](docs/phases/PHASE-004-CORE-DOC-LAP/55-DIEU-KIEN-0-8-0.md).
+
 - **Sửa (K1):** `exportInstance` / `bizcity instance export | backup` đo lược đồ, số dòng và chạy pg_dump trên **cùng một ảnh chụp** (`pg_export_snapshot` + `--snapshot`) — app đang ghi vẫn sao lưu được; trước đây lỗi `UAR_STATE` "the database changed while it was being exported". `InstancePgTools` thêm `dumpAt?` (tuỳ chọn); bộ công cụ tự viết không có nó giữ luật cũ. App nguồn: open-ketoan (S046-8 lát 3c-2). <!-- [2026-12-13 01:39 AM Johnny Chu - Chu Hoàng Anh] UAR-06a-SNAPSHOT -->
 
 - App templates install with pnpm 9 again: `pnpm-workspace.yaml` lists `packages` (pnpm 9 failed with "packages field missing or empty"). <!-- [2026-12-13 01:14 AM Johnny Chu - Chu Hoàng Anh] -->
