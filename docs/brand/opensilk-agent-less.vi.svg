@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 470" width="1200" height="470" role="img" aria-label="Agent Less. Build More. Less Rebuilding, Less Rewriting, Less Rediscovery.">
+  <!-- [2026-12-14 12:35 AM Johnny Chu - Chu Hoàng Anh] AGENT-LESS — hero: one strong point, three Less, red on white (docs/BRAND.md) -->
+  <rect width="1200" height="470" fill="#ffffff"/>
+  <rect width="1200" height="8" fill="#E6040E"/>
+  <g font-family="'Segoe UI', Inter, Arial, sans-serif" fill="#13171A" text-anchor="middle">
+    <text x="600" y="92" font-size="58" font-weight="800" fill="#E6040E">Agent Less. Build More.</text>
+    <text x="600" y="136" font-size="24">Sao phải trả tiền cho AI để giải lại bài toán đã giải rồi?</text>
+    <rect x="40" y="172" width="352" height="200" rx="14" fill="#ffffff" stroke="#E6040E" stroke-width="2"/>
+    <text x="216" y="222" font-size="30" font-weight="800">Less Rebuilding</text>
+    <text x="216" y="272" font-size="22">Dùng lại nền tảng</text>
+    <text x="216" y="304" font-size="22">thay vì dựng lại</text>
+    <text x="216" y="348" font-size="20" font-weight="700" fill="#E6040E">OpenSilk Framework</text>
+    <rect x="424" y="172" width="352" height="200" rx="14" fill="#ffffff" stroke="#E6040E" stroke-width="2"/>
+    <text x="600" y="222" font-size="30" font-weight="800">Less Rewriting</text>
+    <text x="600" y="272" font-size="22">Dùng lại function</text>
+    <text x="600" y="304" font-size="22">và năng lực đã có</text>
+    <text x="600" y="348" font-size="20" font-weight="700" fill="#E6040E">Open Library</text>
+    <rect x="808" y="172" width="352" height="200" rx="14" fill="#ffffff" stroke="#E6040E" stroke-width="2"/>
+    <text x="984" y="222" font-size="30" font-weight="800">Less Rediscovery</text>
+    <text x="984" y="272" font-size="22">Dùng lại tri thức</text>
+    <text x="984" y="304" font-size="22">nghiệp vụ đã tích luỹ</text>
+    <text x="984" y="348" font-size="20" font-weight="700" fill="#E6040E">Silk Thread</text>
+    <text x="600" y="430" font-size="22">Càng xây nhiều, càng ít phải xây lại.</text>
+  </g>
+</svg>
