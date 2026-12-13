@@ -2,8 +2,8 @@
 // [2026-12-13 02:26 PM Johnny Chu - Chu Hoàng Anh] PHASE-007 ATR-AT-02/07/08/10 — chạy THẬT qua CLI bizcity-test trên repo git mẫu: tiến trình thật, sổ bằng chứng thật
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { spawn, spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -163,4 +163,59 @@ writeFileSync(out, JSON.stringify({ testResults: args.filter((a) => a.endsWith('
   assert.equal(cli(r, ['inspect', '--run-id', run.id, '--require-full']).code, 0);
   const checker = process.env.BIZCITY_PLATFORM_DIR && path.join(process.env.BIZCITY_PLATFORM_DIR, 'tools', 'verification-run-check.mjs');
   if (checker) assert.equal(spawnSync(process.execPath, [checker, '--file', path.join(r.root, 'runs', run.id, 'manifest.json')]).status, 0, 'manifest qua bộ kiểm chuẩn của platform');
+});
+
+// [2026-12-13 07:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-007 ATR-AT-07 — ca chưa chạy (worker Vitest chết), cây tiến trình khi quá giờ, ngắt bằng tín hiệu
+// khuôn đúng như Vitest 2.1.5 ghi khi một worker bị giết: success true, tệp "passed", ca "pending" (kể cả ca đã chạy xong)
+test('worker chết giữa chừng: tệp "passed" mà ca "pending" ⇒ không PASS, kể cả khi mã thoát 0 và có allowSkips', () => {
+  const fake = `import { writeFileSync } from 'node:fs';
+const args = process.argv.slice(2);
+if (args[0] === 'list') { console.log(JSON.stringify([{ file: process.cwd() + '/test/a.test.ts' }])); process.exit(0); }
+const out = args.find((a) => a.startsWith('--outputFile.json=')).slice(18);
+writeFileSync(out, JSON.stringify({ success: true, testResults: [{ name: process.cwd() + '/test/a.test.ts', status: 'passed', assertionResults: [{ status: 'pending' }, { status: 'skipped' }, { status: 'pending' }] }] }));
+`;
+  const r = repo({ 'test/a.test.ts': '', 'fake.mjs': fake }, { runner: 'vitest', suffix: ['.test.ts'], command: ['node', 'fake.mjs'], allowSkips: [{ file: 'test/a.test.ts', max: 9, reason: 'khai rộng tay' }] });
+  const run = cli(r, ['run']);
+  assert.equal(run.code, 1, run.out);
+  assert.match(run.out, /FILE_NOT_RUN test\/a\.test\.ts: 2 case\(s\) never ran/);
+  assert.notEqual(manifest(r, run.id).status, 'PASS');
+  assert.equal(manifest(r, run.id).counts.cancelled, 2);
+});
+
+// tệp test treo, trước đó đẻ một tiến trình cháu ghi pid ra tệp
+const hang = (pidFile) => `import { test } from 'node:test';
+import { spawn } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
+test('treo', async () => {
+  const c = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });
+  writeFileSync(${JSON.stringify(pidFile)}, String(c.pid));
+  await new Promise((ok) => setTimeout(ok, 120_000));
+});
+`;
+const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
+const gone = async (pid) => { for (let i = 0; i < 100 && alive(pid); i += 1) await new Promise((ok) => setTimeout(ok, 100)); return !alive(pid); };
+
+test('quá giờ một mẻ ⇒ TIMEOUT và không còn tiến trình cháu nào sống', async () => {
+  const pidFile = path.join(TMP, 'grandchild-timeout.pid');
+  const r = repo({ 'test/a.test.mjs': hang(pidFile) }, { timeoutMs: 8000 });
+  const run = cli(r, ['run']);
+  assert.equal(run.code, 1, run.out);
+  assert.equal(manifest(r, run.id).status, 'TIMEOUT');
+  assert.equal(await gone(Number(readFileSync(pidFile, 'utf8'))), true, 'tiến trình cháu còn sống sau khi mẻ quá giờ');
+});
+
+test('ngắt bằng SIGINT ⇒ lượt ABORTED, có manifest, không còn tiến trình cháu', { skip: process.platform === 'win32' && 'Windows không gửi được SIGINT cho tiến trình con' }, async () => {
+  const pidFile = path.join(TMP, 'grandchild-signal.pid');
+  const r = repo({ 'test/a.test.mjs': hang(pidFile) });
+  const env = { ...process.env };
+  delete env.NODE_TEST_CONTEXT;
+  const child = spawn(process.execPath, [BIN, 'run', '--config', path.join(r.dir, 'bizcity.test.json'), '--root', r.root], { env });
+  let out = '';
+  child.stdout.on('data', (b) => { out += b; });
+  const closed = new Promise((ok) => child.on('close', ok));
+  for (let i = 0; i < 300 && !existsSync(pidFile); i += 1) await new Promise((ok) => setTimeout(ok, 100));
+  child.kill('SIGINT');
+  assert.equal(await closed, 1, out);
+  assert.equal(manifest(r, /run_id (\S+)/.exec(out)[1]).status, 'ABORTED');
+  assert.equal(await gone(Number(readFileSync(pidFile, 'utf8'))), true, 'tiến trình cháu còn sống sau khi ngắt');
 });

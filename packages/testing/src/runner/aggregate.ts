@@ -84,7 +84,8 @@ function fileProblems(files: Iterable<FileOutcome>, allow: AllowedSkip[]): Probl
     const skipped = f.skipped + f.todo;
     if (f.failed) out.push({ code: 'FILE_FAILED', file: f.file, message: `${f.failures} failed case(s)` });
     if (skipped > (allow.find((a) => a.file === f.file)?.max ?? 0)) out.push({ code: 'SKIP_NOT_ALLOWED', file: f.file, message: `${skipped} skipped or todo case(s) not declared in allowSkips` });
-    if (!f.failed && f.passed + skipped === 0) out.push({ code: 'FILE_EMPTY', file: f.file, message: 'no test case ran' });
+    if (f.notRun) out.push({ code: 'FILE_NOT_RUN', file: f.file, message: `${f.notRun} case(s) never ran (the worker stopped before they finished)` });
+    if (!f.failed && f.passed + skipped + f.notRun === 0) out.push({ code: 'FILE_EMPTY', file: f.file, message: 'no test case ran' });
   }
   return out;
 }
@@ -105,7 +106,7 @@ const STATUS_BY_CODE: [Verdict['status'], string[]][] = [
   ['FAIL', ['FILE_FAILED', 'BATCH_FAILED']],
   ['ABORTED', ['RUN_ABORTED', 'BATCH_ABORTED']],
   ['TIMEOUT', ['RUN_TIMEOUT', 'BATCH_TIMEOUT']],
-  ['ERROR', ['BATCH_ERROR', 'EVIDENCE_ERROR', 'CLEANUP_FAILED', 'SOURCE_CHANGED', 'SOURCE_MISMATCH']],
+  ['ERROR', ['FILE_NOT_RUN', 'BATCH_ERROR', 'EVIDENCE_ERROR', 'CLEANUP_FAILED', 'SOURCE_CHANGED', 'SOURCE_MISMATCH']],
   ['BLOCKED', ['SKIP_NOT_ALLOWED']],
 ];
 

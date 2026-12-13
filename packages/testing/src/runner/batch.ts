@@ -57,7 +57,7 @@ function recordOptions(ctx: BatchContext, batch: Batch, report: string | null, e
 function filesOfNodeRun(batch: Batch, result: RecordResult): FileOutcome[] | null {
   const c = result.counts;
   if (!c || batch.files.length !== 1) return null;
-  return [{ file: batch.files[0]!, failed: result.status === 'FAIL' || c.failed + c.cancelled > 0, passed: c.passed, failures: c.failed + c.cancelled, skipped: c.skipped, todo: c.todo }];
+  return [{ file: batch.files[0]!, failed: result.status === 'FAIL' || c.failed + c.cancelled > 0, passed: c.passed, failures: c.failed + c.cancelled, skipped: c.skipped, todo: c.todo, notRun: 0 }];
 }
 
 function filesOf(ctx: BatchContext, batch: Batch, result: RecordResult, report: string | null): FileOutcome[] | null {

@@ -99,7 +99,7 @@ test('trần worker: hạ theo CPU / RAM / kết nối và nói lý do', () => {
 
 const SOURCE = { commit: 'a'.repeat(40), dirty: false, lock_digest: null };
 const PLAN = { scope: 'full', files: ['t/a', 't/b'], batches: [{ id: 1, files: ['t/a'] }, { id: 2, files: ['t/b'] }], source: SOURCE, test_digest: 'd' };
-const file = (f, extra = {}) => ({ file: f, failed: false, passed: 1, failures: 0, skipped: 0, todo: 0, ...extra });
+const file = (f, extra = {}) => ({ file: f, failed: false, passed: 1, failures: 0, skipped: 0, todo: 0, notRun: 0, ...extra });
 const batch = (n, extra = {}) => ({ batch: n, run_id: `run-${n}`, status: 'PASS', source: SOURCE, files: [file(n === 1 ? 't/a' : 't/b')], duration_ms: 1, ...extra });
 const FACTS = { timedOut: false, aborted: false, sourceAfter: SOURCE, testDigestAfter: 'd' };
 const judge = ({ plan = PLAN, results = [batch(1), batch(2)], facts = FACTS, allow = [] } = {}) => judgeRun(plan, results, facts, allow);
@@ -120,6 +120,7 @@ test('phán: mọi đột biến đều không được là PASS', () => {
     FILE_DUPLICATE: { results: [batch(1, { files: [file('t/a'), file('t/a')] }), batch(2)] },
     FILE_FAILED: { results: [batch(1), batch(2, { files: [file('t/b', { failed: true, failures: 1 })] })] },
     FILE_EMPTY: { results: [batch(1), batch(2, { files: [file('t/b', { passed: 0 })] })] },
+    FILE_NOT_RUN: { results: [batch(1), batch(2, { files: [file('t/b', { notRun: 1 })] })], allow: [{ file: 't/b', max: 9, reason: 'skip được khai không che được ca chưa chạy' }] },
     SKIP_NOT_ALLOWED: { results: [batch(1), batch(2, { files: [file('t/b', { skipped: 1 })] })] },
     REPORT_MISSING: { results: [batch(1), batch(2, { files: null })] },
     BATCH_TIMEOUT: { results: [batch(1), batch(2, { status: 'TIMEOUT' })] },
@@ -148,7 +149,7 @@ test('phán: skip được khai thì chấp nhận và vẫn đếm riêng, khô
 test('báo cáo Vitest: đọc từng tệp; hỏng / cụt ⇒ null', () => {
   const dir = path.resolve(TMP);
   const text = JSON.stringify({ testResults: [{ name: path.join(dir, 'test', 'a.test.ts'), status: 'failed', assertionResults: [{ status: 'passed' }, { status: 'failed' }, { status: 'skipped' }, { status: 'todo' }] }] });
-  assert.deepEqual(parseVitestFiles(text, dir), [{ file: 'test/a.test.ts', failed: true, passed: 1, failures: 1, skipped: 1, todo: 1 }]);
+  assert.deepEqual(parseVitestFiles(text, dir), [{ file: 'test/a.test.ts', failed: true, passed: 1, failures: 1, skipped: 1, todo: 1, notRun: 0 }]);
   assert.equal(parseVitestFiles(text.slice(0, -5), dir), null);
   assert.equal(parseVitestFiles('{"testResults":[{}]}', dir), null);
 });

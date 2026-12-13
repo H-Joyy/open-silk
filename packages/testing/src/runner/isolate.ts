@@ -101,6 +101,28 @@ export async function dropOwned(admin: string, token: string): Promise<{ dropped
   });
 }
 
+// [2026-12-13 07:09 PM Johnny Chu - Chu Hoàng Anh] PHASE-007 ATR-02 — dọn CSDL mồ côi của một lượt bị giết cứng; không đụng CSDL đang có kết nối
+/**
+ * Drop the databases a killed run left behind. Databases that still have connections are kept and reported.
+ * @bizcity-role TST
+ * @bizcity-use Khi cần dọn cơ sở dữ liệu test mồ côi (orphan databases) sau khi bộ chạy bị tắt ngang.
+ */
+export async function dropRun(admin: string, runId: string): Promise<{ dropped: string[]; busy: string[] }> {
+  const token = `r${runId.slice(-6)}b[0-9]+`;
+  if (!/^[0-9a-f]{6}$/.test(runId.slice(-6))) throw new Error(`clean: "${runId}" is not a run id`);
+  return withClient(admin, async (c) => {
+    const dropped: string[] = []; const busy: string[] = [];
+    for (const n of await names(c, token)) {
+      // không FORCE: còn ai đang nối ⇒ PostgreSQL từ chối (55006) ⇒ giữ nguyên
+      try { await ddl(c, 'DROP DATABASE IF EXISTS %I', n); dropped.push(n); } catch (e) {
+        if ((e as { code?: string }).code !== '55006') throw e;
+        busy.push(n);
+      }
+    }
+    return { dropped, busy };
+  });
+}
+
 /** Connections still free on the test server, keeping a reserve for people and provisioning. */
 export async function freeConnections(admin: string): Promise<number> {
   return withClient(admin, async (c) => {
