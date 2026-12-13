@@ -3,7 +3,7 @@
   "id": "item-business-app",
   "name": "Item business app (accounting and other business on UIF)",
   "kind": "app",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Khuôn cho nghiệp vụ viết thêm (kế toán, kho, POS…) đi theo Universal Item Framework: sáu hồ sơ vàng khai thành DỮ LIỆU, cổng ghi recordItemSteps, người nhận ghi SỔ CỦA APP từ sự kiện bước (tiền ở app, không ở lõi), luật AGENTS.md cho người và AI, sổ nợ, và cổng kiem-uif-ung-dung chạy trên chính app.",
   "owner": "OpenSilk core (lane T)",
   "license": "GPL-2.0-or-later",
@@ -22,6 +22,7 @@
   "files": [
     "README.md",
     "AGENTS.md",
+    "docs",
     "core.mjs",
     "item-types.mjs",
     "step.mjs",
@@ -47,5 +48,5 @@
     "test/*.test.mjs"
   ],
   "deploy": "local-dev",
-  "digest": "sha256:07e3c835c079eb51ec955498973d516c6dc5f7f28eff4a46254dd7332a044f10"
+  "digest": "sha256:7265afd74a27492658e95ebb79b3a6f301e689f27fc1a3f71a51cd0f16edb2de"
 }
