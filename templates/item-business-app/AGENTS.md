@@ -11,3 +11,10 @@ This app is built on the OpenSilk core's **Universal Item Framework** (`bizcity_
 5. **Need a new capability or transition?** Propose it to the standard (golden profile / capability ledger); do not add it locally (R-STD-UIF-20).
 6. **Old code may owe, new code may not** (R-STD-UIF-21). `bizcity.uif-no.json` lists existing violations per file; the count may only go down. A new app starts with `{}`.
 7. **Ship only through the gate** (R-STD-UIF-22): `--strict` passes, the golden-path test runs on real PostgreSQL (a skipped test is not a pass), and the six profiles pass `item-lifecycle-check --strict`.
+
+## Keep the business knowledge (Silk Thread, advisory)
+
+<!-- [2026-12-13 11:26 PM Johnny Chu - Chu Hoàng Anh] MAT-11 -->
+
+- Before planning business work: `node ../bizcity-platform/tools/silk.mjs find "<intent>" --repo .` (clone https://github.com/hoanganh8389/bizcity-platform next to this app if missing). It searches `docs/silk/`, then the shared Open Library. A library thread belongs to another repo: ask the person whether its rule applies; if you use it, declare `derived_from: [owner/repo:id]` and do not copy its text.
+- When the person states or changes a business rule, write or update `docs/silk/<id>.silk.md` ([template](https://github.com/hoanganh8389/bizcity-platform/blob/main/templates/silk-thread/TEMPLATE.silk.md)) in the same PR as the code, credit the person directing the session in `contributors`, keep `sharing: repo`. UI, typo and refactor work needs no thread.
