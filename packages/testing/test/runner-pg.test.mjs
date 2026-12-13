@@ -120,3 +120,33 @@ test('mẻ treo quá giờ: không PASS, CSDL của mẻ vẫn được dọn, b
   const walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
   for (const file of walk(r.root)) assert.equal(readFileSync(file, 'utf8').includes(`:${password}@`), false, file);
 });
+
+// [2026-12-13 07:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-007 ATR-02 — lệnh clean: CSDL mồ côi của lượt bị giết cứng
+test('clean: chỉ xoá CSDL mang mã của lượt đó, giữ CSDL đang có kết nối', { skip }, async () => {
+  const r = repo();
+  const id = '20260101T000000000Z-00000000000000ab';
+  const mine = ['atr_test_r0000abb1', 'atr_test_r0000abb12_ctl'];
+  const other = 'atr_test_r0000acb1';
+  const admin = new pg.Client({ connectionString: ADMIN });
+  await admin.connect();
+  const held = new URL(ADMIN);
+  held.pathname = `/${mine[1]}`;
+  const holder = new pg.Client({ connectionString: held.href });
+  const clean = () => spawnSync(process.execPath, [BIN, 'clean', '--run-id', id, '--config', path.join(r.dir, 'bizcity.test.json')], { env: process.env, encoding: 'utf8' });
+  const left = async () => (await admin.query('SELECT datname FROM pg_database WHERE datname = ANY($1) ORDER BY 1', [[...mine, other]])).rows.map((x) => x.datname);
+  try {
+    for (const n of [...mine, other]) await admin.query(`CREATE DATABASE ${n}`);
+    await holder.connect();
+    const first = clean();
+    assert.equal(first.status, 1, first.stdout + first.stderr);
+    assert.match(first.stdout, /kept \(still in use\): atr_test_r0000abb12_ctl/);
+    assert.deepEqual(await left(), [mine[1], other].sort());
+    await holder.end();
+    assert.equal(clean().status, 0);
+    assert.deepEqual(await left(), [other]);
+  } finally {
+    await holder.end().catch(() => {});
+    for (const n of [...mine, other]) await admin.query(`DROP DATABASE IF EXISTS ${n} WITH (FORCE)`);
+    await admin.end();
+  }
+});

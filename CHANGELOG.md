@@ -2,6 +2,10 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-13 07:21 PM Johnny Chu - Chu Hoàng Anh] PHASE-007 — làm cứng bizcity-test -->
+- **Fixed (`bizcity-test`):** Vitest cases left `pending` by a crashed worker were counted as skipped, so an `allowSkips` entry could hide them. They are now reported as `FILE_NOT_RUN` and counted as cancelled.
+- **Added (`bizcity-test`):** `clean --run-id` drops the databases a killed run left behind; guide `docs/guides/ADAPTIVE-TEST-RUNNER.md`.
+
 <!-- [2026-12-13 02:47 PM Johnny Chu - Chu Hoàng Anh] PHASE-007 ATR-01…03 — bộ chạy kiểm thử song song có bằng chứng -->
 - **Added (experimental, dev-only, K1):** `bizcity-test` in `@bizcity/testing` — runs `node:test` / Vitest files in batches with a bounded worker pool, one database per batch, and a parent / child record in the evidence ledger. Existing test commands are unchanged; no speed figure is claimed yet. `recordCommand` accepts `readReport` for non-node reports; a child run may point to a parent that is still open; `lock_digest` now also covers `package-lock.json` and `yarn.lock`.
 

@@ -8,6 +8,7 @@ import { parseArgs } from 'node:util';
 import { runDir, sha256Of, verifyRun, type Problem } from '../evidence/index.js';
 import type { BatchResult } from './aggregate.js';
 import { loadConfig, type RunnerConfig } from './config.js';
+import { adminUrl, dropRun } from './isolate.js';
 import { buildPlan, confirmDiscovery, selectBatches, type TestPlan } from './plan.js';
 import { runPlan } from './run.js';
 
@@ -16,6 +17,7 @@ const HELP = `bizcity-test — run an app's tests with a bounded pool, one datab
   bizcity-test plan    [--config bizcity.test.json] [--json]
   bizcity-test run     [--config …] [--workers N] [--profile NAME] [--fail-fast] [--batch N … --retry-of RUN_ID]
   bizcity-test inspect --run-id RUN_ID [--require-full] [--config …]
+  bizcity-test clean   --run-id RUN_ID [--config …]   drop databases a killed run left behind
 
 Database apps need TEST_DATABASE_URL (a test server). DATABASE_URL is never used.
 Exit code: 0 PASS · 1 not PASS · 2 the command could not run. A release gate uses inspect --require-full.`;
@@ -116,6 +118,18 @@ function inspect(values: Values): number {
   return accepted ? 0 : 1;
 }
 
+// dọn theo đúng mã lượt, không có chế độ "dọn tất cả": CSDL của lượt khác đang chạy phải còn nguyên
+async function clean(values: Values): Promise<number> {
+  const id = values['run-id'];
+  if (!id) throw new Error('clean needs --run-id');
+  const { config } = appOf(values);
+  if (!config.database) throw new Error('clean: this app declares no database');
+  const { dropped, busy } = await dropRun(adminUrl(process.env, config.database.allowHosts), id);
+  console.log(`dropped ${dropped.length} database(s)${dropped.length ? `: ${dropped.join(', ')}` : ''}`);
+  if (busy.length) console.log(`kept (still in use): ${busy.join(', ')}`);
+  return busy.length ? 1 : 0;
+}
+
 /**
  * Entry point of the `bizcity-test` command; returns the exit code.
  * @bizcity-role TST
@@ -128,6 +142,7 @@ export async function main(argv: string[]): Promise<number> {
     if (command === 'plan') return printPlan(planOf(appOf(values)), values.json);
     if (command === 'run') return await run(values);
     if (command === 'inspect') return inspect(values);
+    if (command === 'clean') return await clean(values);
     console.error(`unknown command "${command}"`);
     return 2;
   } catch (e) {

@@ -171,10 +171,13 @@ npx bizcity-test plan                               # scope and batches; runs no
 TEST_DATABASE_URL=postgres://…@127.0.0.1:5432/postgres npx bizcity-test run --workers 4
 npx bizcity-test inspect --run-id <id> --require-full   # exit 0 only for an intact, full PASS
 npx bizcity-test run --batch 3 --retry-of <id>      # re-run one batch; always a partial result
+npx bizcity-test clean --run-id <id>                # drop databases a killed run left behind
 ```
 
-A run is **not** a full PASS when a file is missing or reported twice, a batch failed or timed out, a case was skipped without an `allowSkips` entry, the tree was dirty, the source changed while running, or a database could not be dropped. With Vitest the plan is refused when `vitest list` and `roots` disagree.
+A run is **not** a full PASS when a file is missing or reported twice, a batch failed or timed out, a case was skipped without an `allowSkips` entry, a case never ran because its worker stopped, the tree was dirty, the source changed while running, or a database could not be dropped. With Vitest the plan is refused when `vitest list` and `roots` disagree.
 
 Database safety: only `TEST_DATABASE_URL` is used, only on local or `allowHosts` servers; `DATABASE_URL` is removed from child processes; only databases carrying the run token are dropped. Test files that change server-wide objects (roles, fixed database names) belong in `serial`.
+
+Step-by-step setup and troubleshooting: [Adaptive Test Runner guide](https://github.com/hoanganh8389/open-silk/blob/main/docs/guides/ADAPTIVE-TEST-RUNNER.md).
 
 No speed figure is claimed: it has not been measured on a real app yet.
