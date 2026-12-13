@@ -46,6 +46,10 @@ export function usage(srcs) {
 const dts = (pkg, sub) => [path.join(CORE, 'packages', pkg, 'dist', `${sub}.d.ts`), path.join(CORE, 'packages', pkg, 'dist', sub, 'index.d.ts')].find(existsSync) ?? null;
 const norm = (s) => s.replace(/import\("([^"]+)"\)/g, (_m, p) => { const r = p.replace(/\\/g, '/'); const i = r.indexOf('/packages/'); return `import("${i >= 0 ? r.slice(i + 1) : r.replace(/^.*\/node_modules\//, '')}")`; }).replace(/\s+/g, ' ').trim();
 
+// [2026-12-13 11:02 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.8.1 L-209 — bỏ số định danh nội bộ của trình biên dịch trong tên thành viên symbol (__@asyncDispose@5217): số đổi theo tập tệp được biên dịch ⇒ báo ĐỔI giả
+/** Chữ ký không phụ thuộc bộ đếm symbol của trình biên dịch. */
+export const stable = (s) => s.replace(/__@(\w+)@\d+/g, '__@$1');
+
 /** Chữ ký của các mục `[{ pkg, sub, name }]` ⇒ Map(key ⇒ chữ ký | null nếu không còn). */
 export function signatures(entries0) {
   // [2026-12-05 05:58 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 10 — thứ tự kiểm của trình biên dịch quyết định thứ tự thành viên union ⇒ chữ ký đổi giữa hai lần chạy; cố định bằng cách khử trùng + sắp theo khoá, tệp sắp theo tên.
@@ -77,7 +81,7 @@ export function signatures(entries0) {
       const sigs = [...t.getCallSignatures(), ...t.getConstructSignatures()].map((s) => norm(ck.signatureToString(s, undefined, F)));
       parts.push(sigs.length ? sigs.join(' | ') : str(t));
     }
-    out.set(key, parts.join(' & ') || str(ck.getTypeOfSymbol(sym)));
+    out.set(key, stable(parts.join(' & ') || str(ck.getTypeOfSymbol(sym))));
   }
   return out;
 }
