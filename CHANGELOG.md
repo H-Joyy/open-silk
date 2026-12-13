@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-13 11:26 PM Johnny Chu - Chu Hoàng Anh] MAT-11 -->
+- **Added (template `item-business-app` 0.1.1):** `docs/silk/` and a Silk Thread rule in its `AGENTS.md`: the agent keeps business rules as linked notes and searches the shared Open Library before building.
+
 <!-- [2026-12-13 07:21 PM Johnny Chu - Chu Hoàng Anh] PHASE-007 — làm cứng bizcity-test -->
 - **Fixed (`bizcity-test`):** Vitest cases left `pending` by a crashed worker were counted as skipped, so an `allowSkips` entry could hide them. They are now reported as `FILE_NOT_RUN` and counted as cancelled.
 - **Added (`bizcity-test`):** `clean --run-id` drops the databases a killed run left behind; guide `docs/guides/ADAPTIVE-TEST-RUNNER.md`.
