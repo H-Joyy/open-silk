@@ -46,6 +46,8 @@ export interface RecordOptions {
   report?: 'auto' | 'require' | 'off';
   /** JUnit mà lệnh tự ghi ra (vd --test-reporter=junit --test-reporter-destination=<tệp>). Tệp cũ bị gỡ trước khi chạy. */
   reportFile?: string;
+  /** Reader for a report that is not node:test JUnit (e.g. Vitest JSON). Needs `reportFile`; counts then come from that file only. */
+  readReport?: { runner: string; version?: string; parse: (text: string) => CaseCounts | null };
   timeoutMs?: number;
   retryOf?: string;
   parentRunId?: string;
@@ -91,6 +93,32 @@ function killTree(pid: number | undefined): void {
 
 const same = (a: CaseCounts, b: CaseCounts): boolean => a.total === b.total && a.passed === b.passed && a.failed === b.failed && a.skipped === b.skipped && a.todo === b.todo && a.cancelled === b.cancelled;
 
+// [2026-12-13 02:16 PM Johnny Chu - Chu Hoàng Anh] PHASE-007 ATR-03 — repo dùng npm / yarn cũng có lock_digest (trước chỉ đọc pnpm-lock.yaml ⇒ app npm thiếu băm lock)
+/**
+ * sha256 of the repository's lock file (pnpm, npm or yarn), or null when there is none.
+ * @bizcity-role TST
+ * @bizcity-use Khi cần băm tệp khoá phụ thuộc (lock digest) để so hai lượt kiểm có dùng cùng bộ gói hay không.
+ */
+export function lockDigest(gitRoot: string | null): string | null {
+  if (!gitRoot) return null;
+  const found = ['pnpm-lock.yaml', 'package-lock.json', 'yarn.lock'].map((n) => path.join(gitRoot, n)).find((p) => existsSync(p));
+  return found ? sha256Of(readFileSync(found)) : null;
+}
+
+// khác biệt giữa báo cáo node:test và báo cáo do app đọc (readReport) nằm ở đây, không rải điều kiện trong recordCommand
+function reportFormat(reader: RecordOptions['readReport']) {
+  if (!reader) {
+    return {
+      parse: parseNodeJunit, summary: parseRunnerSummaries, file: 'junit.xml', media: 'application/xml',
+      runner: (counts: CaseCounts | null): string => (counts ? 'node:test' : 'command'), version: process.version,
+    };
+  }
+  return {
+    parse: reader.parse, summary: () => ({ found: 0, counts: null }), file: 'report.txt', media: 'text/plain',
+    runner: (): string => reader.runner, version: reader.version ?? process.version,
+  };
+}
+
 /**
  * Chạy lệnh và ghi một lượt. Không ném lỗi vì sổ hỏng — trả evidenceError để bọc báo riêng (D5).
  * @bizcity-role TST
@@ -100,7 +128,7 @@ export async function recordCommand(o: RecordOptions): Promise<RecordResult> {
   const gitRoot = git(cwd, ['rev-parse', '--show-toplevel']);
   const redactOpt: RedactOptions = { roots: [cwd, ...(gitRoot ? [gitRoot] : []), o.root] };
   const scope = o.scope ?? { mode: 'full' };
-  const reportMode = o.report ?? (o.kind === 'test' ? 'require' : 'auto');
+  const reportMode = o.report ?? (o.kind === 'test' ? 'require' : 'auto'), format = reportFormat(o.readReport);
   const reportFile = o.reportFile ? path.resolve(cwd, o.reportFile) : null;
   const { run_id, started_at } = newRunId();
   let evidenceError: string | undefined;
@@ -150,11 +178,12 @@ export async function recordCommand(o: RecordOptions): Promise<RecordResult> {
 
   // báo cáo: khối tổng kết trên đầu ra; JUnit nếu lệnh tự ghi (phải mới hơn lúc bắt đầu, khớp khối tổng kết nếu có cả hai)
   const rawLog = Buffer.concat(chunks).toString('utf8');
-  const summary = reportMode === 'off' ? { found: 0, counts: null } : parseRunnerSummaries(rawLog);
+  // [2026-12-13 02:16 PM Johnny Chu - Chu Hoàng Anh] PHASE-007 ATR-03 — bộ đọc báo cáo của app (Vitest JSON…): có nó thì KHÔNG đọc khối tổng kết node:test trong log (log của test có thể in chữ giống)
+  const summary = reportMode === 'off' ? { found: 0, counts: null } : format.summary(rawLog);
   let junitXml: string | null = null; let junitCounts: CaseCounts | null = null; let junitBad = false;
   if (reportMode !== 'off' && reportFile && existsSync(reportFile) && statSync(reportFile).mtimeMs >= t0wall - 1000) {
     const raw = readFileSync(reportFile, 'utf8');
-    junitCounts = parseNodeJunit(raw);
+    junitCounts = format.parse(raw);
     junitBad = !junitCounts;
     junitXml = redactText(raw, redactOpt).replace(/hostname="[^"]*"/g, 'hostname="<host>"');
   }
@@ -183,15 +212,15 @@ export async function recordCommand(o: RecordOptions): Promise<RecordResult> {
 
   try {
     const artifacts: Artifact[] = [];
-    if (junitXml !== null) artifacts.push(addArtifact(o.root, run_id, 'junit.xml', junitXml, { media_type: 'application/xml' }));
+    if (junitXml !== null) artifacts.push(addArtifact(o.root, run_id, format.file, junitXml, { media_type: format.media }));
     artifacts.push(addArtifact(o.root, run_id, 'output.log', log, { media_type: 'text/plain' }));
-    const lock = gitRoot && existsSync(path.join(gitRoot, 'pnpm-lock.yaml')) ? sha256Of(readFileSync(path.join(gitRoot, 'pnpm-lock.yaml'))) : null;
+    const lock = lockDigest(gitRoot);
     const dirty = gitRoot ? (git(cwd, ['status', '--porcelain']) ?? '') !== '' : null;
     const reasonOut = reason ? { code: reason.code, ...(reason.message ? { message: redactText(reason.message, redactOpt).slice(0, 400) } : {}) } : undefined;
     const manifest: Manifest = {
       schema: 'bizcity_verification_run@1', run_id, repo: o.repo,
       scope: { mode: scope.mode, ...(scope.name ? { name: redactText(scope.name, redactOpt).slice(0, 400) } : {}), ...(scope.filter ? { filter: redactText(scope.filter, redactOpt).slice(0, 400) } : {}), ...(scope.checks?.length ? { checks: scope.checks } : {}) },
-      kind: o.kind, runner: counts ? 'node:test' : 'command', runner_version: process.version,
+      kind: o.kind, runner: format.runner(counts), runner_version: format.version,
       source: { ...(commit ? { commit } : {}), dirty, ...(lock ? { lock_digest: lock } : {}), ...(o.coreVersion ? { core_version: o.coreVersion } : {}), ...(o.appVersion ? { app_version: o.appVersion } : {}) },
       recipe: { command: redactCommand(o.argv, redactOpt), missing: ['config_digest', 'test_digest', 'fixture_digest', 'source_digest'] },
       environment: { type: env.CI ? 'ci' : 'local', os: process.platform, arch: process.arch, runtime: `node ${process.version}`, ...(/^postgres/.test(env.TEST_DATABASE_URL ?? '') ? { db_engine: 'postgres' } : {}) },

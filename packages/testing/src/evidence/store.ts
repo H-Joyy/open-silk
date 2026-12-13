@@ -176,7 +176,9 @@ function relationsMustExist(root: string, m: Manifest): void {
   for (const k of RELATION_KEYS) {
     const id = m.relations?.[k];
     if (!id) continue;
-    if (!RUN_ID_RE.test(id) || !existsSync(path.join(root, 'runs', id, 'manifest.json'))) throw new EvidenceError('RELATION_UNKNOWN', `relations.${k} = ${id} không có trong sổ`);
+    // [2026-12-13 02:16 PM Johnny Chu - Chu Hoàng Anh] PHASE-007 ATR-03 — parent_run_id được trỏ tới lượt đang MỞ (running.json): lượt con chốt trong lúc lượt cha còn chạy; quan hệ khác vẫn đòi lượt đã chốt
+    const has = (file: string): boolean => existsSync(path.join(root, 'runs', id, file));
+    if (!RUN_ID_RE.test(id) || !(has('manifest.json') || (k === 'parent_run_id' && has('running.json')))) throw new EvidenceError('RELATION_UNKNOWN', `relations.${k} = ${id} không có trong sổ`);
   }
 }
 

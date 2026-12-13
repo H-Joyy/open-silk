@@ -197,3 +197,15 @@ Nội dung các câu hỏi lúc đề xuất:
 - Lịch sử kiểm chứng bắt đầu từ lượt đầu tiên sau P2. Không dựng lại quá khứ; trước đó chỉ có bản chụp `trust-evidence.json` và nhật ký tay §3 của UAR.
 - `trust-evidence.json` vẫn được commit như hôm nay. EL cục bộ thì không (gitignore); chỉ gói phát hành đã lọc mới được công bố.
 - Mỗi lượt `pnpm test` thêm vài tệp nhỏ trên đĩa. Chi phí phải đo ở EL-AT-21 trước khi đặt ngưỡng.
+
+## 7. Bổ sung 2026-12-13: lượt cha / con của bộ chạy (PHASE-007)
+
+<!-- [2026-12-13 02:47 PM Johnny Chu - Chu Hoàng Anh] PHASE-007 ATR-03 — quan hệ cha trỏ tới lượt đang mở; bộ đọc báo cáo của app -->
+
+**Trạng thái:** đề xuất, đi cùng PR PHASE-007.
+
+- `relations.parent_run_id` được trỏ tới lượt **đang mở** (có `running.json`). Lượt con chốt trong lúc lượt cha còn chạy; lượt cha chốt sau cùng và ghi `sha256` manifest từng lượt con vào artifact `aggregate.json`. Các quan hệ khác (`retry_of`, `comparison_run_id`, `supersedes`) vẫn đòi lượt đã chốt.
+- Lượt cha bị giết giữa chừng ⇒ lượt con còn đó, lượt cha hiện `ABORTED` (suy ra, như D3). Lượt con `partial` không bao giờ thay lượt đủ.
+- `recordCommand` nhận `readReport` cho báo cáo không phải node:test (Vitest JSON); có nó thì số ca chỉ lấy từ tệp báo cáo.
+- `source.lock_digest` đọc `pnpm-lock.yaml`, rồi `package-lock.json`, rồi `yarn.lock`.
+- Không đổi khuôn `bizcity_verification_run@1`.

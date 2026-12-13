@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-13 02:47 PM Johnny Chu - Chu Hoàng Anh] PHASE-007 ATR-01…03 — bộ chạy kiểm thử song song có bằng chứng -->
+- **Added (experimental, dev-only, K1):** `bizcity-test` in `@bizcity/testing` — runs `node:test` / Vitest files in batches with a bounded worker pool, one database per batch, and a parent / child record in the evidence ledger. Existing test commands are unchanged; no speed figure is claimed yet. `recordCommand` accepts `readReport` for non-node reports; a child run may point to a parent that is still open; `lock_digest` now also covers `package-lock.json` and `yarn.lock`.
+
 ## [0.8.0] — 2026-12-13
 
 <!-- [2026-12-13 02:16 AM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.8.0 — bản chính thức, chủ dự án quyết 13/12 -->
