@@ -394,7 +394,7 @@ People should not have to become database engineers, security experts or account
 
 **Lean Dual Trust:** Zero Core Duplication · Minimal Kernel · Business as Extension · API/MCP First · Pay for What You Use · Stable Contracts · Trust Without Bloat.
 
-Releases: [0.8.0](https://github.com/hoanganh8389/open-silk/releases/tag/v0.8.0) is the latest stable release and ships the UAR packages; coming from 0.7.x, read [UPGRADING-0.8](docs/UPGRADING-0.8.md) first. [0.7.8](https://github.com/hoanganh8389/open-silk/releases/tag/v0.7.8) is the last 0.7 release. See [releases](https://github.com/hoanganh8389/open-silk/releases) and the [CHANGELOG](CHANGELOG.md). <!-- [2026-12-13 02:16 AM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.8.0 -->
+Releases: [0.8.1](https://github.com/hoanganh8389/open-silk/releases/tag/v0.8.1) is the latest stable release and ships the UAR packages; <!-- [2026-12-13 10:43 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.8.1 --> coming from 0.7.x, read [UPGRADING-0.8](docs/UPGRADING-0.8.md) first. [0.7.8](https://github.com/hoanganh8389/open-silk/releases/tag/v0.7.8) is the last 0.7 release. See [releases](https://github.com/hoanganh8389/open-silk/releases) and the [CHANGELOG](CHANGELOG.md). <!-- [2026-12-13 02:16 AM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.8.0 -->
 
 | Reference | Purpose |
 | --- | --- |

@@ -22,6 +22,8 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, '..', '..', '..');
 const FIX = path.join(HERE, 'fixtures', 'at31');
 const VER = JSON.parse(readFileSync(path.join(REPO, 'packages', 'server', 'package.json'), 'utf8')).version;
+// [2026-12-14 01:05 AM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.8.1 — bản nâng giả lập = bản vá kế tiếp của VER (trước ghi cứng 0.8.1, trùng VER khi lõi lên 0.8.1 ⇒ không còn lệch để bắt).
+const NEXT = VER.replace(/^(\d+)\.(\d+)\.(\d+).*$/, (_, a, b, c) => `${a}.${b}.${Number(c) + 1}`);
 const { tgzEntries } = await import(new URL('../../../tools/ban-phat-hanh.mjs', import.meta.url).href);
 const win = process.platform === 'win32';
 const within = (p, base) => { const r = path.relative(base, p); return r === '' || (!r.startsWith('..') && !path.isAbsolute(r)); };
@@ -94,7 +96,7 @@ test('AT-31 lõi · Distribution · extension: ba phiên bản độc lập tron
   const goc7 = `file:${posix(c7)}/`;
   const pack = spawnSync(process.execPath, [path.join(REPO, 'tools', 'dong-goi.mjs'), VER, c7, '--goc', goc7], { cwd: REPO, encoding: 'utf8', timeout: 400_000 });
   assert.equal(pack.status, 0, `đóng gói lõi hỏng: ${(pack.stdout + pack.stderr).slice(-1500)}`);
-  const goc81 = relabelCore(c7, path.join(tmp, 'core-0.8.1'), VER, '0.8.1');
+  const goc81 = relabelCore(c7, path.join(tmp, `core-${NEXT}`), VER, NEXT);
   const goc90 = relabelCore(c7, path.join(tmp, 'core-0.9.0'), VER, '0.9.0');
   const distDir = path.join(tmp, 'dist'); mkdirSync(distDir);
   const D = { '1.0.0': packDist(distDir, '1.0.0'), '1.1.0': packDist(distDir, '1.1.0'), '2.0.0': packDist(distDir, '2.0.0') };
@@ -103,7 +105,7 @@ test('AT-31 lõi · Distribution · extension: ba phiên bản độc lập tron
   cpSync(path.join(FIX, 'ext'), app, { recursive: true });
   const setDeps = (goc, dist) => {
     const pj = JSON.parse(readFileSync(path.join(app, 'package.json'), 'utf8'));
-    for (const k of ['@bizcity/server', '@bizcity/module-sdk']) pj.dependencies[k] = `${goc}${k.replace('@bizcity/', 'bizcity-')}-${goc === goc7 ? VER : goc === goc81 ? '0.8.1' : '0.9.0'}.tgz`;
+    for (const k of ['@bizcity/server', '@bizcity/module-sdk']) pj.dependencies[k] = `${goc}${k.replace('@bizcity/', 'bizcity-')}-${goc === goc7 ? VER : goc === goc81 ? NEXT : '0.9.0'}.tgz`;
     pj.dependencies['opensilk-demo-distribution'] = dist;
     writeFileSync(path.join(app, 'package.json'), JSON.stringify(pj, null, 2) + '\n');
     const r = spawnSync('pnpm', ['install', '--offline', '--ignore-workspace', '--reporter=append-only'], { cwd: app, encoding: 'utf8', timeout: 400_000, shell: win });
@@ -163,15 +165,15 @@ test('AT-31 lõi · Distribution · extension: ba phiên bản độc lập tron
   assert.equal(s1.ready.checks.lock, 'pass');
   const fpExt = extFingerprint(app);
 
-  // ② nâng lõi tương thích 0.8.1 — extension không sửa
+  // ② nâng lõi tương thích (NEXT) — extension không sửa
   setDeps(goc81, D['1.0.0']);
   assert.equal(extFingerprint(app), fpExt, 'tệp của extension không đổi khi nâng lõi');
   const r2 = await start();
-  assert.deepEqual(r2.refused, { code: 'UAR_LOCK_DRIFT', details: [`core ${VER} locked, 0.8.1 installed`] }, 'lock cũ ⇒ chỉ lõi lệch');
+  assert.deepEqual(r2.refused, { code: 'UAR_LOCK_DRIFT', details: [`core ${VER} locked, ${NEXT} installed`] }, 'lock cũ ⇒ chỉ lõi lệch');
   ok(op('lock'));
   const L2 = lockNow();
   assert.deepEqual(changed(L1, L2), ['core', 'coreDigest'], 'lock lại sau khi nâng lõi: chỉ khối lõi đổi');
-  assert.equal(L2.core.version, '0.8.1');
+  assert.equal(L2.core.version, NEXT);
   assert.match(ok(op('migrate')), /APPLIED 0/);
   assert.deepEqual(installed(), { installed: [], upgraded: [], unchanged: ['demo-sales', 'shop-ext'] });
   const s2 = await start();
@@ -199,7 +201,7 @@ test('AT-31 lõi · Distribution · extension: ba phiên bản độc lập tron
   ok(op('lock'));
   const L4 = lockNow();
   assert.deepEqual(changed(L3, L4), ['module:shop-ext']);
-  assert.deepEqual([L4.core.version, L4.distribution.version], ['0.8.1', '1.1.0']);
+  assert.deepEqual([L4.core.version, L4.distribution.version], [NEXT, '1.1.0']);
   assert.deepEqual(installed().upgraded, [{ key: 'shop-ext', from: '1.0.0', to: '1.0.1' }]);
   const s4 = await start();
   assert.deepEqual([s4.dist.version, s4.ext.version], ['1.1.0', '1.0.1']);

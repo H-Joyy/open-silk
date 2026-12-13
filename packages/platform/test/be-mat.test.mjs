@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { compare, fp, usage } from '../../../tools/be-mat.mjs';
+import { compare, fp, stable, usage } from '../../../tools/be-mat.mjs';
 import { scanImports } from '../../../tools/lib/import-scan.mjs';
 
 const snap = { entries: [{ key: 'platform/a#f', sig: '(x: number) => void', fp: fp('(x: number) => void') }, { key: 'platform/a#g', sig: 'string', fp: fp('string') }] };
@@ -44,4 +44,11 @@ test('import-scan: @ketoan/contracts (gói của app) không bị coi là gói l
   writeFileSync(path.join(root, 'apps/x.mjs'), "import { returnsAtOpening } from '@ketoan/contracts';\nimport { a } from '@bizcity/contracts';\n");
   const got = scanImports(root, ['apps']);
   assert.deepEqual(got.map((x) => x.spec), ['@bizcity/contracts']); // chỉ gói lõi; @ketoan/contracts bị bỏ qua
+});
+
+// [2026-12-13 11:02 PM Johnny Chu - Chu Hoàng Anh] L-209
+test('be-mat: số định danh symbol của trình biên dịch không làm chữ ký "đổi"; đổi kiểu thật vẫn bị bắt', () => {
+  const sig = (id, type = 'string') => stable(`type = { __@asyncDispose@${id}: () => Promise<void>; a: ${type} }`);
+  assert.equal(sig(5217), sig(5224));
+  assert.notEqual(sig(5217), sig(5217, 'number'));
 });
