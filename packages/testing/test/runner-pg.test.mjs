@@ -62,7 +62,8 @@ function repo() {
   writeFileSync(path.join(dir, 'test', 'z-cluster.test.mjs'), serial);
   writeFileSync(path.join(dir, 'bizcity.test.json'), JSON.stringify({
     repo: 'fixture-app', runner: 'node-test', suffix: ['.test.mjs'], serial: ['test/z-'], warmup: true,
-    database: { env: 'DATABASE_URL', prefix: 'atr_test', connectionsPerWorker: 3 }, memoryMbPerWorker: 256,
+    // máy CSDL test do người chạy chỉ định bằng TEST_DATABASE_URL: khai đúng máy đó (localhost trên CI, tên dịch vụ trong container)
+    database: { env: 'DATABASE_URL', prefix: 'atr_test', connectionsPerWorker: 3, allowHosts: ADMIN ? [new URL(ADMIN).hostname] : [] }, memoryMbPerWorker: 256,
   }));
   for (const args of [['init', '-q'], ['add', '.'], ['-c', 'user.name=t', '-c', 'user.email=t@test.invalid', 'commit', '-qm', 'x']]) assert.equal(spawnSync('git', ['-C', dir, ...args]).status, 0);
   return { dir, root: path.join(TMP, `evidence-${seq}`) };
