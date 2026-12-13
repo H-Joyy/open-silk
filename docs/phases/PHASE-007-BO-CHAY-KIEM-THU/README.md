@@ -64,7 +64,7 @@ bizcity.test.json ─► plan (phạm vi đóng băng: tệp, mẻ, commit, lock
 | 09 | VERIFIED | đột biến `judgeRun`, sửa trộm manifest con | — |
 | 10 | VERIFIED | `runner-run`: lượt đỏ còn nguyên, chạy lại là một phần | — |
 | 11 | VERIFIED một phần | không có mật khẩu / đường dẫn app trong bằng chứng | chưa rà mọi loại log |
-| 12 | xem PR | build, các máy kiểm, chất lượng mã (không nợ mới của phase) | — |
+| 12 | VERIFIED trên máy cục bộ (LOCAL_ONLY) | chuỗi `pnpm test` đầy đủ: run `20261213T085047438Z-4758d932bcd187e1`, commit `ec3d9280`, 1764 ca = 1751 đạt · 0 đỏ · 13 bỏ qua; các máy kiểm tĩnh | CI chưa chạy (khoá thanh toán); `code-quality-check` đỏ sẵn trên `main` (2 nợ cũ), phase này không thêm |
 | 13–15 | chưa làm | — | chờ phát hành lõi + lane open-ketoan |
 
 Speedup: **UNKNOWN**. Chưa đo trên app thật; không công bố con số nào.
@@ -91,7 +91,17 @@ Rủi ro phải kiểm ở pilot:
 
 - [ ] Chủ duyệt phase và phạm vi (ATR-00)
 - [x] ATR-01 planner + dry-run · [x] ATR-02 bể tiến trình, cách ly · [x] ATR-03 bằng chứng cha / con (phần open-silk)
-- [ ] ATR-03 phần platform: luật + vector cross-run ở `BIZCITY-VERIFICATION-RUN-v1.md` / `verification-run-check.mjs`
+- [ ] ATR-03 phần platform: luật + vector cross-run — PR [bizcity-platform#186](https://github.com/hoanganh8389/bizcity-platform/pull/186), chờ chủ duyệt đổi chuẩn
 - [ ] ATR-04 pilot trên `opensilk-pilot` hoặc app mẫu chạy trên lõi phát hành
 - [ ] ATR-05 adapter open-ketoan (sau REL-0.6.0, theo R-FLOW của open-ketoan)
 - [ ] ATR-06 đo native / 1 / 2 / 4 ở `opensilk-benchmarks` · [ ] ATR-07 hướng dẫn opt-in
+
+## 7. Các lượt kiểm trên container (13/12/2026)
+
+Lịch sử lượt đỏ giữ nguyên ở đây. Thư mục bằng chứng của lượt 1 và 2 đã bị ghi đè khi dùng lại thư mục tạm, chỉ còn số đếm và tên ca.
+
+| Lượt | run_id | Kết quả | Ca đỏ và nguyên nhân |
+|---|---|---|---|
+| 1 | `20261213T074534974Z-e8196db044451f69` | FAIL: 1744 đạt · 7 đỏ · 13 bỏ qua | 3 ca `runner-pg` (fixture thiếu `allowHosts`, đã sửa); AT-16 ca 2 (test ghi cứng `127.0.0.1`); AT-30, AT-31 (kho pnpm thiếu metadata); EL-AT-10 (thư mục làm việc `/w` quá ngắn) |
+| 2 | không ghi lại | FAIL: 1748 đạt · 3 đỏ · 13 bỏ qua | DX-AT-08 (PostgreSQL tin kết nối `localhost`); AT-30, AT-31 (như lượt 1) |
+| 3 | `20261213T085047438Z-4758d932bcd187e1` | PASS: 1751 đạt · 0 đỏ · 13 bỏ qua | môi trường đã chỉnh: `localhost` phải có mật khẩu, kho pnpm làm ấm trước |
