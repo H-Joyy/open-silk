@@ -2,6 +2,12 @@
 
 ## [Chưa phát hành]
 
+## [0.8.1] — 2026-12-13
+
+<!-- [2026-12-13 10:43 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.8.1 — chủ dự án quyết 13/12: phát hành cho open-ketoan -->
+
+> Bản vá dev-only: thêm lệnh `bizcity-test` (thử nghiệm) vào `@bizcity/testing`. Không migration lõi mới, không đổi mã chạy thật của app.
+
 <!-- [2026-12-13 07:21 PM Johnny Chu - Chu Hoàng Anh] PHASE-007 — làm cứng bizcity-test -->
 - **Fixed (`bizcity-test`):** Vitest cases left `pending` by a crashed worker were counted as skipped, so an `allowSkips` entry could hide them. They are now reported as `FILE_NOT_RUN` and counted as cancelled.
 - **Added (`bizcity-test`):** `clean --run-id` drops the databases a killed run left behind; guide `docs/guides/ADAPTIVE-TEST-RUNNER.md`.
