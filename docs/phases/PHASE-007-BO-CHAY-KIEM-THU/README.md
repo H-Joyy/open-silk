@@ -2,7 +2,8 @@
 
 <!-- [2026-12-13 02:45 PM Johnny Chu - Chu Hoàng Anh] PHASE-007 ATR-00 — kiểm kê, capability map, quyết định thiết kế, trạng thái nghiệm thu (đầu bài "OpenSilk Adaptive Test Runner" 13/12/2026) -->
 
-**Trạng thái:** đề xuất mở phase, chờ chủ duyệt. ATR-01…03 có mã trong PR này; ATR-04 trở đi chưa làm.
+<!-- [2026-12-13 04:38 PM Johnny Chu - Chu Hoàng Anh] PHASE-007 — chủ duyệt phase, merge #692 và bizcity-platform#186 -->
+**Trạng thái:** chủ dự án duyệt ngày 13/12/2026. ATR-01…03 có mã (PR #692); ATR-04 trở đi chưa làm.
 **Đầu bài:** "OpenSilk Adaptive Test Runner — kiểm chứng nhanh hơn, không giảm độ tin cậy" (13/12/2026). Đầu bài là tiêu chí nghiệm thu, không thay luật repo.
 **Lane:** R. **Mức:** K1 (thêm mới + một khe trong bộ ghi bằng chứng).
 
@@ -89,9 +90,9 @@ Rủi ro phải kiểm ở pilot:
 
 ## 6. Việc kế tiếp
 
-- [ ] Chủ duyệt phase và phạm vi (ATR-00)
+- [x] Chủ duyệt phase và phạm vi (ATR-00)
 - [x] ATR-01 planner + dry-run · [x] ATR-02 bể tiến trình, cách ly · [x] ATR-03 bằng chứng cha / con (phần open-silk)
-- [ ] ATR-03 phần platform: luật + vector cross-run — PR [bizcity-platform#186](https://github.com/hoanganh8389/bizcity-platform/pull/186), chờ chủ duyệt đổi chuẩn
+- [x] ATR-03 phần platform: luật + vector cross-run — [bizcity-platform#186](https://github.com/hoanganh8389/bizcity-platform/pull/186), chủ duyệt đổi chuẩn 13/12/2026
 - [ ] ATR-04 pilot trên `opensilk-pilot` hoặc app mẫu chạy trên lõi phát hành
 - [ ] ATR-05 adapter open-ketoan (sau REL-0.6.0, theo R-FLOW của open-ketoan)
 - [ ] ATR-06 đo native / 1 / 2 / 4 ở `opensilk-benchmarks` · [ ] ATR-07 hướng dẫn opt-in
