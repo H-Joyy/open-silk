@@ -154,3 +154,27 @@ Other commands:
 - `import <run folder>` copies a run from another machine. Importing the same run twice is a no-op; a different run with the same id is refused.
 
 In open-silk, `pnpm test` builds this subpath (`build:evidence`) and then runs the old chain (`test:chuoi`) through `node tools/ghi-bang-chung.mjs --kind test`.
+
+## `bizcity-test` — run a large test suite with a bounded pool (experimental) <!-- [2026-12-13 02:47 PM Johnny Chu - Chu Hoàng Anh] PHASE-007 ATR-03 -->
+
+Runs your existing `node:test` or Vitest files in batches. Each batch gets its own database and process; the run is recorded in the evidence ledger. Your `npm test` / `pnpm test` does not change.
+
+```json
+// bizcity.test.json
+{ "repo": "my-app", "runner": "vitest", "dir": ".", "roots": ["test"], "suffix": [".test.ts"],
+  "serial": ["test/site-"], "batchSize": 40,
+  "database": { "env": "DATABASE_URL", "prefix": "myapp_test" } }
+```
+
+```bash
+npx bizcity-test plan                               # scope and batches; runs no tests, touches no database
+TEST_DATABASE_URL=postgres://…@127.0.0.1:5432/postgres npx bizcity-test run --workers 4
+npx bizcity-test inspect --run-id <id> --require-full   # exit 0 only for an intact, full PASS
+npx bizcity-test run --batch 3 --retry-of <id>      # re-run one batch; always a partial result
+```
+
+A run is **not** a full PASS when a file is missing or reported twice, a batch failed or timed out, a case was skipped without an `allowSkips` entry, the tree was dirty, the source changed while running, or a database could not be dropped. With Vitest the plan is refused when `vitest list` and `roots` disagree.
+
+Database safety: only `TEST_DATABASE_URL` is used, only on local or `allowHosts` servers; `DATABASE_URL` is removed from child processes; only databases carrying the run token are dropped. Test files that change server-wide objects (roles, fixed database names) belong in `serial`.
+
+No speed figure is claimed: it has not been measured on a real app yet.

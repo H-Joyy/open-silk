@@ -1,0 +1,137 @@
+// @bizcity-layer T testing
+// Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-13 02:22 PM Johnny Chu - Chu Hoàng Anh] PHASE-007 ATR-03 — một điểm vào `bizcity-test`: plan (không chạm CSDL) · run · inspect · chạy lại mẻ (luôn là lượt một phần)
+import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { parseArgs } from 'node:util';
+import { runDir, sha256Of, verifyRun, type Problem } from '../evidence/index.js';
+import type { BatchResult } from './aggregate.js';
+import { loadConfig, type RunnerConfig } from './config.js';
+import { buildPlan, confirmDiscovery, selectBatches, type TestPlan } from './plan.js';
+import { runPlan } from './run.js';
+
+const HELP = `bizcity-test — run an app's tests with a bounded pool, one database per batch and recorded evidence
+
+  bizcity-test plan    [--config bizcity.test.json] [--json]
+  bizcity-test run     [--config …] [--workers N] [--profile NAME] [--fail-fast] [--batch N … --retry-of RUN_ID]
+  bizcity-test inspect --run-id RUN_ID [--require-full] [--config …]
+
+Database apps need TEST_DATABASE_URL (a test server). DATABASE_URL is never used.
+Exit code: 0 PASS · 1 not PASS · 2 the command could not run. A release gate uses inspect --require-full.`;
+
+const OPTIONS = {
+  config: { type: 'string', default: 'bizcity.test.json' }, workers: { type: 'string', default: '1' }, profile: { type: 'string' },
+  'fail-fast': { type: 'boolean' }, batch: { type: 'string', multiple: true }, 'retry-of': { type: 'string' }, 'run-id': { type: 'string' },
+  root: { type: 'string' }, json: { type: 'boolean' }, help: { type: 'boolean' }, 'require-full': { type: 'boolean' },
+} as const;
+
+type Values = ReturnType<typeof parseArgs<{ options: typeof OPTIONS; allowPositionals: true }>>['values'];
+interface App { config: RunnerConfig; appDir: string; root: string }
+
+function appOf(values: Values): App {
+  const file = path.resolve(values.config);
+  const config = loadConfig(file);
+  const appDir = path.resolve(path.dirname(file), config.dir);
+  const git = spawnSync('git', ['-C', appDir, 'rev-parse', '--show-toplevel'], { encoding: 'utf8', windowsHide: true });
+  const root = values.root ?? process.env.BIZCITY_EVIDENCE_DIR ?? path.join(git.status === 0 ? git.stdout.trim() : appDir, '.bizcity', 'evidence');
+  return { config, appDir, root: path.resolve(root) };
+}
+
+function planOf(app: App): TestPlan {
+  const plan = buildPlan(app.appDir, app.config);
+  confirmDiscovery(app.appDir, app.config, plan);
+  return plan;
+}
+
+function printPlan(plan: TestPlan, json: boolean | undefined): number {
+  if (json) { console.log(JSON.stringify(plan, null, 2)); return 0; }
+  console.log(`${plan.repo}: ${plan.files.length} files in ${plan.batches.length} batches (${plan.batches.filter((b) => b.exclusive).length} run alone), ${plan.excluded.length} excluded`);
+  for (const e of plan.excluded) console.log(`  excluded ${e.file}: ${e.reason}`);
+  console.log(`commit ${plan.source.commit ?? 'UNKNOWN'}${plan.source.dirty ? ' (dirty: cannot give a full PASS)' : ''}\nplan ${plan.plan_digest}`);
+  return 0;
+}
+
+// chạy lại mẻ: chỉ khi cùng commit và cùng nội dung test với lượt gốc — không ghép kết quả khác nguồn
+function retryPlan(app: App, plan: TestPlan, values: Values): TestPlan {
+  if (!values.batch?.length) return plan;
+  const retryOf = values['retry-of'];
+  if (!retryOf) throw new Error('--batch needs --retry-of <run_id>');
+  const before = JSON.parse(readFileSync(path.join(runDir(app.root, retryOf), 'artifacts', 'plan.json'), 'utf8')) as TestPlan;
+  if (before.source.commit !== plan.source.commit || before.test_digest !== plan.test_digest || before.config_digest !== plan.config_digest) {
+    throw new Error(`run ${retryOf} was made from another commit, test files or config; start a full run instead`);
+  }
+  return selectBatches(plan, values.batch.map(Number), app.appDir);
+}
+
+async function run(values: Values): Promise<number> {
+  const app = appOf(values);
+  const plan = retryPlan(app, planOf(app), values);
+  const stop = new AbortController();
+  process.once('SIGINT', () => stop.abort());
+  process.once('SIGTERM', () => stop.abort());
+  const version = (JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')) as { version: string }).version;
+  const out = await runPlan({
+    plan, ...app, workers: Number(values.workers), toolVersion: version, signal: stop.signal, log: console.log,
+    ...(values.profile ? { profile: values.profile } : {}), ...(values['fail-fast'] ? { failFast: true } : {}),
+    ...(values['retry-of'] ? { retryOf: values['retry-of'] } : {}),
+  });
+  for (const p of out.problems.slice(0, 20)) console.log(`  ${p.code}${p.file ? ` ${p.file}` : p.batch ? ` batch ${p.batch}` : ''}: ${p.message}`);
+  console.log(`${out.status}${out.full ? ' (full)' : ' (not a full PASS)'} · files ${out.filesTerminal}/${out.filesExpected} · ${out.counts.passed} passed, ${out.counts.failed} failed, ${out.counts.skipped} skipped, ${out.counts.todo} todo · ${out.workers} worker(s) · ${Math.round(out.duration_ms / 1000)} s`);
+  console.log(`run_id ${out.run_id}`);
+  return out.status === 'PASS' ? 0 : 1;
+}
+
+// lượt con phải còn nguyên như lúc lượt cha chốt: kiểm từng lượt và so băm manifest ghi trong aggregate.json
+function childProblems(root: string, batches: BatchResult[]): Problem[] {
+  return batches.flatMap((b): Problem[] => {
+    if (!b.run_id) return [{ code: 'CHILD_MISSING', level: 'error', message: `batch ${b.batch} has no child run` }];
+    const own = verifyRun(root, b.run_id).problems.filter((p) => p.level !== 'warn');
+    if (own.length) return own;
+    const now = sha256Of(readFileSync(path.join(runDir(root, b.run_id), 'manifest.json'), 'utf8'));
+    return now === b.manifest_sha256 ? [] : [{ code: 'CHILD_CHANGED', level: 'error', message: `batch ${b.batch}: child manifest ${b.run_id} changed after the run` }];
+  });
+}
+
+interface Recorded { status: string; scope: { mode: string }; reason?: { code: string; message?: string } }
+
+/** Đọc lượt cha + mọi lượt con, kiểm toàn vẹn; `full` chỉ khi bằng chứng nguyên vẹn và lượt đã được phán Full PASS. */
+function auditRun(root: string, id: string): { manifest: Recorded; problems: Problem[]; intact: boolean; full: boolean } {
+  const read = <T>(...rel: string[]): T => JSON.parse(readFileSync(path.join(runDir(root, id), ...rel), 'utf8')) as T;
+  const manifest = read<Recorded>('manifest.json');
+  const aggregate = read<{ full: boolean; batches: BatchResult[] }>('artifacts', 'aggregate.json');
+  const problems = [...verifyRun(root, id).problems, ...childProblems(root, aggregate.batches)];
+  const intact = !problems.some((p) => p.level !== 'warn');
+  return { manifest, problems, intact, full: intact && manifest.status === 'PASS' && aggregate.full };
+}
+
+function inspect(values: Values): number {
+  const id = values['run-id'];
+  if (!id) throw new Error('inspect needs --run-id');
+  const { manifest, problems, intact, full } = auditRun(appOf(values).root, id);
+  const why = manifest.reason ? ` · ${manifest.reason.code} ${manifest.reason.message ?? ''}` : '';
+  console.log(`${id}: ${manifest.status} (${manifest.scope.mode}, ${full ? 'full' : 'not a full PASS'})${why}`);
+  for (const p of problems) console.log(`  ${p.level} ${p.code}: ${p.message}`);
+  const accepted = values['require-full'] ? full : intact && manifest.status === 'PASS';
+  return accepted ? 0 : 1;
+}
+
+/**
+ * Entry point of the `bizcity-test` command; returns the exit code.
+ * @bizcity-role TST
+ */
+export async function main(argv: string[]): Promise<number> {
+  try {
+    const { values, positionals } = parseArgs({ args: argv, options: OPTIONS, allowPositionals: true });
+    const [command] = positionals;
+    if (values.help || !command) { console.log(HELP); return command ? 0 : 2; }
+    if (command === 'plan') return printPlan(planOf(appOf(values)), values.json);
+    if (command === 'run') return await run(values);
+    if (command === 'inspect') return inspect(values);
+    console.error(`unknown command "${command}"`);
+    return 2;
+  } catch (e) {
+    console.error(`bizcity-test: ${(e as Error).message}`);
+    return 2;
+  }
+}

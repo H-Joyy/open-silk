@@ -1,0 +1,126 @@
+// @bizcity-layer T testing
+// Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-13 02:20 PM Johnny Chu - Chu Hoàng Anh] PHASE-007 ATR-03 — phán kết quả lượt cha (hàm thuần): thiếu / trùng / thừa / lệch nguồn / bỏ qua không khai / dọn lỗi ⇒ không bao giờ Full PASS
+import type { CaseCounts } from '../evidence/index.js';
+import type { AllowedSkip } from './config.js';
+import type { SourceState, TestPlan } from './plan.js';
+import { caseCounts, type FileOutcome } from './report.js';
+
+/** What one batch produced: its child run, the source it saw and the outcome of each file (null = no readable report). */
+export interface BatchResult {
+  batch: number;
+  run_id: string | null;
+  /** sha256 of the child manifest when the batch ended; lets a later reader detect an edited child. */
+  manifest_sha256?: string;
+  status: string;
+  source: SourceState;
+  files: FileOutcome[] | null;
+  duration_ms: number;
+  evidenceError?: string;
+  cleanupError?: string;
+}
+
+/** One reason a run is not a PASS. */
+export interface Problem { code: string; batch?: number; file?: string; message: string }
+
+/**
+ * Judged result of a whole run.
+ * @bizcity-role TST CTR
+ */
+export interface Verdict {
+  status: 'PASS' | 'FAIL' | 'BLOCKED' | 'UNKNOWN' | 'TIMEOUT' | 'ABORTED' | 'ERROR';
+  /** PASS over the whole frozen scope on a clean tree: the only thing a release gate may accept. */
+  full: boolean;
+  problems: Problem[];
+  counts: CaseCounts;
+  filesExpected: number;
+  filesTerminal: number;
+}
+
+/** What happened to the run as a whole, besides the batches. */
+export interface RunFacts { timedOut: boolean; aborted: boolean; sourceAfter: SourceState; testDigestAfter: string }
+
+const BATCH_CODE: Record<string, string> = { FAIL: 'BATCH_FAILED', TIMEOUT: 'BATCH_TIMEOUT', ABORTED: 'BATCH_ABORTED', ERROR: 'BATCH_ERROR' };
+const sameSource = (a: SourceState, b: SourceState): boolean => a.commit === b.commit && a.lock_digest === b.lock_digest;
+
+function batchProblems(plan: TestPlan, r: BatchResult): Problem[] {
+  const rules: [boolean, string, string][] = [
+    [r.status !== 'PASS', BATCH_CODE[r.status] ?? 'BATCH_NOT_PASS', `batch ${r.batch} is ${r.status}`],
+    [!r.run_id || !!r.evidenceError, 'EVIDENCE_ERROR', r.evidenceError ?? 'no child run was recorded'],
+    [!sameSource(plan.source, r.source), 'SOURCE_MISMATCH', 'commit or lock file differs from the plan'],
+    [!!r.cleanupError, 'CLEANUP_FAILED', r.cleanupError ?? ''],
+    [!r.files, 'REPORT_MISSING', 'no readable report'],
+  ];
+  return rules.filter(([broken]) => broken).map(([, code, message]) => ({ code, batch: r.batch, message }));
+}
+
+/** Ghép tệp được báo vào đúng mẻ của nó: tệp ngoài mẻ hoặc báo hai lần là vấn đề. */
+function collect(batch: TestPlan['batches'][number], files: FileOutcome[], seen: Map<string, FileOutcome>): Problem[] {
+  const problems: Problem[] = [];
+  for (const f of files) {
+    if (!batch.files.includes(f.file)) problems.push({ code: 'FILE_UNEXPECTED', batch: batch.id, file: f.file, message: 'ran outside its batch' });
+    else if (seen.has(f.file)) problems.push({ code: 'FILE_DUPLICATE', batch: batch.id, file: f.file, message: 'reported twice' });
+    else seen.set(f.file, f);
+  }
+  return problems;
+}
+
+function scopeProblems(plan: TestPlan, results: BatchResult[]): { problems: Problem[]; seen: Map<string, FileOutcome> } {
+  const problems: Problem[] = [];
+  const seen = new Map<string, FileOutcome>();
+  for (const batch of plan.batches) {
+    const hits = results.filter((r) => r.batch === batch.id);
+    if (!hits.length) problems.push({ code: 'BATCH_MISSING', batch: batch.id, message: `batch ${batch.id} never ran` });
+    if (hits.length > 1) problems.push({ code: 'BATCH_DUPLICATE', batch: batch.id, message: `batch ${batch.id} reported twice` });
+    problems.push(...collect(batch, hits[0]?.files ?? [], seen));
+  }
+  for (const file of plan.files) if (!seen.has(file)) problems.push({ code: 'FILE_MISSING', file, message: 'no outcome for this file' });
+  return { problems, seen };
+}
+
+function fileProblems(files: Iterable<FileOutcome>, allow: AllowedSkip[]): Problem[] {
+  const out: Problem[] = [];
+  for (const f of files) {
+    const skipped = f.skipped + f.todo;
+    if (f.failed) out.push({ code: 'FILE_FAILED', file: f.file, message: `${f.failures} failed case(s)` });
+    if (skipped > (allow.find((a) => a.file === f.file)?.max ?? 0)) out.push({ code: 'SKIP_NOT_ALLOWED', file: f.file, message: `${skipped} skipped or todo case(s) not declared in allowSkips` });
+    if (!f.failed && f.passed + skipped === 0) out.push({ code: 'FILE_EMPTY', file: f.file, message: 'no test case ran' });
+  }
+  return out;
+}
+
+function runProblems(plan: TestPlan, facts: RunFacts): Problem[] {
+  const changed = !sameSource(plan.source, facts.sourceAfter) || facts.testDigestAfter !== plan.test_digest;
+  const rules: [boolean, string, string][] = [
+    [facts.aborted, 'RUN_ABORTED', 'the run was interrupted'],
+    [facts.timedOut, 'RUN_TIMEOUT', 'the run exceeded its total time limit'],
+    [changed, 'SOURCE_CHANGED', 'commit, lock file or test files changed during the run'],
+    [!plan.source.commit, 'NO_COMMIT', 'not a git commit'],
+  ];
+  return rules.filter(([broken]) => broken).map(([, code, message]) => ({ code, message }));
+}
+
+// thứ tự = mức nặng: lỗi thật trước, rồi dừng giữa chừng, rồi thiếu bằng chứng, cuối là thiếu điều kiện
+const STATUS_BY_CODE: [Verdict['status'], string[]][] = [
+  ['FAIL', ['FILE_FAILED', 'BATCH_FAILED']],
+  ['ABORTED', ['RUN_ABORTED', 'BATCH_ABORTED']],
+  ['TIMEOUT', ['RUN_TIMEOUT', 'BATCH_TIMEOUT']],
+  ['ERROR', ['BATCH_ERROR', 'EVIDENCE_ERROR', 'CLEANUP_FAILED', 'SOURCE_CHANGED', 'SOURCE_MISMATCH']],
+  ['BLOCKED', ['SKIP_NOT_ALLOWED']],
+];
+
+/**
+ * Judge a run from its frozen plan and batch results. Anything missing or doubtful is never a PASS.
+ * @bizcity-role TST
+ * @bizcity-use Khi cần gộp kết quả nhiều mẻ test (parent / child) và quyết có được coi là Full PASS để phát hành không.
+ */
+export function judgeRun(plan: TestPlan, results: BatchResult[], facts: RunFacts, allow: AllowedSkip[]): Verdict {
+  const scope = scopeProblems(plan, results);
+  const problems = [...results.flatMap((r) => batchProblems(plan, r)), ...scope.problems, ...fileProblems(scope.seen.values(), allow), ...runProblems(plan, facts)];
+  const found = STATUS_BY_CODE.find(([, codes]) => problems.some((p) => codes.includes(p.code)))?.[0];
+  const status = found ?? (problems.length ? 'UNKNOWN' : 'PASS');
+  return {
+    status, full: status === 'PASS' && plan.scope === 'full' && plan.source.dirty === false, problems,
+    counts: caseCounts([...scope.seen.values()]), filesExpected: plan.files.length, filesTerminal: scope.seen.size,
+  };
+}

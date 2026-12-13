@@ -49,6 +49,7 @@
     "bin"
   ],
   "bin": {
-    "bizcity-evidence": "./bin/bizcity-evidence.mjs"
+    "bizcity-evidence": "./bin/bizcity-evidence.mjs",
+    "bizcity-test": "./bin/bizcity-test.mjs"
   }
 }
