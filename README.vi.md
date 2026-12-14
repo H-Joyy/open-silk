@@ -408,7 +408,7 @@ Người dùng không cần trở thành chuyên gia cơ sở dữ liệu, bảo
 
 **Lean Dual Trust:** Zero Core Duplication · Minimal Kernel · Business as Extension · API/MCP First · Pay for What You Use · Stable Contracts · Trust Without Bloat.
 
-Phiên bản: [0.8.1](https://github.com/hoanganh8389/open-silk/releases/tag/v0.8.1) là bản ổn định mới nhất, có gói UAR; <!-- [2026-12-13 10:43 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.8.1 --> đang ở 0.7.x thì đọc [UPGRADING-0.8](docs/UPGRADING-0.8.md) trước. [0.7.8](https://github.com/hoanganh8389/open-silk/releases/tag/v0.7.8) là bản cuối của 0.7. Xem [releases](https://github.com/hoanganh8389/open-silk/releases) và [CHANGELOG](CHANGELOG.md). <!-- [2026-12-13 02:16 AM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.8.0 -->
+Phiên bản: [0.8.2](https://github.com/hoanganh8389/open-silk/releases/tag/v0.8.2) là bản ổn định mới nhất, có gói UAR; <!-- [2026-12-14 07:51 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.8.2 --> đang ở 0.7.x thì đọc [UPGRADING-0.8](docs/UPGRADING-0.8.md) trước. [0.7.8](https://github.com/hoanganh8389/open-silk/releases/tag/v0.7.8) là bản cuối của 0.7. Xem [releases](https://github.com/hoanganh8389/open-silk/releases) và [CHANGELOG](CHANGELOG.md). <!-- [2026-12-13 02:16 AM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.8.0 -->
 
 | Tài liệu | Mục đích |
 | --- | --- |
