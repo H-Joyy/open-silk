@@ -30,3 +30,13 @@ This skeleton has no server and no screen. The app file is checked by `node <biz
 <!-- [2026-12-14 08:43 PM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-4 — pointer -->
 
 Declare your own text in Vietnamese and English with the core's `defineMessages`; the framework text is already there. [How, and what is not translated yet](https://github.com/hoanganh8389/open-silk/blob/main/docs/guides/I18N.md).
+
+## Lint
+
+<!-- [2026-12-14 11:09 PM Johnny Chu - Chu Hoàng Anh] LINT-12 -->
+
+This app starts with [OpenSilk Lint](https://github.com/hoanganh8389/open-silk/blob/main/docs/guides/LINT.md): five rules, warnings only, no findings at the start. Keep [bizcity-platform](https://github.com/hoanganh8389/bizcity-platform) and open-silk (after `pnpm install`) next to the app, then run this before each pull request:
+
+```bash
+node ../bizcity-platform/tools/lint.mjs check --repo . --changed origin/main
+```

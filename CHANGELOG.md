@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-14 11:11 PM Johnny Chu - Chu Hoàng Anh] LINT-12 -->
+- **Added (templates):** apps created from `templates/` and from `examples/personal-assets` start with OpenSilk Lint: `bizcity.lint.json` and an empty `tools/lint/no.json`. Warnings only. Existing apps do not change.
+
 <!-- [2026-12-14 08:43 PM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-4 — i18n: guide, SelfCheck, invariant tests; no public API change -->
 - **Added (docs, checks; K0):** [docs/guides/I18N.md](docs/guides/I18N.md), `tools/kiem-i18n.mjs` with the debt ledger `tools/i18n/no.json` (676 entries, may only go down), and tests that the same business action gives the same records in Vietnamese and English. No package API or behaviour changes.
 - **Fixed (web-shell):** with `format={{ locale: 'en-US' }}`, `NumInput`, the line grid and the users list filter read `1,234.5` as 1234.5; before, `1,234` became 1.234. `parseNum` and `numTyped` take an optional `format`; without it they read Vietnamese numbers as before. <!-- [2026-12-14 11:07 PM Johnny Chu - Chu Hoàng Anh] VFER-013 -->

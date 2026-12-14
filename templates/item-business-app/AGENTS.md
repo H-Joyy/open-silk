@@ -19,6 +19,12 @@ This app is built on the OpenSilk core's **Universal Item Framework** (`bizcity_
 - Text people read goes through the core catalog: `defineMessages` with `vi` and `en`, then `t()`. No i18n library, no private `t()`, no condition on a displayed label. [Guide and current limits](https://github.com/hoanganh8389/open-silk/blob/main/docs/guides/I18N.md).
 - Money, numbers and dates use the core formatters.
 
+## Lint before a pull request
+
+<!-- [2026-12-14 11:09 PM Johnny Chu - Chu Hoàng Anh] LINT-12 -->
+
+- Run `node ../bizcity-platform/tools/lint.mjs check --repo . --changed origin/main`. Fix each ⚠, or say why not in the pull request. Exit 1 is never a pass. Do not edit `tools/lint/no.json` by hand.
+
 ## Keep the business knowledge (Silk Thread, advisory)
 
 <!-- [2026-12-13 11:26 PM Johnny Chu - Chu Hoàng Anh] MAT-11 -->
