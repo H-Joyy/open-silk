@@ -30,7 +30,19 @@ Keys of the `silk_handoff:` block in section 20, same names in both languages:
 - `rules, invariants, exceptions, requirements, uat`
 - `confirmed, open_decisions, blocking, sources, contributors, sharing`
 
+`decision` is one of four words: `REUSE`, `EVOLVE`, `CREATE`, `NO-OP`.
+
 Write every code out: `BR01, BR02`, never `BR01..BR10`. Questions in section 19 are `Q1`, `Q2`.
+
+## Money, goods or debt: open these in open-ketoan
+
+<!-- [2026-12-14 08:54 PM Johnny Chu - Chu Hoàng Anh] BIZ-SPEC-CORE -->
+
+The open-ketoan home page does not list its screens. Open all three before section 2, then the closest file in each:
+
+- https://raw.githubusercontent.com/hoanganh8389/open-ketoan/main/docs/silk/index.json (Silk Threads)
+- https://github.com/hoanganh8389/open-ketoan/tree/main/docs/huong-dan (screens that exist)
+- https://github.com/hoanganh8389/open-ketoan/tree/main/docs/nghiem-thu (what was agreed, by screen)
 
 ## Pages to open
 

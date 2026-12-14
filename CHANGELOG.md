@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-14 08:45 PM Johnny Chu - Chu Hoàng Anh] BIZ-SPEC-CORE -->
+- **Added (docs, skill `business-specification`):** the 20-section business specification template (English `TEMPLATE.md`, Vietnamese `KHUON.md`) now lives here for every OpenSilk repo, with the entry page `AI-READ-FIRST-BUSINESS-SPECIFICATION/` for assistants that only receive the repo link. No code or package change.
+
 <!-- [2026-12-14 06:59 PM Johnny Chu - Chu Hoàng Anh] VFER-001…008 (#699–#706) -->
 > From the app: open-ketoan PHASE-047 (VFER-001…008, by H-Joyy). Guide: [docs/ui/VIEW-FRAMEWORK.md](docs/ui/VIEW-FRAMEWORK.md). Additive (K1) except the two behaviour changes marked below.
 
