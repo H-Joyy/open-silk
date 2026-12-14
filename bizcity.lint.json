@@ -1,0 +1,9 @@
+{
+  "schema": "bizcity_lint_policy@1",
+  "repo": "open-silk",
+  "policy_version": "2026-12-14.pilot-1",
+  "paths": ["packages/*/src", "packages/*/test", "packages/*/bin", "examples", "templates", "tools"],
+  "exclude": ["**/node_modules/**", "**/dist/**", "**/*.d.ts", "**/fixtures/**"],
+  "debt": "tools/lint/no.json",
+  "tenancy": { "column": "tenant_id", "migrations": ["packages/platform/db/migrations", "packages/platform/db/control-migrations", "packages/catalog/migrations", "examples", "templates"] }
+}
