@@ -2,6 +2,12 @@
 
 ## [Chưa phát hành]
 
+## [0.8.2] — 2026-12-14
+
+<!-- [2026-12-14 07:51 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.8.2 — chủ dự án quyết 14/12: "phát hành nhé" -->
+
+> View framework parts for `@bizcity/web-shell` (VFER-001…008, from open-ketoan PHASE-047). No new core migration.
+
 <!-- [2026-12-14 06:59 PM Johnny Chu - Chu Hoàng Anh] VFER-001…008 (#699–#706) -->
 > From the app: open-ketoan PHASE-047 (VFER-001…008, by H-Joyy). Guide: [docs/ui/VIEW-FRAMEWORK.md](docs/ui/VIEW-FRAMEWORK.md). Additive (K1) except the two behaviour changes marked below.
 
