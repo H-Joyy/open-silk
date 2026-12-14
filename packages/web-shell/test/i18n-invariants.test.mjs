@@ -1,5 +1,5 @@
 // [2026-12-14 08:27 PM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-4 — bất biến I18N-INV ở màn hình (bizcity_i18n@1 §6): cùng dữ liệu, đổi vi ⇄ en thì chỉ chữ đổi;
-//   mã, số chứng từ, số tiền, tên người nhập giữ nguyên. Ca `todo` là khoảng trống ĐÃ ĐO, chờ VFER-013 — chạy thật và đang đỏ, không tính là đạt.
+//   mã, số chứng từ, số tiền, tên người nhập giữ nguyên. Ô nhập số kiểu Anh: VFER-013.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createElement as h } from 'react';
@@ -40,11 +40,31 @@ test('I18N-INV-3: ô nhập số kiểu Việt đọc lại đúng số đã hi�
   for (const v of NUMS) assert.equal(K.numTyped(K.numText(v)).value, v, K.numText(v));
 });
 
-test('I18N-INV-3: giao diện tiếng Anh mà không truyền format ⇒ ô số VẪN hiện kiểu Việt (an toàn cho tới khi có VFER-013)', () => {
+test('I18N-INV-3: giao diện tiếng Anh mà không truyền format ⇒ ô số VẪN hiện kiểu Việt', () => {
   const html = renderToStaticMarkup(h(W.I18nProvider, { locale: 'en' }, h(K.NumInput, { value: 1234.5, onChange() {} })));
   assert.match(html, /value="1\.234,5"/);
 });
 
-test('VFER-013: ô nhập số kiểu Anh đọc lại đúng số đã hiện', { todo: 'parseNum chỉ hiểu kiểu Việt: "1,234.5" ⇒ 1.2345. Không được truyền format en-US vào NumInput cho tới khi sửa' }, () => {
-  for (const v of NUMS) assert.equal(K.numTyped(K.numText(v, 4, true, { locale: 'en-US' })).value, v, K.numText(v, 4, true, { locale: 'en-US' }));
+// [2026-12-14 11:07 PM Johnny Chu - Chu Hoàng Anh] VFER-013 — đọc số theo locale; trước khi sửa "1,234.5" ra 1.2345
+const EN = { locale: 'en-US' };
+test('VFER-013: ô nhập số kiểu Anh đọc lại đúng số đã hiện, kể cả số âm', () => {
+  for (const v of [...NUMS, -1234.5, 0.125, 1.234]) assert.equal(K.numTyped(K.numText(v, 4, true, EN), 4, true, EN).value, v, K.numText(v, 4, true, EN));
+});
+test('VFER-013: đọc số kiểu Anh — gõ tay, dán, trống, làm tròn', () => {
+  for (const [s, n] of [['1,234', 1234], ['1,234.5', 1234.5], ['1,234,567', 1234567], ['1234.5', 1234.5], ['1234', 1234], ['12.', 12], ['', null], ['-', null]]) assert.equal(F.parseNum(s, 4, EN), n, s);
+  assert.equal(F.parseNum('1.23456', 2, EN), 1.23);
+});
+test('VFER-013: không truyền format, hoặc vi-VN / de-DE ⇒ vẫn đọc kiểu Việt', () => {
+  for (const o of [undefined, {}, { locale: 'vi-VN' }, { locale: 'de-DE' }]) for (const [s, n] of [['1.234', 1234], ['1.234,5', 1234.5], ['1,234', 1.234], ['506018.52', 506018.52]]) assert.equal(F.parseNum(s, 4, o), n, s);
+});
+test('VFER-013: gõ vào NumInput ra đúng số theo format của ô', () => {
+  const type = (text, format) => {
+    let got; let el;
+    const Probe = () => { el = K.NumInput({ value: 0, onChange: (v) => { got = v; }, format }); return el; };
+    renderToStaticMarkup(h(Probe));
+    el.props.onChange({ target: { value: text } });
+    return got;
+  };
+  assert.equal(type('1,234.5', EN), 1234.5);
+  assert.equal(type('1.234,5'), 1234.5);
 });

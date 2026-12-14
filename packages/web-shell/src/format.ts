@@ -52,13 +52,23 @@ export const qty = (v: number | null | undefined, o: FormatOptions = {}): string
  */
 export const num = (v: number | null | undefined, o: FormatOptions = {}): string => (bad(v) ? '' : v.toLocaleString(o.locale ?? DEF_LOCALE));
 
+// [2026-12-14 11:07 PM Johnny Chu - Chu Hoàng Anh] VFER-013 — dấu thập phân lấy từ chính Intl đang dùng để hiện số, nên đọc và hiện không lệch nhau
+const dotDecimal = new Map<string, boolean>(); // kiem-dem: miễn — dấu thập phân của locale, tính từ mã
+function isDotDecimal(locale: string): boolean {
+  let v = dotDecimal.get(locale);
+  if (v === undefined) { v = nf(locale, 1).format(1.5).includes('.'); dotDecimal.set(locale, v); }
+  return v;
+}
+
 /**
  * Đọc số người dùng gõ / dán kiểu Việt Nam: chấm hàng nghìn, phẩy thập phân ("506.018,52").
  * Không có phẩy: "506.019" (nhóm 3 chữ số) là hàng nghìn, "506018.52" (dán từ Excel) là thập phân. Trống ⇒ null.
+ * `format.locale` có dấu chấm thập phân (en-US…) ⇒ cùng luật với hai dấu đổi vai: "506,018.52". Không truyền ⇒ kiểu Việt Nam.
  * @bizcity-role FND
  */
-export function parseNum(s: string, decimals = 4): number | null {
+export function parseNum(s: string, decimals = 4, format: FormatOptions = {}): number | null {
   let t = String(s).replace(/[\s ]/g, '').replace(/[^\d.,-]/g, '');
+  if (format.locale && isDotDecimal(format.locale)) t = t.replace(/[.,]/g, (c) => (c === '.' ? ',' : '.'));
   if (t === '' || t === '-') return null;
   if (t.includes(',')) {
     t = t.replace(/\./g, '');

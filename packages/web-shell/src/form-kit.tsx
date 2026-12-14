@@ -76,12 +76,12 @@ export function numStep(value: number | null | undefined, delta: number, decimal
   return allowNegative ? n : Math.max(0, n);
 }
 /**
- * Gõ vào ô số: bỏ dấu trừ nếu không nhận số âm; trống ⇒ null. Trả về cả chữ (giữ nguyên chữ người dùng đang gõ) và số.
+ * Gõ vào ô số, đọc theo `format.locale` (mặc định kiểu Việt Nam): bỏ dấu trừ nếu không nhận số âm; trống ⇒ null. Trả về cả chữ (giữ nguyên chữ người dùng đang gõ) và số.
  * @bizcity-role UIX FND
  */
-export function numTyped(raw: string, decimals = 4, allowNegative?: boolean): { text: string; value: number | null } {
+export function numTyped(raw: string, decimals = 4, allowNegative?: boolean, format?: FormatOptions): { text: string; value: number | null } {
   const text = allowNegative ? raw : raw.replace(/-/g, '');
-  return { text, value: parseNum(text, decimals) };
+  return { text, value: parseNum(text, decimals, format) }; // [2026-12-14 11:07 PM Johnny Chu - Chu Hoàng Anh] VFER-013 — đọc cùng kiểu số với chữ đang hiện
 }
 
 /**
@@ -101,7 +101,7 @@ export function NumInput({ value, onChange, decimals = 4, allowNegative, blankZe
     onFocus={(e) => { setText(shown); rest.onFocus?.(e); }}
     onBlur={(e) => { setText(null); rest.onBlur?.(e); }}
     onKeyDown={(e) => { if (step && e.ctrlKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); bump(e.key === 'ArrowUp' ? step : -step); } rest.onKeyDown?.(e); }}
-    onChange={(e) => { const r = numTyped(e.target.value, decimals, allowNegative); setText(r.text); onChange(r.value); }} />;
+    onChange={(e) => { const r = numTyped(e.target.value, decimals, allowNegative, format); setText(r.text); onChange(r.value); }} />;
   if (!step || rest.disabled) return input;
   return (
     <span className="bz-num-step">
