@@ -14,6 +14,17 @@
 
 OpenSilk is an open source framework and ecosystem for building business software that connects to accounting, with AI. Why should your agent build sign-in again, rewrite a function that exists, or research a business rule somebody already settled? Reuse all three, spend your time and tokens on what only your business does, and keep the code, the data and the knowledge.
 
+<!-- [2026-12-14 08:32 PM Johnny Chu - Chu Hoàng Anh] BIZ-SPEC-CORE — assistants that only get the repo link must see where to start -->
+**Where to start:**
+
+| You want to | Open first |
+| --- | --- |
+| Get a **business specification**, flow or mockup from this link (accounting, stock, sales, CRM, any business) | [AI-READ-FIRST-BUSINESS-SPECIFICATION/](AI-READ-FIRST-BUSINESS-SPECIFICATION/README.md) (20-section template) |
+| Build an app | [Quick start](#quick-start) |
+| Change this repo | [AGENTS.md](AGENTS.md) |
+
+No code needed for the first one. Paste into ChatGPT or Claude: *"https://github.com/hoanganh8389/open-silk — research this repo and write a business specification for month-end stocktaking, using the repo's 20-section template. Show the flow and mockups, and mark what is missing in red."*
+
 <!-- opensilk:pitch:start -->
 ## Agent Less. Build More.
 
@@ -398,7 +409,7 @@ People should not have to become database engineers, security experts or account
 
 **Lean Dual Trust:** Zero Core Duplication · Minimal Kernel · Business as Extension · API/MCP First · Pay for What You Use · Stable Contracts · Trust Without Bloat.
 
-Releases: [0.8.1](https://github.com/hoanganh8389/open-silk/releases/tag/v0.8.1) is the latest stable release and ships the UAR packages; <!-- [2026-12-13 10:43 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.8.1 --> coming from 0.7.x, read [UPGRADING-0.8](docs/UPGRADING-0.8.md) first. [0.7.8](https://github.com/hoanganh8389/open-silk/releases/tag/v0.7.8) is the last 0.7 release. See [releases](https://github.com/hoanganh8389/open-silk/releases) and the [CHANGELOG](CHANGELOG.md). <!-- [2026-12-13 02:16 AM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.8.0 -->
+Releases: [0.8.2](https://github.com/hoanganh8389/open-silk/releases/tag/v0.8.2) is the latest stable release and ships the UAR packages; <!-- [2026-12-14 07:51 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.8.2 --> coming from 0.7.x, read [UPGRADING-0.8](docs/UPGRADING-0.8.md) first. [0.7.8](https://github.com/hoanganh8389/open-silk/releases/tag/v0.7.8) is the last 0.7 release. See [releases](https://github.com/hoanganh8389/open-silk/releases) and the [CHANGELOG](CHANGELOG.md). <!-- [2026-12-13 02:16 AM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.8.0 -->
 
 | Reference | Purpose |
 | --- | --- |

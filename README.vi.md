@@ -14,6 +14,17 @@
 
 OpenSilk là framework và hệ sinh thái mã nguồn mở để anh em cùng AI xây phần mềm doanh nghiệp liên thông kế toán. Sao phải để agent dựng lại đăng nhập, viết lại một function đã có, hay nghiên cứu lại một quy tắc nghiệp vụ người khác đã chốt? Dùng lại cả ba, dành thời gian và token cho phần chỉ doanh nghiệp mình mới có, và giữ trọn mã nguồn, dữ liệu, tri thức.
 
+<!-- [2026-12-14 08:32 PM Johnny Chu - Chu Hoàng Anh] BIZ-SPEC-CORE — assistants that only get the repo link must see where to start -->
+**Bắt đầu từ đâu:**
+
+| Bạn muốn | Mở trước |
+| --- | --- |
+| Có **tài liệu nghiệp vụ**, đặc tả, flow, mockup từ link này (kế toán, kho, bán hàng, CRM, mọi nghiệp vụ) | [AI-READ-FIRST-BUSINESS-SPECIFICATION/](AI-READ-FIRST-BUSINESS-SPECIFICATION/README.md) (khuôn 20 mục) |
+| Dựng ứng dụng | [README tiếng Anh, Quick start](README.md#quick-start) |
+| Sửa repo này | [AGENTS.md](AGENTS.md) |
+
+Việc đầu không cần biết code. Dán vào ChatGPT hoặc Claude: *"https://github.com/hoanganh8389/open-silk — Research repo này để tạo tài liệu nghiệp vụ kiểm kê kho cuối tháng, theo khuôn 20 mục của repo. Thể hiện flow và mockup, bôi đỏ phần cần bổ sung."*
+
 <!-- opensilk:pitch:start -->
 ## Agent Less. Build More.
 
@@ -398,7 +409,7 @@ Người dùng không cần trở thành chuyên gia cơ sở dữ liệu, bảo
 
 **Lean Dual Trust:** Zero Core Duplication · Minimal Kernel · Business as Extension · API/MCP First · Pay for What You Use · Stable Contracts · Trust Without Bloat.
 
-Phiên bản: [0.8.1](https://github.com/hoanganh8389/open-silk/releases/tag/v0.8.1) là bản ổn định mới nhất, có gói UAR; <!-- [2026-12-13 10:43 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.8.1 --> đang ở 0.7.x thì đọc [UPGRADING-0.8](docs/UPGRADING-0.8.md) trước. [0.7.8](https://github.com/hoanganh8389/open-silk/releases/tag/v0.7.8) là bản cuối của 0.7. Xem [releases](https://github.com/hoanganh8389/open-silk/releases) và [CHANGELOG](CHANGELOG.md). <!-- [2026-12-13 02:16 AM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.8.0 -->
+Phiên bản: [0.8.2](https://github.com/hoanganh8389/open-silk/releases/tag/v0.8.2) là bản ổn định mới nhất, có gói UAR; <!-- [2026-12-14 07:51 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.8.2 --> đang ở 0.7.x thì đọc [UPGRADING-0.8](docs/UPGRADING-0.8.md) trước. [0.7.8](https://github.com/hoanganh8389/open-silk/releases/tag/v0.7.8) là bản cuối của 0.7. Xem [releases](https://github.com/hoanganh8389/open-silk/releases) và [CHANGELOG](CHANGELOG.md). <!-- [2026-12-13 02:16 AM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.8.0 -->
 
 | Tài liệu | Mục đích |
 | --- | --- |
