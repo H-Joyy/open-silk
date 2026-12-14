@@ -1,0 +1,42 @@
+# View framework pieces in `@bizcity/web-shell`
+
+<!-- [2026-12-14 06:59 PM Johnny Chu - Chu Hoàng Anh] VFER-001…008 (#699–#706) — how an app uses the new pieces -->
+
+Requested by open-ketoan PHASE-047 (VFER-001…008). Every piece is presentational plus a pure model: the app supplies data and commands, the server decides permissions, and business maths stays in the app.
+
+Mount each piece's styles once (`…Styles`) next to `UiKitStyles`. All labels go through `t()` (Vietnamese and English).
+
+| Need | Import from `@bizcity/web-shell/…` | Use | Issue |
+|---|---|---|---|
+| Totals with a scope | `data-grid` | `aggregates={[{ key, op, value, scope }]}` | #700 |
+| Cell kinds | `data-grid` | `registerCellKind(name, { text, render })`, then `{ kind: name }` on a column | #705 |
+| Confirm / alert / prompt | `dialog-host` | mount `<DialogHost />` once, `await confirmDialog({...})` | #701 |
+| Editable sheet state | `dialog-host` | `useDialogState()`: dirty, double submit, conflict, discard question | #701 |
+| Toolbar, row menu, bulk bar | `list-actions` | declare `ActionDef[]`; `actionFromMeta` builds one from `defineAction` metadata | #702 |
+| Preview under a list | `quick-view` | `<SplitPane>[grid, <QuickView id load render />]</SplitPane>` | #703 |
+| Document lines | `line-grid` | `<LineGrid lines columns rowKey onChange newLine errors />` | #704 |
+| Branch / warehouse scope | `scope-selector` | `<ScopeSelector adapter={{ loadTree, loadWarehouses }} value onChange />` | #699 |
+| Document page | `document-kit` | `DocumentHeader`, `FieldGroup`, `DocumentTabs`, `DocumentSummary`, `AttachmentPanel`, `ValidationSummary`, `DocumentActionBar` | #706 |
+
+## Rules the pieces enforce
+
+- A hidden or disabled action is only a hint; the server still checks permission.
+- `variant: 'danger'` always asks first. Escape and the backdrop never close a destructive confirm or a dirty form.
+- A grid total that covers only the loaded page says so.
+- The scope selector commits only on Apply. Searching and expanding never change the selection. A branch is ticked exactly when all its active children are.
+- `DocumentActionBar` shows only the commands it is given; it never invents a transition or a delete.
+
+## Limits today
+
+- `ScopeSelector` loads the whole allowed tree in one call and renders only the visible window; there is no per-branch lazy loading.
+- `LineGrid` renders every line (no virtualisation).
+- `Column.kind` registrations are global: register once at boot.
+- Server totals from `bizcity_list@1` are sums only; other operations come from the app.
+
+## Check
+
+```bash
+pnpm --filter @bizcity/web-shell build
+node --test "packages/web-shell/test/*.test.mjs"
+node packages/web-shell/test/chup/thu-vfer.mjs   # real interactions in headless Edge; no Edge ⇒ SKIP
+```

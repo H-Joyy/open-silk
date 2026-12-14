@@ -4,18 +4,23 @@
 // [2026-12-08 12:26 AM Johnny Chu - Chu Hoàng Anh] CHUAN-HOA-GIAO-DIEN lát 3b — thành phần vẽ `DataGrid` chuyển từ open-ketoan (133 tệp): cùng props,
 //   mọi phép tính ở grid-model.ts (3a). Phần dính app thành chỗ cắm: xuất tệp (`onExport`, Q-UI-2), tiền tố khoá lưu (`storagePrefix`), khung tự vừa
 //   (`fitWithin`). Không react-dom (ADR-0005): hộp lọc nhanh là lớp nổi `position:fixed` trong bảng, không portal. Chữ qua i18n `shell` (grid.*).
-import { isValidElement, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as RMouseEvent, type ReactElement, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as RMouseEvent, type ReactElement, type ReactNode } from 'react';
 import { useT } from './i18n.js';
 import type { ShellT } from './i18n-core.js';
 import { styleEl } from './style-el.js';
-import { money, qty, type FormatOptions } from './format.js';
+import { type FormatOptions } from './format.js';
 import {
-  applyView, bandCells, cellText, colWidth, columnSum, EMPTY_GRID_STATE, EMPTY_PREFS, exportSheet, fold, groupRows, hasFilter, hasFooter, headerTitle, hiddenKeys,
-  isBlankMark, isNumeric, loadPrefs, pickValues, pinOffsets, savePrefs, toggleHidden, valueOf,
-  type Column, type ExportSheet, type GridPrefs, type GridState, type GridWords, type RowKind,
+  applyView, bandCells, cellText, colWidth, EMPTY_GRID_STATE, EMPTY_PREFS, exportSheet, fold, groupRows, hasFilter, hasFooter, headerTitle, hiddenKeys,
+  isBlankMark, isNumeric, kindContext, loadPrefs, pickValues, pinOffsets, savePrefs, toggleHidden, valueOf,
+  type AggregateValue, type Column, type ExportSheet, type GridPrefs, type GridState, type GridWords, type RowKind,
 } from './grid-model.js';
+import { cellKind } from './cell-kinds.js';
+import { alignClass, GridFooter, isBlankNode, Money } from './grid-footer.js';
 
-export type { Column, ColType, RowKind, ExportSheet } from './grid-model.js';
+export { Money } from './grid-footer.js';
+
+export type { Column, ColType, RowKind, ExportSheet, AggregateScope, AggregateValue } from './grid-model.js';
+export { registerCellKind, type CellKind, type CellContext, type StatusKindOptions, type RefKindOptions } from './cell-kinds.js';
 
 /**
  * Props of `DataGrid`: rows, columns, row key, storage key and prefix, row click, row kind and class, grouping, top rows, footer and format options.
@@ -76,6 +81,9 @@ export interface DataGridProps<T> {
   /** Cột tích chọn đầu bảng (thao tác hàng loạt). */
   selection?: { ids: string[]; onChange: (ids: string[]) => void; label: (id: string) => string };
   footerRowClassName?: string;
+  // [2026-12-14 06:59 PM Johnny Chu - Chu Hoàng Anh] VFER-001 (#700) — tổng do máy chủ / app đưa vào, có phạm vi; chế độ máy chủ không có tổng theo bộ lọc thì cộng trang và GHI RÕ "Trang này"
+  /** Totals with an explicit scope. In server mode a `sum` column without a `filtered` value shows the loaded rows, labelled "This page". */
+  aggregates?: AggregateValue[];
   // [2026-12-09 10:31 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-6 — cột ẩn do màn giữ (vd lưu theo người qua core.me.meta). `value` undefined ⇒ dùng lựa chọn của máy; đổi / Đặt lại ⇒ onChange (null = Đặt lại).
   hiddenColumns?: { value?: string[]; onChange: (next: string[] | null) => void };
   // [2026-12-10 06:23 PM Johnny Chu - Chu Hoàng Anh] S046-9 #594 — bốn props open-ketoan thêm sau khi lõi chép (lát 3b); cùng hành vi bản app (gon → slim, khongChan → hideCount)
@@ -96,22 +104,25 @@ export interface DataGridProps<T> {
 export const VIRTUAL_FROM = 400;
 const OVERSCAN = 30;
 
-const blankEl = (x: unknown): boolean => {
-  if (isBlankMark(x)) return true;
-  if (isValidElement(x)) { const ch = (x.props as { children?: unknown }).children; return isBlankMark(ch); }
-  return false;
-};
 const wordsOf = (t: ShellT): GridWords => ({ yes: t('grid.yes'), no: t('grid.no'), blank: t('grid.blank'), total: t('grid.total') });
 const cx = (...a: (string | false | null | undefined)[]): string | undefined => a.filter(Boolean).join(' ') || undefined;
-
-/**
- * Ô tiền: số âm tô màu (lớp `bz-neg`), 0 để trống trừ khi showZero.
- * @bizcity-role UIX FND
- */
-export function Money({ value, blankZero = true, bold, format }: { value: number | null | undefined; blankZero?: boolean; bold?: boolean; format?: FormatOptions }) {
-  const v = value ?? 0;
-  return <span className={cx(v < 0 && 'bz-neg', bold && 'bz-strong')}>{money(v, { ...format, blankZero })}</span>;
+/** Cell content: the column's own `render`, else its registered kind, else the type's default. */
+function bodyCell<T>(c: Column<T>, r: T, o: { words: GridWords; format?: FormatOptions }): ReactNode {
+  if (c.render) { const x = c.render(r); return isBlankNode(x) ? null : x; }
+  return cellKind(c.kind) ? kindCell(c, r, o) : typedCell(c, r, o);
 }
+function kindCell<T>(c: Column<T>, r: T, o: { words: GridWords; format?: FormatOptions }): ReactNode {
+  const k = cellKind(c.kind)!; const x = kindContext(c, r, o);
+  return k.render ? k.render(x) : k.text(x);
+}
+function typedCell<T>(c: Column<T>, r: T, o: { words: GridWords; format?: FormatOptions }): ReactNode {
+  const v = valueOf(c, r);
+  if (isBlankMark(v)) return '';
+  if (c.type === 'money') return <Money value={Number(v ?? 0)} blankZero={!c.showZero} bold={typeof c.bold === 'function' ? c.bold(r) : c.bold} format={o.format} />;
+  if (c.type === 'check') return <input type="checkbox" className="bz-grid-check" checked={Boolean(v)} readOnly tabIndex={-1} aria-label={v ? o.words.yes : o.words.no} />;
+  return cellText(c, r, o.format);
+}
+const cellAlign = <T,>(c: Column<T>): string | undefined => alignClass(cellKind(c.kind)?.align, c.type);
 
 /**
  * Data table with sortable, filterable and groupable columns, value pickers, column chooser, persisted widths and hidden columns, and virtualization for large row counts.
@@ -222,21 +233,6 @@ export function DataGrid<T>(p: DataGridProps<T>) {
   });
   const showFooter = hasFooter(cols, p.footerLabel);
 
-  const cell = (c: Column<T>, r: T): ReactNode => {
-    if (c.render) { const x = c.render(r); return blankEl(x) ? null : x; }
-    const v = valueOf(c, r);
-    if (isBlankMark(v)) return '';
-    if (c.type === 'money') return <Money value={Number(v ?? 0)} blankZero={!c.showZero} bold={typeof c.bold === 'function' ? c.bold(r) : c.bold} format={fmt} />;
-    if (c.type === 'check') return <input type="checkbox" className="bz-grid-check" checked={Boolean(v)} readOnly tabIndex={-1} aria-label={v ? words.yes : words.no} />;
-    return cellText(c, r, fmt);
-  };
-  const footerCell = (c: Column<T>): ReactNode => {
-    if (c.footerValue) return <Money value={c.footerValue(dataRows)} format={fmt} />;
-    if (c.footer !== undefined) return typeof c.footer === 'function' ? (c.footer as (rows: T[]) => ReactNode)(dataRows) : c.footer;
-    if (!c.sum) return null;
-    const total = columnSum(c, dataRows);
-    return c.type === 'qty' ? qty(total, fmt) : <Money value={total} format={fmt} />;
-  };
   const pins = pinOffsets(cols, prefs);
   const pinStyle = (c: Column<T>, extra?: CSSProperties): CSSProperties | undefined => { const g = pins.get(c.key); return g ? { ...extra, [g.side]: g.off } : extra; };
   const pinClass = (c: Column<T>) => { const g = pins.get(c.key); return g ? cx('bz-grid-pin', `bz-grid-pin-${g.side}`, g.edge && 'bz-grid-pin-edge') : undefined; };
@@ -366,16 +362,13 @@ export function DataGrid<T>(p: DataGridProps<T>) {
                 {sel && <td className="bz-grid-sel"><input type="checkbox" aria-label={sel.label(k)} checked={sel.ids.includes(k)} onClick={(e) => e.stopPropagation()}
                   onChange={(e) => sel.onChange(e.target.checked ? [...sel.ids, k] : sel.ids.filter((x) => x !== k))} /></td>}
                 {kind === 'group' && p.groupLabel ? <td colSpan={cols.length}>{p.groupLabel(r)}</td>
-                  : cols.map((c) => <td key={c.key} data-col={c.key} className={cx(tdClass(c), (typeof c.bold === 'function' ? c.bold(r) : c.bold) && 'bz-strong')} style={pinStyle(c)} data-l={headerTitle(c)}>{cell(c, r)}</td>)}
+                  : cols.map((c) => <td key={c.key} data-col={c.key} className={cx(tdClass(c), cellAlign(c), (typeof c.bold === 'function' ? c.bold(r) : c.bold) && 'bz-strong')} style={pinStyle(c)} data-l={headerTitle(c)}>{bodyCell(c, r, { words, format: fmt })}</td>)}
               </tr>;
             })}
             {virtual && winEnd < display.length && <tr className="bz-grid-spacer" style={{ height: (display.length - winEnd) * rowH }}><td colSpan={span} /></tr>}
           </tbody>
-          {(showFooter || (!!p.bottomRows?.length && !active)) && <tfoot>
-            {showFooter && <tr className={p.footerRowClassName}>{selTd}{cols.map((c, i) => <td key={c.key} className={tdClass(c)} style={pinStyle(c)} data-l={c.sum || c.footerValue || c.footer !== undefined ? headerTitle(c) : undefined}>
-              {i === 0 && c.footer === undefined && !c.sum && !c.footerValue ? `${p.footerLabel || (slim ? t('grid.sum') : words.total)}${active ? t('grid.filtering') : ''}` : footerCell(c)}</td>)}</tr>}
-            {!active && p.bottomRows?.map((x) => <tr key={x.key}>{selTd}{cols.map((c, i) => <td key={c.key} className={tdClass(c)} style={pinStyle(c)}>{i === 0 && x.label !== undefined ? x.label : x.cells[c.key] ?? null}</td>)}</tr>)}
-          </tfoot>}
+          <GridFooter cols={cols} dataRows={dataRows} rows={p.rows} rowKey={p.rowKey} selectedIds={sel?.ids} server={!!srv} active={active} footerLabel={p.footerLabel} slim={slim}
+            showTotal={showFooter} aggregates={p.aggregates} bottomRows={p.bottomRows} footerRowClassName={p.footerRowClassName} format={fmt} tdClass={tdClass} tdStyle={pinStyle} />
         </table>
       </div>
       {slim && (!p.hideCount || active) && <div className="bz-grid-foot">
@@ -512,6 +505,10 @@ thead .bz-grid-pin{z-index:4}
 .bz-grid-picker-foot{display:flex;gap:var(--space-2);align-items:center;border-top:1px solid var(--border);padding-top:var(--space-2)}
 .bz-grid-compact .bz-grid-table{font-size:var(--fs-xs)}
 .bz-neg{color:var(--destructive)}
+.bz-grid-scope{font-weight:400;font-size:var(--fs-xs);color:var(--muted-foreground)}
+.bz-grid-table tfoot tr.bz-grid-selected-sum td{position:static;background:var(--primary-soft)}
+.bz-cell-ref{border:0;padding:0;background:none;font:inherit;color:var(--primary);text-decoration:underline;cursor:pointer}
+.bz-cell-sub{color:var(--muted-foreground)}
 .bz-grid-sel{width:36px;text-align:center}
 .bz-grid-btn{display:inline-flex;align-items:center;gap:var(--space-1);height:var(--control-sm);padding:0 var(--space-2);border:1px solid transparent;border-radius:var(--radius-sm);background:none;color:var(--foreground);font:inherit;font-size:var(--fs-sm);cursor:pointer}
 .bz-grid-btn:hover{background:var(--muted)}

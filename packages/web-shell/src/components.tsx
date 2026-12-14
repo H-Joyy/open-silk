@@ -276,7 +276,7 @@ export function ListScreen({ meta, call, search, onSearch, initial, onOpen, onCr
         footerLabel={wantSums ? t('list.sum_row') : false} footerRowClassName="bz-sum-row"
         columns={meta.list.columns.map((c): Column<Record<string, unknown>> => ({
           key: c.name, header: c.label, noSort: !c.sort, className: `bz-col-${c.type}`,
-          type: c.type === 'money' ? 'money' : c.type === 'number' ? 'number' : undefined,
+          type: c.type === 'money' ? 'money' : c.type === 'number' ? 'number' : undefined, sum: !!c.sum,
           // [2026-11-30 11:03 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-36 — đọc row[ref.field] (#144)
           render: (r) => (c.ref ? String(r[c.ref.field ?? `${c.name}__display`] || show(r[c.name], c.type)) : c.valueLabels ? labelOf(r[c.name], c.valueLabels) : c.type === 'status' && states?.[String(r[c.name])] ? states[String(r[c.name])]!.label : show(r[c.name], c.type, scaleOf[c.name], t)),
           ...(c.sum ? { footer: sums && sums[c.name] !== undefined ? show(sums[c.name], c.type, scaleOf[c.name], t) : <span className="bz-hint" title={t('list.sum_needs_filter')}>—</span> } : {}),

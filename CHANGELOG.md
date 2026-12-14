@@ -2,6 +2,14 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-14 06:59 PM Johnny Chu - Chu Hoàng Anh] VFER-001…008 (#699–#706) -->
+> From the app: open-ketoan PHASE-047 (VFER-001…008, by H-Joyy). Guide: [docs/ui/VIEW-FRAMEWORK.md](docs/ui/VIEW-FRAMEWORK.md). Additive (K1) except the two behaviour changes marked below.
+
+- **Added (`@bizcity/web-shell`):** `dialog-host` (`confirmDialog` / `alertDialog` / `promptDialog`, `DialogHost`, `useDialogState`) and the pure `dialog-model`; `list-actions` (`ListToolbar`, `RowActionMenu`, `BulkActionBar`); `quick-view` (`QuickView`, `SplitPane`); `line-grid` (`LineGrid`); `scope-selector` (`ScopeSelector`); `document-kit` (header, field groups, tabs, summary, attachments, validation summary, action bar); `cell-kinds` (`registerCellKind`, built in: `status`, `ref`, `percent`, `bool`).
+- **Added (`DataGrid`):** `aggregates` with an explicit scope (`page` / `filtered` / `selected`), `Column.kind` / `kindOptions`.
+- **Changed (`DataGrid`, server mode):** a `sum` column with no server total used to add the loaded rows and call them "Total"; the value now reads "This page" / "Trang này".
+- **Changed (`ListScreen`):** ticking rows on a list with sum columns adds a "Selected" line.
+
 ## [0.8.1] — 2026-12-13
 
 <!-- [2026-12-13 10:43 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.8.1 — chủ dự án quyết 13/12: phát hành cho open-ketoan -->

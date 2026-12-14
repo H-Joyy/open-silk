@@ -11,6 +11,8 @@ import { date as fmtDate, dateTime as fmtDateTime, excelDate, money, num, price,
  * Data grid column type controlling formatting, alignment and filtering: text, code, number, money, price, qty, date, datetime or check.
  * @bizcity-role CTR UIX
  */
+// [2026-12-14 06:59 PM Johnny Chu - Chu Hoàng Anh] VFER-006 (#705) cột `kind` theo sổ bộ vẽ ô · VFER-001 (#700) dòng tổng có phạm vi
+import { cellKind, type CellContext } from './cell-kinds.js';
 export type ColType = 'text' | 'code' | 'number' | 'money' | 'price' | 'qty' | 'date' | 'datetime' | 'check';
 /**
  * Kind of a grid row: `data`, `group` header or `subtotal`.
@@ -46,6 +48,8 @@ export interface Column<T> {
   className?: string;
   noExport?: boolean;
   ghim?: 'phai' | 'trai';
+  /** Kind registered with `registerCellKind` (built in: status, ref, percent, bool). */ kind?: string;
+  kindOptions?: unknown;
 }
 
 /**
@@ -86,6 +90,8 @@ export const isBlankMark = (x: unknown): boolean => typeof x === 'string' && BLA
  */
 export function valueOf<T>(c: Column<T>, r: T): string | number | null | undefined {
   const v = c.value ? c.value(r) : (r as Record<string, unknown>)[c.key] as Val;
+  const own = cellKind(c.kind)?.value;
+  if (own) return own(kindContext(c, r, { value: v }));
   if (c.type === 'check') return v ? 1 : 0;
   return v as string | number | null | undefined;
 }
@@ -131,18 +137,20 @@ export function matcher(text: string, type?: ColType, o: FormatOptions = {}): (v
  * @bizcity-role UIX
  */
 export function textOf<T>(c: Column<T>, r: T, words: GridWords = GRID_WORDS_VI, o: FormatOptions = {}): string {
+  return cellKind(c.kind) ? kindText(c, r, { words, format: o }) : typedText(c, r, words, o);
+}
+
+/** Formatter of each column type; other types show the value as text. */
+const AS_TEXT: Partial<Record<ColType, (v: string | number, o: FormatOptions) => string>> = {
+  date: (v, o) => fmtDate(String(v), o), datetime: (v, o) => fmtDateTime(String(v), o),
+  money: (v, o) => money(Number(v), o), price: (v, o) => price(Number(v), o), number: (v, o) => num(Number(v), o), qty: (v, o) => qty(Number(v), o),
+};
+
+function typedText<T>(c: Column<T>, r: T, words: GridWords, o: FormatOptions): string {
   const v = valueOf(c, r);
   if (c.type === 'check') return v ? words.yes : words.no;
   if (v === null || v === undefined || v === '') return '';
-  switch (c.type) {
-    case 'date': return fmtDate(String(v), o);
-    case 'datetime': return fmtDateTime(String(v), o);
-    case 'money': return money(Number(v), o);
-    case 'price': return price(Number(v), o);
-    case 'number': return num(Number(v), o);
-    case 'qty': return qty(Number(v), o);
-    default: return String(v);
-  }
+  return AS_TEXT[c.type ?? 'text']?.(v, o) ?? String(v);
 }
 
 /**
@@ -150,19 +158,23 @@ export function textOf<T>(c: Column<T>, r: T, words: GridWords = GRID_WORDS_VI, 
  * @bizcity-role UIX
  */
 export function cellText<T>(c: Column<T>, r: T, o: FormatOptions = {}): string {
+  return cellKind(c.kind) ? kindText(c, r, { format: o }) : plainCellText(c, r, o);
+}
+
+/** Cell rules that differ from the text ones: zero stays blank unless `showZero`, a ticked box is "1". */
+const AS_CELL: Partial<Record<ColType, (v: string | number, showZero: boolean, o: FormatOptions) => string>> = {
+  money: (v, showZero, o) => money(Number(v), { ...o, blankZero: !showZero }),
+  price: (v, showZero, o) => (v === 0 && !showZero ? '' : price(Number(v), o)),
+  number: (v, showZero, o) => (v === 0 && !showZero ? '' : num(Number(v), o)),
+  qty: (v, showZero, o) => (v || (v === 0 && showZero) ? qty(Number(v), o) : ''),
+  check: (v) => (v ? '1' : ''),
+};
+
+function plainCellText<T>(c: Column<T>, r: T, o: FormatOptions): string {
   const v = valueOf(c, r);
   if (isBlankMark(v) || v === null || v === undefined) return '';
-  const zeroBlank = v === 0 && !c.showZero;
-  switch (c.type) {
-    case 'money': return money(Number(v), { ...o, blankZero: !c.showZero });
-    case 'price': return zeroBlank ? '' : price(Number(v), o);
-    case 'number': return zeroBlank ? '' : num(Number(v), o);
-    case 'qty': return v || (v === 0 && c.showZero) ? qty(Number(v), o) : '';
-    case 'date': return fmtDate(String(v), o);
-    case 'datetime': return fmtDateTime(String(v), o);
-    case 'check': return v ? '1' : '';
-    default: return String(v);
-  }
+  const cell = AS_CELL[c.type ?? 'text'];
+  return cell ? cell(v, !!c.showZero, o) : AS_TEXT[c.type ?? 'text']?.(v, o) ?? String(v);
 }
 
 /**
@@ -276,6 +288,39 @@ export function groupRows<T>(view: ViewRow<T>[], columns: Column<T>[], groups: s
   walk(view, 0, '');
   return out;
 }
+
+/**
+ * Context a cell kind receives for one row; `value` defaults to the column's raw value.
+ * @bizcity-role UIX
+ */
+export function kindContext<T>(c: Column<T>, r: T, o: { value?: unknown; words?: GridWords; format?: FormatOptions } = {}): CellContext {
+  const raw = 'value' in o ? o.value : c.value ? c.value(r) : (r as Record<string, unknown>)[c.key];
+  return { value: raw, row: r, options: c.kindOptions, format: o.format ?? {}, words: o.words ?? GRID_WORDS_VI };
+}
+
+/** Display text of a column that has a registered kind. */
+const kindText = <T>(c: Column<T>, r: T, o: { words?: GridWords; format?: FormatOptions }): string => cellKind(c.kind)!.text(kindContext(c, r, o));
+/** Export value of a column that has a registered kind: its own export value, else the text shown. */
+const kindExport = <T>(c: Column<T>, r: T, o: { words?: GridWords; format?: FormatOptions }): string | number => {
+  const k = cellKind(c.kind)!; const x = kindContext(c, r, o);
+  return k.exportValue ? k.exportValue(x) : k.text(x);
+};
+
+/**
+ * Which rows a total covers.
+ * @bizcity-role CTR UIX
+ */
+export type AggregateScope = 'page' | 'filtered' | 'selected';
+/**
+ * One total supplied by the server (or the app) for a column.
+ * @bizcity-role CTR UIX
+ */
+export interface AggregateValue { key: string; op: 'sum' | 'count' | 'avg' | 'min' | 'max'; value: number; scope: AggregateScope }
+/**
+ * The supplied total of a column for one scope.
+ * @bizcity-role UIX
+ */
+export const aggregateOf = (list: readonly AggregateValue[] | undefined, key: string, scope: AggregateScope): AggregateValue | undefined => list?.find((a) => a.key === key && a.scope === scope);
 
 /**
  * Cộng cột theo đơn vị xu (tránh sai số thập phân): 0.1 + 0.2 = 0.3.
@@ -436,7 +481,7 @@ export function exportSheet<T>(a: {
       ci += b.span;
     }
   } else { headerRows.push(rows.length); rows.push(xcols.map((c) => headerTitle(c))); }
-  for (const { r } of a.view) rows.push(xcols.map((c) => cellValue(c, r)));
+  for (const { r } of a.view) rows.push(xcols.map((c) => (cellKind(c.kind) ? kindExport(c, r, { words, format: o }) : cellValue(c, r))));
   if (hasFooter(shown, a.footerLabel)) {
     rows.push(xcols.map((c, i) => {
       if (c.footerValue) return c.footerValue(a.dataRows);
