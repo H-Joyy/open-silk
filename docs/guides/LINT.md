@@ -38,6 +38,12 @@ All five are in **shadow**: they warn and never block a merge. `node ../bizcity-
 
 LINT-004 trusts tables with `FORCE ROW LEVEL SECURITY` in the migrations. The proof that the database really refuses another tenant is in tests, `packages/platform/test/lint004-tenant-deny.test.mjs` and `packages/server/test/at16-isolation.test.mjs`, not in this checker.
 
+## New apps
+
+<!-- [2026-12-14 11:11 PM Johnny Chu - Chu Hoàng Anh] LINT-12 -->
+
+Apps created from `templates/` or `examples/personal-assets` already have the policy and an empty debt file. Keep bizcity-platform and open-silk next to the app, run `pnpm install` in open-silk (the checker borrows its TypeScript), then run `node ../bizcity-platform/tools/lint.mjs check --repo . --changed origin/main`.
+
 ## When a rule is wrong
 
 A false alarm becomes a "good" example in the rule's vectors, and a missed bug becomes a "bad" one, both by pull request to bizcity-platform. Do not edit `tools/lint/no.json` by hand.

@@ -123,3 +123,18 @@ test('CLI: list có khuôn hỏng ⇒ mã thoát 1 + mã lỗi + cách sửa; cr
   assert.equal(r.status, 1); assert.equal(JSON.parse(r.stdout).error.code, 'TPL-7');
   assert.equal(cli(['khong-co-lenh']).status, 2);
 });
+
+// [2026-12-14 11:11 PM Johnny Chu - Chu Hoàng Anh] LINT-12 — app dựng từ mọi khuôn (và hai khuôn chép tay tarball-app, extension-app) mang sẵn OpenSilk Lint: chính sách quét cả repo, sổ nợ rỗng, không cho gửi mã.
+test('OpenSilk Lint đi theo khuôn: chính sách + sổ nợ rỗng có trong app tạo ra, tên repo đã thay', async () => {
+  const read = (dir) => [JSON.parse(readFileSync(path.join(dir, 'bizcity.lint.json'), 'utf8')), JSON.parse(readFileSync(path.join(dir, 'tools', 'lint', 'no.json'), 'utf8'))];
+  const ok = (dir, repo) => {
+    const [policy, debt] = read(dir);
+    assert.deepEqual([policy.repo, debt.repo, policy.debt, policy.paths, debt.known], [repo, repo, 'tools/lint/no.json', ['.'], []], dir);
+    assert.equal(policy.semantic, undefined, `${dir}: khuôn không được bật gửi mã cho model`);
+  };
+  for (const id of ['minimal-app', 'item-business-app', 'item-lifecycle-app']) {
+    const to = path.join(tmp(), 'app-lint'); await T.createApp({ name: 'app-lint', template: id, to, by: 'người thử' }); ok(to, 'app-lint');
+  }
+  const pa = path.join(tmp(), 'app-lint'); await T.createApp({ name: 'app-lint', template: 'personal-assets', to: pa, by: 'người thử' }); ok(pa, 'my-app');
+  for (const id of ['tarball-app', 'extension-app']) ok(path.join(ROOT, 'templates', id), 'my-app');
+});

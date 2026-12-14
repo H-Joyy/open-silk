@@ -3,7 +3,7 @@
   "id": "item-business-app",
   "name": "Item business app (accounting and other business on UIF)",
   "kind": "app",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Khuôn cho nghiệp vụ viết thêm (kế toán, kho, POS…) đi theo Universal Item Framework: sáu hồ sơ vàng khai thành DỮ LIỆU, cổng ghi recordItemSteps, người nhận ghi SỔ CỦA APP từ sự kiện bước (tiền ở app, không ở lõi), luật AGENTS.md cho người và AI, sổ nợ, và cổng kiem-uif-ung-dung chạy trên chính app.",
   "owner": "OpenSilk core (lane T)",
   "license": "GPL-2.0-or-later",
@@ -30,7 +30,9 @@
     "bizcity.item-lifecycle.json",
     "bizcity.uif-no.json",
     "test",
-    "ci"
+    "ci",
+    "bizcity.lint.json",
+    "tools/lint"
   ],
   "params": [
     {
@@ -42,11 +44,13 @@
   "render": [
     "README.md",
     "AGENTS.md",
-    "bizcity.item-lifecycle.json"
+    "bizcity.item-lifecycle.json",
+    "bizcity.lint.json",
+    "tools/lint/no.json"
   ],
   "acceptance": [
     "test/*.test.mjs"
   ],
   "deploy": "local-dev",
-  "digest": "sha256:71eebd0492654d4a03f0049525e0ec45c95f2bcfbb57ea9a87d62e7590e2abee"
+  "digest": "sha256:cae3415ad09f345cd6ccb1768529d6f4cc555eb0c96a4f62fa2d96ab1712bdb8"
 }

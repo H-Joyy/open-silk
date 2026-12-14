@@ -3,7 +3,7 @@
   "id": "minimal-app",
   "name": "Minimal app",
   "kind": "app",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Một thực thể (tên + ghi chú): danh sách, form, chi tiết, hoạt động; PostgreSQL thật, RLS theo workspace; thả module vào modules/ (cùng vòng đời với personal-assets).",
   "owner": "OpenSilk core (lane I)",
   "license": "GPL-2.0-or-later",
@@ -31,7 +31,9 @@
     "migrations",
     "modules",
     "web",
-    "test"
+    "test",
+    "bizcity.lint.json",
+    "tools/lint"
   ],
   "params": [
     {
@@ -43,11 +45,13 @@
   "render": [
     "README.md",
     "web/index.html",
-    "web/main.mjs"
+    "web/main.mjs",
+    "bizcity.lint.json",
+    "tools/lint/no.json"
   ],
   "acceptance": [
     "test/*.test.mjs"
   ],
   "deploy": "local-dev",
-  "digest": "sha256:5d8b1dd687ea6649af4d999e18ae1e697e94e0716886765fcb30e6bde1fa778c"
+  "digest": "sha256:e41c986e76e2bae25de2fbe0e6286b67700c35eab1700626610bfeaf127257e0"
 }
