@@ -9,14 +9,17 @@
 
 # OpenSilk — Agent Less. Build More.
 
-**The Trust-First AI-Native Business Application Framework.**
+<!-- [2026-12-14 04:33 PM Johnny Chu - Chu Hoàng Anh] POS-V2 — market position (opensilk-growth brand/messaging.json › marketPosition) -->
+**An open-source foundation for building accounting-connected business software with AI.**
 
-OpenSilk is an open source framework and ecosystem for building business software with AI. Why should your agent build sign-in again, rewrite a function that exists, or research a business rule somebody already settled? Reuse all three, spend your time and tokens on what only your business does, and keep the code, the data and the knowledge.
+OpenSilk is an open source framework and ecosystem for building business software that connects to accounting, with AI. Why should your agent build sign-in again, rewrite a function that exists, or research a business rule somebody already settled? Reuse all three, spend your time and tokens on what only your business does, and keep the code, the data and the knowledge.
 
 <!-- opensilk:pitch:start -->
 ## Agent Less. Build More.
 
 **Why pay AI to solve the same problem twice?**
+
+An open-source foundation for building accounting-connected business software with AI. **Correct books. Your own data.**
 
 ### The Three Less
 
@@ -77,7 +80,7 @@ Same requirement, same model, same acceptance checks, five starting points: from
 | CRM | [open-cake](https://github.com/hoanganh8389/open-cake) | One customer identity across channels |
 | Retail POS | [open-kiot](https://github.com/hoanganh8389/open-kiot) | Store-chain pricing and selling; checkout planned |
 
-<sub>The Trust-First AI-Native Business Application Framework · Start with 90% done. Build with Dual Trust. 90% is our design target for the reusable foundation.</sub>
+<sub>Start with 90% done: our design target for the reusable foundation.</sub>
 <!-- opensilk:pitch:end -->
 
 [Quick start](#quick-start) · [Business Silks](#business-silks) · [Benchmarks](#public-benchmarks) · [Capabilities](#the-foundation-is-already-built-ai-does-not-rebuild-it) · [Architecture](#architecture) · [For AI agents](#for-ai-agents) · [Releases](https://github.com/hoanganh8389/open-silk/releases)
@@ -408,31 +411,47 @@ Releases: [0.8.1](https://github.com/hoanganh8389/open-silk/releases/tag/v0.8.1)
 
 ### What is OpenSilk?
 
-OpenSilk is the Trust-First AI-Native Business Application Framework: an open source TypeScript foundation on which people and AI agents build business software, with technical and accounting trust built in. It is not limited to ERP.
+OpenSilk is an open-source TypeScript foundation for building accounting-connected business software with AI. You reuse the foundation, existing capabilities and business knowledge, and verify the result within a stated scope.
+
+### Is it an ERP or accounting software?
+
+No. OpenSilk is a foundation you build your own applications on. Posting to the books belongs to Open-Kế Toán, a separate engine. An app can run on its own or connect to it through a contract.
+
+### Does every app have to post to a ledger?
+
+No. Only business events with a financial effect reach accounting. A CRM or approval app names the trigger that creates one; a tool with no financial link needs no ledger at all.
 
 ### What can I build with it?
 
-Any business software: accounting, stores and POS, inventory, CRM, HR, services and internal tools. Sign-in, roles, per-company data separation, master data, documents and sync are already there, so your agent writes only your business logic.
+Stores and POS, sales, purchasing, stock and cost, receivables, CRM, approvals, payroll and asset tools: software whose figures end up in the books. Sign-in, roles, per-company data separation, master data, documents and sync are already there.
+
+### Does it replace Supabase?
+
+Not necessarily. Supabase is a general backend platform; OpenSilk concentrates on the business foundation and accounting-connected workflows. Choose by fit. OpenSilk publishes no comparative result yet and ships no Supabase adapter.
 
 ### How is it different from Odoo or ERPNext?
 
-Odoo and ERPNext are complete ERP products written in Python: you install them, then configure and extend them inside their own platform. OpenSilk is a TypeScript foundation you build your own app on, together with an AI agent; you own the code of the app you ship. Accounting lives in a separate engine, Open-Kế Toán, that your app posts to.
+Odoo and ERPNext are complete ERP products written in Python that you install, configure and extend inside their platform. OpenSilk is a TypeScript foundation you build your own app on with an AI agent; you own the code of the app you ship.
 
-### Why not just let an AI agent write the whole app from scratch?
+### How many tokens does it save?
 
-An agent can write a sales or inventory app in an afternoon. The hard part comes after it runs: who may see and change what, whether stock, debt, cost of goods and profit add up, and whether the next upgrade breaks it. OpenSilk ships those foundations ready (Dual Trust: Technical Trust plus Business & Accounting Trust), so the agent spends its tokens on what is unique to your business.
+No Less Rebuilding, Less Rewriting or Less Rediscovery result is published yet. The protocol and every run are in opensilk-benchmarks; a task reports a result once each arm has 5 passing runs.
+
+### What is a Business Silk?
+
+One business capability written down once: intent, rules, exceptions and links to the source and tests behind them. It is knowledge, not a runtime, and it is shared only with the owner’s consent.
 
 ### Does it handle Vietnamese accounting?
 
-Yes, through Open-Kế Toán, an open source Vietnamese accounting engine (TT99): every sale, purchase and stock move posts to a double-entry ledger.
+Through Open-Kế Toán, an open-source Vietnamese accounting engine (TT99) with a double-entry ledger. Check the verified scope of each flow before relying on it.
 
 ### Which AI coding agents work with it?
 
-Claude Code, Cursor, Codex and Gemini CLI, through the OpenSilk Agent Skills. Clone Everything turns one business document into a working app; Excel to Anything and Screenshot to Anything start from a spreadsheet or from screenshots.
+Claude Code, Cursor, Codex and Gemini CLI, through the OpenSilk Agent Skills. AgentLess Skill works without OpenSilk too and picks the shortest safe route.
 
 ### What does it cost, and what is the license?
 
-The software is free and open source under GPL-2.0-or-later. You can self-host it on your own server or run it on the Bizcity cloud.
+The open-source components are GPL-2.0-or-later with no license fee. Hosting, AI usage, deployment and support can cost money.
 <!-- opensilk:faq:end -->
 
 <!-- opensilk:scoreboard:start -->
@@ -471,11 +490,11 @@ The software is free and open source under GPL-2.0-or-later. You can self-host i
 
 ## [Clone Everything](https://github.com/hoanganh8389/clone-everything)
 
-**Start with 90% done.**
+**Start with 90% done** (design target).
 
-One Business Document. One App. 10 Minutes.
+One Business Document. One App. 10 Minutes (target).
 
-- 90% of the foundation is ready.
+- 90% of the foundation ready (target).
 - Focus on your unique business logic.
 - Build with trust.
 - Connect applications by design.
