@@ -80,3 +80,9 @@ node ../open-agent/bin/open-agent.mjs doctor    # what works here, what is missi
 To list your public repository in Bizcity Open Library, run `share on`, commit `.bizcity/open-agent.json` to the default branch and add the topic `opensilk`. If your `.gitignore` hides `.bizcity/`, `doctor` says so and shows the three lines that fix it.
 
 Test: `node --test templates/tarball-app/test/tarball.test.mjs`. It packs the current core, installs this app outside the repository with `pnpm install --offline`, and runs every step above on an empty Postgres database.
+
+## Languages
+
+<!-- [2026-12-14 08:43 PM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-4 — pointer -->
+
+Declare your own text in Vietnamese and English with the core's `defineMessages`; the framework text is already there. [How, and what is not translated yet](https://github.com/hoanganh8389/open-silk/blob/main/docs/guides/I18N.md).

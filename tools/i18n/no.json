@@ -1,0 +1,85 @@
+{
+ "schema": "bizcity_i18n_debt@1",
+ "repo": "open-silk",
+ "policy_hash": "fafd4cbb85ca705f52b292e23955a1ff07e09fed0ef6111858e23a6936b51029",
+ "commit": "663f935f249814028510d857c5067fe0128f02b1",
+ "total": 676,
+ "files": {
+  "packages/contracts/src/dvt.ts": {
+   "I18N-FORMAT": "2a0f1b5da2"
+  },
+  "packages/platform/src/core/date-rules.ts": {
+   "I18N-LOGIC": "0d3c14251c 0d3c14251c"
+  },
+  "packages/platform/src/core/libraries/engine.ts": {
+   "I18N-FORMAT": "6ad41f5d21"
+  },
+  "packages/platform/src/inspect/collector.ts": {
+   "I18N-LOGIC": "b735cd4e9b"
+  },
+  "packages/web-shell/src/authority-handover.tsx": {
+   "I18N-TEXT-JSX": "16d093b537 16f4d1395a 1d519b9e23 1ef5a8ed1b 2620afcdbc 2accd6a58a 3eda61268f 44bd1c108f 56646d33a6 6b7b38af59 728339208c 7789426f7f 8c067da7de 903720b036 9f8990ac93 a9c418a151 a9d3a90f1a a9d3a90f1a ab8264bc79 add04758dc c686876b48 c9dc359b4f ccb8877882 d1218d7d92 d1f16c7f28 d2ff9e9bcf d639a1ff70 dcd390a402 dde0b0dadb e4828b4e0b faaae818cc"
+  },
+  "packages/web-shell/src/authority-mapping.tsx": {
+   "I18N-TEXT-JSX": "012b2b866c 03456e368e 06bd8e5235 0838ed20f2 0a86240099 112c0f8b7a 152e0af84c 190d79c35b 1ba25a6f59 2accd6a58a 2accd6a58a 3a1a965db5 3eda61268f 3eda61268f 42a29bd074 48cc95ca87 634675f5a1 71626800df 79d0c015bc 79d324f228 8681567226 894e8c6b75 8f834a9785 957bf43dfe acf164709b acf9af085d ae9b1bcdf8 b2c99cd935 b56271b70c b626215053 b6fc2ff57a bf18aef440 c13f0480da c3f6b745d0 c5226ef23c c5226ef23c c75c670987 cce8c08a5a cd6ba756fb cd6ba756fb d18170dd1f d18170dd1f d572780047 e4828b4e0b ecee20f57f"
+  },
+  "packages/web-shell/src/authority-screen.tsx": {
+   "I18N-TEXT-JSX": "0048343c14 0472b822c2 0472b822c2 054692b2f3 05f5890b9c 0be5c230cc 0be5c230cc 1499476779 1910878db2 1d8932cea8 1d8932cea8 23b4b56243 25b2ca57c1 262a4a1935 2accd6a58a 2accd6a58a 2b96a50799 2df03fd254 3200664b62 3607d32d69 3607d32d69 36650f9c22 3690ef4619 3ab2ab694c 3c8de4bdcc 3ddbdfa931 3e2e857c85 4375af7fd9 43fe355fcd 45731833ab 4851be5cfc 4851be5cfc 4851be5cfc 4bb96763d4 4bb96763d4 4ca8c2a829 50ff2af0da 5363043abf 5580be42f6 58b5b73b2f 60ddfe1dd0 6692a761bc 69f274c7ed 6a50d57d15 6b9f13cf06 6b9f13cf06 6d2d93bfca 6d2d93bfca 712776d245 73da4f13d9 75ad54911b 78abfdff1f 78abfdff1f 78bfa6587e 7ab2218972 7dfd192cf5 897eee4778 8e8d163d1e 94a531c9f6 94a531c9f6 9645254c7c 9c04ce6efe aafdaf917c ae6eedd1fd afe97d8e51 b01a985d9f b01a985d9f b01a985d9f babd75caac bae177e85e bc4ca67d87 bf0937f326 bf7f7557b4 bf7f7557b4 c218679a89 c27607da26 c605a98d9b c84e586a41 c84e586a41 c89b1a1de4 cd272c0a19 ceda4f7b06 d30e688ae2 d4872e8874 dcd390a402 dcd390a402 e3ce9b272f e91c68ade6 f11154ffdb f12f3969bc f5575737af f55b70520f f6ef8256f1 f9f14e229b ff285cc6ca fff468a320"
+  },
+  "packages/web-shell/src/components.tsx": {
+   "I18N-FORMAT": "14248885ba 14248885ba 3694b40204 e2d72e1bde"
+  },
+  "packages/web-shell/src/dashboard.tsx": {
+   "I18N-FORMAT": "b0c436c65d"
+  },
+  "packages/web-shell/src/data-grid.tsx": {
+   "I18N-FORMAT": "8cbc3f63d2"
+  },
+  "packages/web-shell/src/import-sheet.tsx": {
+   "I18N-FORMAT": "2d43307d7d 2d43307d7d 359ec0f97f 359ec0f97f 4ba993c4a6 4ba993c4a6 4ba993c4a6 505585dd5a 529a27b898 71d9c55e86 8358be738e 8358be738e 9165dc0cbc a29856772c dab9c68858 de0dffff17 f260de2048 f260de2048"
+  },
+  "packages/web-shell/src/inspector-bar.tsx": {
+   "I18N-TEXT-JSX": "05f21d47b2 068279eae6 0d28650f8a 163a5575d5 19f2aac2ca 221522969c 2267b5efb5 2267b5efb5 2512f28b4a 25e39ffd58 279413dcb6 279413dcb6 286670aab6 289e7ad48b 2ba473153f 2ba473153f 30a58555fb 34c3e690ef 35d195ceac 35d195ceac 36b036e27a 371a484f56 3c664d0f51 3c664d0f51 3c9616d3e3 3c9616d3e3 3c9616d3e3 3d6d70e304 3d6d70e304 3d6d70e304 3dcad50ef4 3dcad50ef4 41ac70bf93 41ac70bf93 46a2dfb28d 46a2dfb28d 46f9f0a306 471dec8b3c 471dec8b3c 487303e200 48b2b6ec53 48b2b6ec53 4c4edd811f 4c4edd811f 4c5a822d80 4d2d9b4124 4e42a21dcb 4e42a21dcb 569a1171a9 579a1105ca 579a1105ca 6157aa921e 6570a90d07 6570a90d07 6570a90d07 6915836934 6a3005e762 6a797fd956 6c3653213d 6d55843b71 6fdc876648 72b82237c5 734ad7ce19 736f9ea62b 788b9ec0c7 7a904dab17 7e622b1ae7 7e622b1ae7 82c9142e7a 87b98fb62d 8e046a2161 8ff9d78ea0 9002a8758e 96de056145 9734870366 9990e8c73b a55584bf7b a83d6eaed3 a8570fdee2 a8af199fc0 a9be246009 aa661b2991 ac0ebda560 ac562dc42e af00409d6f b20535f67d b20535f67d b434a71199 b651d005ce b651d005ce b7b1c1dc1f b807055a03 b807055a03 bc7beeb794 bc7beeb794 c1c351738b c3f6b745d0 c519c8b280 c519c8b280 c519c8b280 c519c8b280 c8714cb998 c9e0801840 cb09f5184b cb1a01830a cbb627f1ab cd17123c91 cd17123c91 cdccd4cb54 cdccd4cb54 d08d444a16 d1763d1989 d1f52e3c40 d30468211e d4890c01fb d5ae991a73 d5ae991a73 e00a30a088 e00a30a088 e00a30a088 e00a30a088 e08e802ba7 e08e802ba7 e28284ff82 eaa6d7d550 ec60a4b553 ed3f80bae0 ed3f80bae0 ed3f80bae0 ed3f80bae0 ed3f80bae0 ef901f909a f11154ffdb f11154ffdb f4bbc8168b f6a07add8e f6a07add8e f8b90f9ae0 fc0f8af326 fc6e1c3ffb fc6e1c3ffb feb09c3201 ffa3e9f7c0"
+  },
+  "packages/web-shell/src/inspector-model.ts": {
+   "I18N-FORMAT": "aaeb5f0a73"
+  },
+  "packages/web-shell/src/item-fields-model.ts": {
+   "I18N-LOGIC": "b746d4fb01 b800c25093"
+  },
+  "packages/web-shell/src/item-fields.tsx": {
+   "I18N-TEXT-JSX": "0d931432d1 151ae350f3 183ff4d21f 1a97326f18 1c6d38b168 1d8932cea8 1d8932cea8 2ebd8b355b 35fe723e95 35fe723e95 368791c082 4dd4bd0620 53eebafeb4 5915e1add5 5bc8ad1cd8 64d4a3d3b3 6570a90d07 6570a90d07 6f0b7578b1 726c403214 72831e6dda 72f8aab839 74d13f7669 7db552c755 8025534eb0 86e0d99bd4 997ee7b9ff a9d3a90f1a ae2c9afc15 af6b5d2ba2 b0fcdf9017 b23d07ab2a be0eb73d62 c3db3e2be0 c8bbea2448 d23667573b d2c89173a4 d55300ea25 d5d8f74b65 d8b5c9e89b d8dc9bf1fe db0ec37d63 dc476b0dd9 e91c68ade6 f1625c7e7e ff7a625b27"
+  },
+  "packages/web-shell/src/journey.tsx": {
+   "I18N-TEXT-JSX": "00aa93c6a1 01085706a4 019b6eb7e0 019b6eb7e0 0406c13d0f 0406c13d0f 06b9ab53cb 091ccf2e45 0d74fc9da2 1246041e33 137a6a1688 1b347c7a40 1d56edb852 1d8932cea8 1d8932cea8 1d8932cea8 1e141d469c 1e390241d8 2aeb96e793 2cb7357b7c 3118ffbc49 368791c082 3b41b11f41 3ea7dae24d 4744716cb4 4c3c32935c 53e39c0209 555a46963c 5897b3652b 5915e1add5 5d592150c1 64d4a3d3b3 654917c283 70c3c2ad6d 72831e6dda 76ce8a369e 7a1a631e83 7a1a631e83 7a1a631e83 7a90b65e7f 7ca039d4bb 819b320406 839f08f0f1 848f66a04b 8a28dfb50e 8c4a4db2a5 8e595d35e6 930753c240 9336fb2550 94f0bce105 986b04d579 9fcd1275e6 a4f5a89a4d aaeb06441c ae2c9afc15 be0eb73d62 be9ed2cafb bed1a18541 c18c0f6743 c390ff5358 cdaa03aea6 d006ab69a1 d16a2cb078 d49fa23e73 d55300ea25 d5d8f74b65 d8dc9bf1fe d983d7e5ae e16480a337 e27b056a9e e375f7b7fc e4e8e56e47 e91c68ade6 eb61e73b78 edc617d40a efac65ae5c f047ab79ff f047ab79ff f13af3068f f4ce40f990 fd4df021b5 fef0c12ccd"
+  },
+  "packages/web-shell/src/kpi-strip.tsx": {
+   "I18N-FORMAT": "8cdf9aa1a6 ec42311455"
+  },
+  "packages/web-shell/src/peer-pair.tsx": {
+   "I18N-TEXT-JSX": "1277eddeac 1d8932cea8 1e3d536817 698e8295e8 77e6558a14 93c68c5124 acf134ec1c cf31ca6c05 d0286e295b d12dde59c0"
+  },
+  "packages/web-shell/src/picker-kit.tsx": {
+   "I18N-FORMAT": "0b1a083dda"
+  },
+  "packages/web-shell/src/platform-status.tsx": {
+   "I18N-FORMAT": "5985d8fb4d"
+  },
+  "packages/web-shell/src/saved-views-model.ts": {
+   "I18N-FORMAT": "f82b4c8a96",
+   "I18N-LOGIC": "ea49735028"
+  },
+  "packages/web-shell/src/settings-model.ts": {
+   "I18N-FORMAT": "6ad41f5d21"
+  },
+  "packages/web-shell/src/settings-screen.tsx": {
+   "I18N-FORMAT": "3cedda1a74"
+  },
+  "packages/web-shell/src/sync-mailbox.tsx": {
+   "I18N-TEXT-JSX": "05c4a21db1 05f78c0208 0671290ff5 0671290ff5 0d9c2101a3 187a9e9558 187a9e9558 195a89b4a4 1d6137ffa8 1d8932cea8 1d8932cea8 1d8932cea8 1ffbae61f0 23eb7ca60d 28946fe5d0 2ebc252ff6 2ebc252ff6 3008428efb 330043976b 357fe3567c 367dc442bc 367dc442bc 3a34657e80 3ba992314e 3e553703ee 4c510448f7 4ee0c967d8 4ee0c967d8 4ee0c967d8 542fe619c4 5470c92dc2 5f8bcc44a7 68baa22947 68baa22947 6b9f13cf06 6f66e49b71 731541583a 731541583a 747306799b 78ef3a7faa 7a1a631e83 835b15894d 8656816440 87efefd8c6 93ac4b4f1d 974b54431e 975dc271b3 99b5c12e07 9e1092d7b6 abbee9c122 abbee9c122 b6c1c27110 b895ffee90 bbb4247970 bd671c6c8a c3a55b3dcc c3dfec6a1d c3dfec6a1d c74db57386 c74db57386 caee321092 cb66bc7cb1 cbb08ee7a0 d7cbe06b52 d8e9d1e1e7 fbc940f336 fdb3f06c84 ff047bee48"
+  },
+  "packages/web-shell/src/sync-peers.tsx": {
+   "I18N-TEXT-JSX": "0026896505 0c1754d780 0df00cb89c 17c3265227 1829e3fb8e 1990b02acc 1caf8747c0 1d8932cea8 1d8932cea8 2049be8414 233d23a188 23b42a8b34 25561c98de 25e024a488 25e1e91594 262a17b81b 2b17a04892 2e8418bb3e 2e8418bb3e 34577cdece 367dc442bc 3a37c53973 3b33d48a8f 3b33d48a8f 3c9616d3e3 3dcad50ef4 3dcad50ef4 41741f3b20 46c5e59c69 4af54ed1ba 4bf00b5d73 519039ea54 51fdd7c42f 564703f17f 575f566b48 5af494eeea 5b8f29c10e 5bad2037f8 5f29ec4b9d 5f2f0b5e05 5f4098e281 60aefaec2d 658a0e0ee7 6b9f13cf06 73bf2626d2 74e72a08c4 75c38e26e7 77ede563b7 7a76238cca 7dbd2a6d6c 7dbd2a6d6c 7fe4033fff 8110048adf 8268da6bff 8649f91d8f 8cc7c47fea 8d05d2d8af 973c17a7c1 975dc271b3 97eedc91de 97eedc91de 9904aae5bd 9a280770ec 9bc40592c7 9d8f4eb898 9e4934e575 a2e36cf724 a312246884 a41b77a7c4 a9d3a90f1a a9d3a90f1a abe4c25ca7 ad5b6235f4 ad923f6000 b236cffc30 b28dee6513 b3f9e37dcb b441371699 b4bdc3cf11 b811b384ce bbb4247970 bdc0f3eb1b c27abf4763 c3f6b745d0 c659d9d547 c9c5ed3c65 ca0ed6eb2c ca22943614 ca4a4e9e94 cb200459f1 cb73c958cc cdccd4cb54 ce263eeda6 d2974206d3 d3b69c7def d492ad7c53 d71f867867 d8c1b27992 dcee107909 dd274503eb dd3672a12f deb2c1a075 e1254b6d1c e6aef2d7fc e6aef2d7fc e85731a953 e9ef7a17c7 ea4ae324ac f1b8aeb101 f2ea017b48 f75a936725 f9c81b06f4 fa7377fc23 fdfcfbb8da ff103e97c0"
+  }
+ }
+}

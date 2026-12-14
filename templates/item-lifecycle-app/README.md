@@ -24,3 +24,9 @@ An OpenSilk app skeleton for **item lifecycles** (`bizcity_item_lifecycle@1`). I
    A skipped test is not a pass. Read `docs/guides/ITEM-LIFECYCLE.md` in the open-silk checkout for the write-action rules, the error table and the optional `ITEM_STATE` / `ITEM_JOURNEY` ports.
 
 This skeleton has no server and no screen. The app file is checked by `node <bizcity-platform>/tools/item-lifecycle-check.mjs --app bizcity.item-lifecycle.json --strict`.
+
+## Languages
+
+<!-- [2026-12-14 08:43 PM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-4 — pointer -->
+
+Declare your own text in Vietnamese and English with the core's `defineMessages`; the framework text is already there. [How, and what is not translated yet](https://github.com/hoanganh8389/open-silk/blob/main/docs/guides/I18N.md).

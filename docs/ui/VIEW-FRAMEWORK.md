@@ -26,6 +26,14 @@ Mount each piece's styles once (`…Styles`) next to `UiKitStyles`. All labels g
 - The scope selector commits only on Apply. Searching and expanding never change the selection. A branch is ticked exactly when all its active children are.
 - `DocumentActionBar` shows only the commands it is given; it never invents a transition or a delete.
 
+## Languages
+
+<!-- [2026-12-14 08:43 PM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-4 — i18n rule for new pieces -->
+
+- Text props (`title`, `label`, `emptyText`…) take an already translated string; built-in defaults come from the `shell` catalog. A new piece adds its `vi` and `en` keys there in the same pull request.
+- Pieces compare codes, never labels, and must render without a provider (Vietnamese).
+- Number inputs stay in Vietnamese format for now. See [Two languages](../guides/I18N.md).
+
 ## Limits today
 
 - `ScopeSelector` loads the whole allowed tree in one call and renders only the visible window; there is no per-branch lazy loading.

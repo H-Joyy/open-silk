@@ -1,0 +1,23 @@
+{
+  "$comment": "[2026-12-14 08:25 PM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-4 — i18n measuring policy (bizcity_i18n@1). The core owns the engine, so I18N-ENGINE is not reported here. Tool: tools/kiem-i18n.mjs → bizcity-platform/tools/i18n-check.mjs. Test fixtures data, golden item data and conformance texts are out of scope.",
+  "schema": "bizcity_i18n_policy@1",
+  "repo": "open-silk",
+  "policy_version": "2026-12-14.1",
+  "source_locale": "vi",
+  "locales": ["vi", "en"],
+  "paths": ["packages/*/src"],
+  "exclude": ["**/node_modules/**", "**/test/**", "**/*.test.*", "**/dist/**", "**/*.d.ts", "packages/testing/**", "packages/cli/**"],
+  "catalogs": ["packages/web-shell/src/shell-messages.ts"],
+  "catalog_consts": [{ "path": "packages/web-shell/src/shell-messages.ts", "name": "SHELL_MESSAGES", "ns": "shell" }],
+  "formatters": ["packages/web-shell/src/format.ts", "packages/platform/src/core/i18n.ts"],
+  "engine_owner": true,
+  "advisory": ["I18N-TEXT-META", "I18N-TEXT-CODE"],
+  "debt": "tools/i18n/no.json",
+  "areas": [
+    { "id": "web-shell", "name": "Web Shell + View Framework", "role": "engine", "paths": ["packages/web-shell/src"] },
+    { "id": "platform", "name": "Platform (kernel, metadata, chứng từ)", "role": "engine", "paths": ["packages/platform/src"] },
+    { "id": "contracts", "name": "Contracts (lỗi, cách sửa, UIF)", "role": "engine", "paths": ["packages/contracts/src"] },
+    { "id": "catalog", "name": "Catalog (danh mục UIF)", "role": "engine", "paths": ["packages/catalog/src"] },
+    { "id": "module-sdk", "name": "Module SDK", "role": "engine", "paths": ["packages/module-sdk/src"] }
+  ]
+}
