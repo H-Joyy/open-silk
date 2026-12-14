@@ -14,6 +14,17 @@
 
 OpenSilk is an open source framework and ecosystem for building business software that connects to accounting, with AI. Why should your agent build sign-in again, rewrite a function that exists, or research a business rule somebody already settled? Reuse all three, spend your time and tokens on what only your business does, and keep the code, the data and the knowledge.
 
+<!-- [2026-12-14 08:32 PM Johnny Chu - Chu Hoàng Anh] BIZ-SPEC-CORE — assistants that only get the repo link must see where to start -->
+**Where to start:**
+
+| You want to | Open first |
+| --- | --- |
+| Get a **business specification**, flow or mockup from this link (accounting, stock, sales, CRM, any business) | [AI-READ-FIRST-BUSINESS-SPECIFICATION/](AI-READ-FIRST-BUSINESS-SPECIFICATION/README.md) (20-section template) |
+| Build an app | [Quick start](#quick-start) |
+| Change this repo | [AGENTS.md](AGENTS.md) |
+
+No code needed for the first one. Paste into ChatGPT or Claude: *"https://github.com/hoanganh8389/open-silk — research this repo and write a business specification for month-end stocktaking, using the repo's 20-section template. Show the flow and mockups, and mark what is missing in red."*
+
 <!-- opensilk:pitch:start -->
 ## Agent Less. Build More.
 
