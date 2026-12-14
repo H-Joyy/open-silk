@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-14 10:22 PM Johnny Chu - Chu Hoàng Anh] LINT-06 -->
+- **Added (dev tooling, warnings only):** OpenSilk Lint (`bizcity.lint.json`, `tools/kiem-lint.mjs`, guide `docs/guides/LINT.md`). Five rules from bizcity-platform, no findings at the start. No package or runtime change.
+
 <!-- [2026-12-14 08:45 PM Johnny Chu - Chu Hoàng Anh] BIZ-SPEC-CORE -->
 - **Added (docs, skill `business-specification`):** the 20-section business specification template (English `TEMPLATE.md`, Vietnamese `KHUON.md`) now lives here for every OpenSilk repo, with the entry page `AI-READ-FIRST-BUSINESS-SPECIFICATION/` for assistants that only receive the repo link. No code or package change.
 
