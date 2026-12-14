@@ -10,12 +10,15 @@ import type { ShellT } from './i18n-core.js';
 import { styleEl } from './style-el.js';
 import { type FormatOptions } from './format.js';
 import {
-  applyView, bandCells, cellText, colWidth, EMPTY_GRID_STATE, EMPTY_PREFS, exportSheet, fold, groupRows, hasFilter, hasFooter, headerTitle, hiddenKeys,
-  isBlankMark, isNumeric, kindContext, loadPrefs, pickValues, pinOffsets, savePrefs, toggleHidden, valueOf,
-  type AggregateValue, type Column, type ExportSheet, type GridPrefs, type GridState, type GridWords, type RowKind,
+  bandCells, colWidth, EMPTY_PREFS, exportSheet, fold, hasFilter, hasFooter, headerTitle, hiddenKeys,
+  isNumeric, loadPrefs, pickValues, pinOffsets, savePrefs, toggleHidden, type AggregateValue, type Column, type ExportSheet, type GridPrefs, type GridState, type GridWords, type RowKind,
 } from './grid-model.js';
-import { cellKind } from './cell-kinds.js';
-import { alignClass, GridFooter, isBlankNode, Money } from './grid-footer.js';
+import { GridFooter } from './grid-footer.js';
+// [2026-12-14 11:51 PM Johnny Chu - Chu Hoàng Anh] VFER-009…012 (#708…#711) — dòng dữ liệu, cây, chi tiết, gộp ô, phím: grid-rows*.ts, grid-merge.ts
+import { GridRows, useGridNav, useGridView } from './grid-view.js';
+import { type TreeOptions } from './grid-rows-model.js';
+
+export type { TreeOptions } from './grid-rows-model.js';
 
 export { Money } from './grid-footer.js';
 
@@ -40,7 +43,8 @@ export interface DataGridProps<T> {
   groupLabel?: (row: T) => ReactNode;
   footerLabel?: string | false;
   topRows?: { key: string; cells: Partial<Record<string, ReactNode>>; label?: ReactNode; className?: string }[];
-  bottomRows?: { key: string; cells: Partial<Record<string, ReactNode>>; label?: ReactNode }[];
+  /** Extra footer rows; `spans` stretches a cell over several columns. */
+  bottomRows?: { key: string; cells: Partial<Record<string, ReactNode>>; label?: ReactNode; spans?: Partial<Record<string, number>> }[];
   emptyText?: string;
   maxHeight?: string;
   minFitHeight?: number;
@@ -95,6 +99,22 @@ export interface DataGridProps<T> {
   hideCount?: boolean;
   /** Nút ngoài bảng mở / đóng hộp ẩn hiện cột. Nút gọi gắn thuộc tính `data-bz-grid-columns` (bấm nó không bị coi là bấm ra ngoài hộp). */
   columnsRef?: { current: (() => void) | null };
+  // [2026-12-14 11:51 PM Johnny Chu - Chu Hoàng Anh] VFER-009…012 (#708…#711)
+  /** Details opened under a row; not filtered, totalled or exported. */
+  renderDetail?: (row: T) => ReactNode;
+  /** Which rows have details (default: all). */
+  hasDetail?: (row: T) => boolean;
+  expandedKeys?: readonly string[];
+  onExpandedChange?: (keys: string[]) => void;
+  /** Parent / child rows. Turns on keyboard navigation and turns grouping off; `rowKey` must come from the data. */
+  tree?: TreeOptions<T>;
+  /** Active row for the keyboard. `activeKey`, `onActiveChange`, `onRowActivate` or `navRef` turns navigation on. */
+  activeKey?: string | null;
+  onActiveChange?: (key: string | null) => void;
+  /** Enter on the active row (default: `onRowClick`). */
+  onRowActivate?: (row: T) => void;
+  /** An outside search box forwards its keys: `onKeyDown={(e) => navRef.current?.(e)}`. */
+  navRef?: { current: ((e: { key: string; preventDefault(): void }) => boolean) | null };
 }
 
 /**
@@ -106,24 +126,6 @@ const OVERSCAN = 30;
 
 const wordsOf = (t: ShellT): GridWords => ({ yes: t('grid.yes'), no: t('grid.no'), blank: t('grid.blank'), total: t('grid.total') });
 const cx = (...a: (string | false | null | undefined)[]): string | undefined => a.filter(Boolean).join(' ') || undefined;
-/** Cell content: the column's own `render`, else its registered kind, else the type's default. */
-function bodyCell<T>(c: Column<T>, r: T, o: { words: GridWords; format?: FormatOptions }): ReactNode {
-  if (c.render) { const x = c.render(r); return isBlankNode(x) ? null : x; }
-  return cellKind(c.kind) ? kindCell(c, r, o) : typedCell(c, r, o);
-}
-function kindCell<T>(c: Column<T>, r: T, o: { words: GridWords; format?: FormatOptions }): ReactNode {
-  const k = cellKind(c.kind)!; const x = kindContext(c, r, o);
-  return k.render ? k.render(x) : k.text(x);
-}
-function typedCell<T>(c: Column<T>, r: T, o: { words: GridWords; format?: FormatOptions }): ReactNode {
-  const v = valueOf(c, r);
-  if (isBlankMark(v)) return '';
-  if (c.type === 'money') return <Money value={Number(v ?? 0)} blankZero={!c.showZero} bold={typeof c.bold === 'function' ? c.bold(r) : c.bold} format={o.format} />;
-  if (c.type === 'check') return <input type="checkbox" className="bz-grid-check" checked={Boolean(v)} readOnly tabIndex={-1} aria-label={v ? o.words.yes : o.words.no} />;
-  return cellText(c, r, o.format);
-}
-const cellAlign = <T,>(c: Column<T>): string | undefined => alignClass(cellKind(c.kind)?.align, c.type);
-
 /**
  * Data table with sortable, filterable and groupable columns, value pickers, column chooser, persisted widths and hidden columns, and virtualization for large row counts.
  * @bizcity-role UIX
@@ -213,15 +215,12 @@ export function DataGrid<T>(p: DataGridProps<T>) {
   useEffect(() => { onHiddenChange?.(hiddenSig ? hiddenSig.split('\u0000') : []); }, [hiddenSig, onHiddenChange]);
   const cols = p.columns.filter((c) => !hidden.has(c.key));
   const kindOf = (r: T): RowKind => p.rowKind?.(r) ?? 'data';
-  const { view, dataRows, dataTotal, active } = useMemo(() => applyView(p.rows, p.columns, srv ? EMPTY_GRID_STATE : state, p.rowKind, words, fmt),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [p.rows, p.columns, state, words, fmt, !!srv]);
-  const display = useMemo(() => groupRows(view, p.columns, state.groups, closed, state.sort, words, fmt), [view, p.columns, state.groups, closed, state.sort, words, fmt]);
-
-  const virtual = display.length > VIRTUAL_FROM && !printing;
+  const view$ = useGridView(p, { state, closed, words });
+  const { ordered, rows, dataRows, dataTotal, active, display } = view$;
+  const virtual = display.length > VIRTUAL_FROM && !printing && !view$.uneven;
   const winStart = virtual ? Math.max(0, Math.floor(scroll.top / rowH) - OVERSCAN) : 0;
   const winEnd = virtual ? Math.min(display.length, Math.ceil((scroll.top + scroll.height) / rowH) + OVERSCAN) : display.length;
-  const shown = virtual ? display.slice(winStart, winEnd) : display;
+  const nav = useGridNav(p, view$, { onSelected: setSelected, wrap: wrapRef, rowHeight: rowH });
   useLayoutEffect(() => {
     if (!virtual) return;
     // Chiều cao dòng = trung bình các dòng đang vẽ; không nhận lại giá trị vừa bỏ (tránh vẽ lại không dừng khi dòng cao thấp khác nhau).
@@ -251,7 +250,7 @@ export function DataGrid<T>(p: DataGridProps<T>) {
   const fixedLayout = Object.keys(prefs.widths).length > 0;
 
   const titleFromPage = () => rootRef.current?.closest('[data-bz-page], main, body')?.querySelector('.bz-page-head h1')?.textContent ?? '';
-  const sheet = (): ExportSheet => exportSheet({ columns: p.columns, prefs, view, dataRows, title: p.exportTitle ?? titleFromPage(), fileName: p.exportName ?? p.storageKey,
+  const sheet = (): ExportSheet => exportSheet({ columns: p.columns, prefs, view: ordered, dataRows, title: p.exportTitle ?? titleFromPage(), fileName: p.exportName ?? p.storageKey,
     footerLabel: p.footerLabel, words, format: fmt });
   const doExport = () => { if (p.onExport) void p.onExport(sheet()); };
   if (p.exportRef) p.exportRef.current = p.onExport ? doExport : null;
@@ -279,6 +278,10 @@ export function DataGrid<T>(p: DataGridProps<T>) {
           {p.note ? <> · {p.note}</> : null}
         </span>
         <span className="bz-grid-sp" />
+        {p.tree && <>
+          <button type="button" className="bz-grid-btn" onClick={view$.expandAll}>{t('grid.expand_all')}</button>
+          <button type="button" className="bz-grid-btn" onClick={() => view$.exp.set([])}>{t('grid.collapse_all')}</button>
+        </>}
         {active && <button type="button" className="bz-grid-btn" onClick={resetAll}>{t('grid.clear')}</button>}
         {p.onExportAll ? <>
           <button type="button" className="bz-grid-btn" onClick={() => p.onExportAll?.()} title={t('grid.export_all_title')}>{t('grid.export_all')}</button>
@@ -289,7 +292,7 @@ export function DataGrid<T>(p: DataGridProps<T>) {
           {chooser && chooserDrop}
         </div>
       </div>}
-      {p.groupable && !srv && <div className={cx('bz-grid-groupby', dropping && 'bz-over')}
+      {p.groupable && !srv && !p.tree && <div className={cx('bz-grid-groupby', dropping && 'bz-over')}
         onDragOver={(e) => { if (e.dataTransfer.types.includes('text/bz-grid-col')) { e.preventDefault(); setDropping(true); } }}
         onDragLeave={() => setDropping(false)}
         onDrop={(e) => { e.preventDefault(); setDropping(false); const k = e.dataTransfer.getData('text/bz-grid-col'); if (k && !state.groups.includes(k)) setState((s) => ({ ...s, groups: [...s.groups, k] })); }}>
@@ -307,7 +310,7 @@ export function DataGrid<T>(p: DataGridProps<T>) {
       <div className="bz-grid-wrap" ref={wrapRef}
         onScroll={virtual ? (e) => { const el = e.currentTarget; setScroll({ top: el.scrollTop, height: el.clientHeight }); } : undefined}
         style={p.maxHeight ? { maxHeight: p.maxHeight } : fitHeight ? { maxHeight: fitHeight } : undefined}>
-        <table className="bz-grid-table" style={fixedLayout ? { tableLayout: 'fixed', width: cols.reduce((s, c) => s + colWidth(c, prefs), 0), minWidth: 0 } : undefined}>
+        <table className={cx('bz-grid-table', nav.on && 'bz-grid-nav')} {...nav.table} style={fixedLayout ? { tableLayout: 'fixed', width: cols.reduce((s, c) => s + colWidth(c, prefs), 0), minWidth: 0 } : undefined}>
           <colgroup>{sel && <col className="bz-grid-selcol" />}{cols.map((c) => <col key={c.key} style={{ width: prefs.widths[c.key] ?? c.width ?? (virtual || fixedLayout ? colWidth(c, prefs) : undefined) }} />)}</colgroup>
           <thead>
             {bands.length > 0 && <tr className="bz-grid-bands">{sel && <th className="bz-band bz-band-empty" />}{bands.map((b) => (b.band ? <th key={b.key} colSpan={b.span} className="bz-band">{b.band}</th> : <th key={b.key} className="bz-band bz-band-empty" />))}</tr>}
@@ -348,26 +351,11 @@ export function DataGrid<T>(p: DataGridProps<T>) {
               {selTd}{cols.map((c, i) => <td key={c.key} className={tdClass(c)} style={pinStyle(c)}>{i === 0 && x.label !== undefined ? x.label : x.cells[c.key] ?? null}</td>)}</tr>)}
             {display.length === 0 && <tr><td colSpan={span} className="bz-grid-empty">{p.emptyText ?? t('grid.empty')}</td></tr>}
             {virtual && winStart > 0 && <tr className="bz-grid-spacer" style={{ height: winStart * rowH }}><td colSpan={span} /></tr>}
-            {shown.map((d) => {
-              if (d.kind === 'g') return <tr key={`g${d.key}`} className="bz-grid-grouprow" aria-expanded={d.open}
-                onClick={() => setClosed((s) => { const x = new Set(s); if (x.has(d.key)) x.delete(d.key); else x.add(d.key); return x; })}>
-                <td colSpan={span} style={{ paddingLeft: `calc(var(--space-2) + ${d.level} * var(--space-5))` }}>{d.open ? '▾' : '▸'} <b>{d.title}:</b> {d.value} <span className="bz-grid-muted">({n(d.count)})</span></td></tr>;
-              const { r, i } = d;
-              const k = p.rowKey(r, i);
-              const kind = kindOf(r);
-              const cls = cx('bz-grid-row', p.onRowClick && kind === 'data' && 'bz-click', kind === 'group' && 'bz-grid-grouped', kind === 'subtotal' && 'bz-strong', selected === k && 'bz-selected', p.rowClassName?.(r));
-              return <tr key={k} className={cls} aria-selected={selected === k || undefined}
-                onClick={() => { setSelected(k); p.onSelect?.(kind === 'data' ? r : null); if (kind === 'data') p.onRowClick?.(r); }}
-                onDoubleClick={() => { if (kind === 'data') p.onRowDoubleClick?.(r); }}>
-                {sel && <td className="bz-grid-sel"><input type="checkbox" aria-label={sel.label(k)} checked={sel.ids.includes(k)} onClick={(e) => e.stopPropagation()}
-                  onChange={(e) => sel.onChange(e.target.checked ? [...sel.ids, k] : sel.ids.filter((x) => x !== k))} /></td>}
-                {kind === 'group' && p.groupLabel ? <td colSpan={cols.length}>{p.groupLabel(r)}</td>
-                  : cols.map((c) => <td key={c.key} data-col={c.key} className={cx(tdClass(c), cellAlign(c), (typeof c.bold === 'function' ? c.bold(r) : c.bold) && 'bz-strong')} style={pinStyle(c)} data-l={headerTitle(c)}>{bodyCell(c, r, { words, format: fmt })}</td>)}
-              </tr>;
-            })}
+            <GridRows p={p} view={view$} nav={nav} cols={cols} from={winStart} to={winEnd} columnCount={span} selected={selected} setSelected={setSelected} words={words} count={n} tdClass={tdClass} tdStyle={pinStyle}
+              toggleGroup={(key) => setClosed((s) => { const x = new Set(s); if (x.has(key)) x.delete(key); else x.add(key); return x; })} />
             {virtual && winEnd < display.length && <tr className="bz-grid-spacer" style={{ height: (display.length - winEnd) * rowH }}><td colSpan={span} /></tr>}
           </tbody>
-          <GridFooter cols={cols} dataRows={dataRows} rows={p.rows} rowKey={p.rowKey} selectedIds={sel?.ids} server={!!srv} active={active} footerLabel={p.footerLabel} slim={slim}
+          <GridFooter cols={cols} dataRows={dataRows} rows={rows} rowKey={p.rowKey} selectedIds={sel?.ids} server={!!srv} active={active} footerLabel={p.footerLabel} slim={slim}
             showTotal={showFooter} aggregates={p.aggregates} bottomRows={p.bottomRows} footerRowClassName={p.footerRowClassName} format={fmt} tdClass={tdClass} tdStyle={pinStyle} />
         </table>
       </div>
@@ -377,7 +365,7 @@ export function DataGrid<T>(p: DataGridProps<T>) {
       </div>}
       {colPop && srv?.headerFilter && <PopShell x={colPop.x} y={colPop.y} label={`${t('grid.col_filter')}: ${headerTitle(p.columns.find((c) => c.key === colPop.key) ?? { key: colPop.key, header: colPop.key })}`} onClose={closeColPop}>
         {srv.headerFilter.render(colPop.key, closeColPop)}</PopShell>}
-      {picker && pickerCol && <ValuePicker x={picker.x} y={picker.y} values={pickValues(p.rows, pickerCol, p.rowKind, words, fmt)} selected={state.picks[pickerCol.key]}
+      {picker && pickerCol && <ValuePicker x={picker.x} y={picker.y} values={pickValues(rows, pickerCol, p.rowKind, words, fmt)} selected={state.picks[pickerCol.key]}
         onApply={(sel) => { setPick(pickerCol.key, sel); setPicker(null); }} onClose={() => setPicker(null)} />}
     </div>
   );
@@ -509,6 +497,13 @@ thead .bz-grid-pin{z-index:4}
 .bz-grid-table tfoot tr.bz-grid-selected-sum td{position:static;background:var(--primary-soft)}
 .bz-cell-ref{border:0;padding:0;background:none;font:inherit;color:var(--primary);text-decoration:underline;cursor:pointer}
 .bz-cell-sub{color:var(--muted-foreground)}
+.bz-grid-toggle{display:inline-block;width:20px;margin-right:var(--space-1);padding:0;border:0;background:none;color:var(--muted-foreground);font:inherit;text-align:center;cursor:pointer}
+.bz-grid-toggle:focus-visible,.bz-grid-nav:focus-visible{outline:2px solid var(--primary);outline-offset:-2px}
+.bz-grid-nav tbody tr.bz-active td{background:var(--primary-soft);box-shadow:inset 0 -2px 0 var(--primary)}
+.bz-grid-nav tbody td{scroll-margin:80px 0 48px}
+.bz-grid-table td.bz-grid-span{vertical-align:top}
+.bz-grid-table td.bz-grid-merged{display:none}
+.bz-grid-table tbody tr.bz-grid-detail td{white-space:normal;max-width:none;background:var(--muted)}
 .bz-grid-sel{width:36px;text-align:center}
 .bz-grid-btn{display:inline-flex;align-items:center;gap:var(--space-1);height:var(--control-sm);padding:0 var(--space-2);border:1px solid transparent;border-radius:var(--radius-sm);background:none;color:var(--foreground);font:inherit;font-size:var(--fs-sm);cursor:pointer}
 .bz-grid-btn:hover{background:var(--muted)}
@@ -517,7 +512,7 @@ thead .bz-grid-pin{z-index:4}
 .bz-grid-btn.bz-grid-btn-primary{background:var(--primary);border-color:var(--primary);color:var(--primary-foreground)}
 .bz-grid-sort{height:auto;padding:0;border:0;background:none;font:inherit;color:inherit;cursor:pointer}
 .bz-grid-filter input[aria-invalid="true"]{border-color:var(--destructive)}
-@media (max-width:640px){.bz-grid-table thead{display:none}.bz-grid-table,.bz-grid-table tbody,.bz-grid-table tfoot,.bz-grid-table tr,.bz-grid-table td{display:block;width:auto;max-width:none}.bz-grid-table tr{border-bottom:1px solid var(--border);padding:var(--space-2) var(--space-3)}.bz-grid-table td{border:0;padding:2px 0;text-align:left;white-space:normal}.bz-grid-table td[data-l]::before{content:attr(data-l) ": ";color:var(--muted-foreground);font-size:var(--fs-xs)}.bz-grid-table tfoot td:not([data-l]):empty,.bz-grid-table td.bz-grid-sel:empty{display:none}.bz-grid-pin{position:static}}
+@media (max-width:640px){.bz-grid-table thead{display:none}.bz-grid-table,.bz-grid-table tbody,.bz-grid-table tfoot,.bz-grid-table tr,.bz-grid-table td{display:block;width:auto;max-width:none}.bz-grid-table tr{border-bottom:1px solid var(--border);padding:var(--space-2) var(--space-3)}.bz-grid-table td{border:0;padding:2px 0;text-align:left;white-space:normal}.bz-grid-table td[data-l]::before{content:attr(data-l) ": ";color:var(--muted-foreground);font-size:var(--fs-xs)}.bz-grid-table tfoot td:not([data-l]):empty,.bz-grid-table td.bz-grid-sel:empty{display:none}.bz-grid-pin{position:static}.bz-grid-table td.bz-grid-merged{display:block}}
 @media print{.bz-grid-tools,.bz-grid-groupby,.bz-grid-filter,.bz-grid-resize,.bz-grid-funnel{display:none}.bz-grid-wrap{max-height:none!important;overflow:visible}.bz-grid-table{width:100%}.bz-grid-table td{white-space:normal;max-width:none}.bz-grid-table thead{position:static}}
 `;
 /**
