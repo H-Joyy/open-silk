@@ -197,7 +197,7 @@ export function UsersScreen({ call, search, onSearch, meId, canWrite = true, onO
             onFilter: (k, text) => {
               const fm = meta.list!.filters.find((x) => x.name === k);
               if (!fm) return;
-              const r = cellToCoreFilters(text, fm, parseNum);
+              const r = cellToCoreFilters(text, fm, (s) => parseNum(s, 4, format)); // [2026-12-14 11:07 PM Johnny Chu - Chu Hoàng Anh] VFER-013 — ô lọc số đọc theo format của màn
               if (!r.ok) { setCellErr((e) => ({ ...e, [k]: t(r.reason === 'op' ? 'grid.filter_bad_op' : 'grid.filter_bad_value') })); return; }
               setCellErr((e) => { const x = { ...e }; delete x[k]; return x; });
               onSearch(listUrl({ ...st, cursor: '', filters: [...st.filters.filter((x) => x.field !== k), ...r.filters] }));
