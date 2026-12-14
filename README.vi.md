@@ -14,6 +14,17 @@
 
 OpenSilk là framework và hệ sinh thái mã nguồn mở để anh em cùng AI xây phần mềm doanh nghiệp liên thông kế toán. Sao phải để agent dựng lại đăng nhập, viết lại một function đã có, hay nghiên cứu lại một quy tắc nghiệp vụ người khác đã chốt? Dùng lại cả ba, dành thời gian và token cho phần chỉ doanh nghiệp mình mới có, và giữ trọn mã nguồn, dữ liệu, tri thức.
 
+<!-- [2026-12-14 08:32 PM Johnny Chu - Chu Hoàng Anh] BIZ-SPEC-CORE — assistants that only get the repo link must see where to start -->
+**Bắt đầu từ đâu:**
+
+| Bạn muốn | Mở trước |
+| --- | --- |
+| Có **tài liệu nghiệp vụ**, đặc tả, flow, mockup từ link này (kế toán, kho, bán hàng, CRM, mọi nghiệp vụ) | [AI-READ-FIRST-BUSINESS-SPECIFICATION/](AI-READ-FIRST-BUSINESS-SPECIFICATION/README.md) (khuôn 20 mục) |
+| Dựng ứng dụng | [README tiếng Anh, Quick start](README.md#quick-start) |
+| Sửa repo này | [AGENTS.md](AGENTS.md) |
+
+Việc đầu không cần biết code. Dán vào ChatGPT hoặc Claude: *"https://github.com/hoanganh8389/open-silk — Research repo này để tạo tài liệu nghiệp vụ kiểm kê kho cuối tháng, theo khuôn 20 mục của repo. Thể hiện flow và mockup, bôi đỏ phần cần bổ sung."*
+
 <!-- opensilk:pitch:start -->
 ## Agent Less. Build More.
 

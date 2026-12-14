@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-14 08:45 PM Johnny Chu - Chu Hoàng Anh] BIZ-SPEC-CORE -->
+- **Added (docs, skill `business-specification`):** the 20-section business specification template (English `TEMPLATE.md`, Vietnamese `KHUON.md`) now lives here for every OpenSilk repo, with the entry page `AI-READ-FIRST-BUSINESS-SPECIFICATION/` for assistants that only receive the repo link. No code or package change.
+
 ## [0.8.2] — 2026-12-14
 
 <!-- [2026-12-14 07:51 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.8.2 — chủ dự án quyết 14/12: "phát hành nhé" -->
