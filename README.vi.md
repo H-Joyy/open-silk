@@ -298,6 +298,7 @@ Mốc tính: từ lúc có tài liệu nghiệp vụ đến **bản chạy đư�
 2. Chuyển tài liệu thành Business Spec có phiên bản: vai trò, thực thể, vòng đời, bất biến nghiệp vụ, báo cáo, phạm vi kế toán, ví dụ nghiệm thu. Chỉ hỏi những gì thực sự cản trở luồng đầu tiên; ghi lại giả định.
 3. Tạo **repo mới do khách hàng sở hữu**. Ưu tiên template/module tương thích. Dùng core như dependency, không chép mã lõi. Khóa các phiên bản tương thích cùng nhau. Không tự bịa API hoặc âm thầm chuyển sang core khác.
 4. Xây luồng nhỏ nhất hoàn chỉnh, có lưu dữ liệu thật và màn hình dùng được. Ưu tiên entity, screen, action, chứng từ và lifecycle policy khai báo. Với item dùng hợp đồng Universal Item Framework và cổng ghi phù hợp. Với ghi sổ dùng giao diện đã kiểm chứng của chủ kế toán; không ghi thẳng bảng ledger.
+   Mọi chữ người dùng đọc nằm ở danh mục chữ (tiếng Việt và tiếng Anh), gọi qua `t()` của lõi; không cài thêm thư viện i18n. [Hướng dẫn hai ngôn ngữ](docs/guides/I18N.md), có ghi rõ phần nào chưa dịch được. <!-- [2026-12-14 08:43 PM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-4 — agent kế thừa i18n -->
 5. Chạy app và test nghiệm thu. Kiểm tra phân quyền, cô lập tenant, validation, gửi lặp, giao dịch, lưu dữ liệu và bất biến nghiệp vụ/tài chính phù hợp. Ghi lỗi, thêm test hồi quy, đóng góp sửa lỗi dùng chung về lõi theo Failure Ledger.
 6. Bàn giao repo, URL chạy, quickstart, bằng chứng test, phiên bản, phần thiếu và bước tiếp theo. Không đánh dấu đã kiểm chứng với test skip, hết hạn hay không có nguồn. Cần người dùng nghiệm thu trước khi xem app đủ điều kiện vận hành thật.
 

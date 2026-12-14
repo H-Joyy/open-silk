@@ -70,5 +70,6 @@ The same folder works in any app that has the drop-in loader. An app created fro
 
 ## Known limits
 
+- **Messages.** The SDK given to a drop-in module has no `defineMessages`; the host app declares the module's text ([guide](I18N.md)). <!-- [2026-12-14 08:43 PM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-4 — module messages -->
 - **Core compatibility.** `requires.core` lives in the code and is checked when the module loads, after install; the manifest standard has no core range.
 - **References.** A module entity cannot reference app records (`field.ref`) yet.

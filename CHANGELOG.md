@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-14 08:43 PM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-4 — i18n: guide, SelfCheck, invariant tests; no public API change -->
+- **Added (docs, checks; K0):** [docs/guides/I18N.md](docs/guides/I18N.md), `tools/kiem-i18n.mjs` with the debt ledger `tools/i18n/no.json` (676 entries, may only go down), and tests that the same business action gives the same records in Vietnamese and English. No package API or behaviour changes.
+- **Known (not fixed):** `parseNum` / `NumInput` read Vietnamese number format only: `1,234` becomes 1.234. Do not use `en-US` number format in inputs.
 <!-- [2026-12-14 10:22 PM Johnny Chu - Chu Hoàng Anh] LINT-06 -->
 - **Added (dev tooling, warnings only):** OpenSilk Lint (`bizcity.lint.json`, `tools/kiem-lint.mjs`, guide `docs/guides/LINT.md`). Five rules from bizcity-platform, no findings at the start. No package or runtime change.
 

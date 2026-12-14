@@ -34,3 +34,9 @@ Run it from an open-silk checkout. It exits 0 when the repository passes, 1 with
 Same steps as `templates/tarball-app`: `pnpm install`, `node ops.mjs migrate`, `node ops.mjs install`, `node main.mjs`. Then `GET /api/v1/computer-specs/attributes` lists the added attributes.
 
 Test: `node --test templates/extension-app/test/extension.test.mjs`. It packs the current core and runs the check on the packed release. It then installs this repository outside open-silk and migrates two empty databases: one with the core only, one with the core plus this repository. Every core table, column, constraint, index, trigger, policy and function must be identical in both. The test also runs seven mutations; each must be caught.
+
+## Languages
+
+<!-- [2026-12-14 08:43 PM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-4 — pointer -->
+
+Declare your own text in Vietnamese and English with the core's `defineMessages`; the framework text is already there. [How, and what is not translated yet](https://github.com/hoanganh8389/open-silk/blob/main/docs/guides/I18N.md).

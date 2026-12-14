@@ -33,3 +33,9 @@ The acceptance tests create their own throw-away database. They check readiness,
 - **Fields:** change `module.mjs`, then **add** a migration (`migrations/9202_….sql`). Never edit a migration that already ran.
 - **Menu and screens:** these come from `defineScreen` in `module.mjs`. The page (`web/main.mjs`) draws whatever the core's metadata says.
 - **Development only.** The dev key in the page is not a login, and this runner refuses production databases.
+
+## Languages
+
+<!-- [2026-12-14 08:43 PM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-4 — pointer -->
+
+Declare your own text in Vietnamese and English with the core's `defineMessages`; the framework text is already there. [How, and what is not translated yet](https://github.com/hoanganh8389/open-silk/blob/main/docs/guides/I18N.md).

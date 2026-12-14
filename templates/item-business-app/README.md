@@ -21,3 +21,9 @@ The mold for **business code written on the Universal Item Framework** (`bizcity
 3. Check: `node --test --test-concurrency=1 "test/*.test.mjs"` (database tests need `TEST_DATABASE_URL`), and in CI `node <open-silk>/tools/kiem-uif-ung-dung.mjs --app . --strict`.
 
 **An app that already exists** (written before the rule): copy `tools/kiem-uif-ung-dung.mjs` usage — run it without `--strict`, `--ghi` once to write `bizcity.uif-no.json`, then `--check` style runs fail only when a count goes **up** or a **new** file breaks a rule. Code you write from now on has no debt.
+
+## Languages
+
+<!-- [2026-12-14 08:43 PM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-4 — pointer -->
+
+Declare your own text in Vietnamese and English with the core's `defineMessages`; the framework text is already there. [How, and what is not translated yet](https://github.com/hoanganh8389/open-silk/blob/main/docs/guides/I18N.md).
