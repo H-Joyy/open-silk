@@ -10,7 +10,7 @@
 # OpenSilk — Agent Less. Build More.
 
 <!-- opensilk:campaign:start -->
-<p align="center"><a href="https://github.com/hoanganh8389/open-silk"><img src="https://raw.githubusercontent.com/hoanganh8389/opensilk-growth/main/brand/kill-saas-now.svg" alt="KILL SAAS NOW. 10 minutes. 90% done. If you want." width="720"></a></p>
+<p align="center"><a href="https://github.com/hoanganh8389/awesome-kill-saas"><img src="https://raw.githubusercontent.com/hoanganh8389/opensilk-growth/main/brand/kill-saas-now.svg" alt="KILL SAAS NOW. 10 minutes. 90% done. If you want." width="720"></a></p>
 
 **KILL SAAS NOW. 10 minutes. 90% done. If you want.**
 
@@ -553,7 +553,7 @@ The open-source components are GPL-2.0-or-later with no license fee. Hosting, AI
 <!-- opensilk:footer:start -->
 ---
 
-## [KILL SAAS NOW](https://github.com/hoanganh8389/open-silk)
+## [KILL SAAS NOW](https://github.com/hoanganh8389/awesome-kill-saas)
 
 **10 minutes. 90% done. If you want.**
 
