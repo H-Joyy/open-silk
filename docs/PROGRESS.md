@@ -134,6 +134,7 @@
 | [004](phases/PHASE-004-CORE-DOC-LAP/README.md) | lõi độc lập, ranh giới sạch | 21 | 7 | 21 | 1 |
 | [005](phases/PHASE-005-KHUNG-UNG-DUNG-KHAI-BAO/README.md) | khung ứng dụng khai báo | 4 | 13 | 20 | 1 |
 | [006](phases/PHASE-006-BAN-SOI/README.md) | Bàn soi + lớp cache chung | 21 | 2 | 3 | 5 |
+| [008](phases/PHASE-008-SILK-UI-CONSOLIDATION/README.md) | Silk UI Consolidation (SUC-00 mở 2026-12-15) <!-- [2026-12-15 02:54 PM Johnny Chu - Chu Hoàng Anh] PHASE-008 SUC-00 --> | 0 | 1 | 9 | 0 |
 
 Một số checklist ghi trạng thái chậm hơn mã (vd PHASE-005 có nhiều việc đã merge còn để ◐). Chủ từng phase cập nhật; bảng này chỉ đếm, không sửa hộ.
 
