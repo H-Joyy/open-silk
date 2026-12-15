@@ -2,6 +2,11 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-15 11:14 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-00 -->
+- **Docs (K0):** [PHASE-009 Universal Inheritance & Upgrade](docs/phases/PHASE-009-UNIVERSAL-INHERITANCE-UPGRADE/README.md) opened, with [ADR-0019](docs/adr/ADR-0019-universal-inheritance-upgrade.md).
+  - UIU-00 audit: no app's managed AGENTS block matches the Platform template; open-ketoan (core 0.9.0) has the oldest guidance, Cake and Kiot (0.8.1) newer; the four kits have none; open-kiot pins core in six workspaces besides the root.
+  - Owner decisions Q009-1…8 recorded; S005-UC-1/2 handed to UIU-02 / UIU-07. No code changed.
+
 <!-- [2026-12-15 05:47 PM Johnny Chu - Chu Hoàng Anh] ON-POS -->
 - **Docs (K0):** OpenSilk positioned as the open-source Neuralese framework for AI-built, accounting-connected business software (owner direction 2026-12-15). README intro, generated pitch / FAQ blocks (Open Neuralese section with the seven asset types and their status, how OpenSilk, Open Neuralese, Business Silks, Open Library and AgentLess fit), agent discovery order before research or code, AGENTS.md position + shared block synced (Open Neuralese lines), ARCHITECTURE §7 knowledge layer, one optional cross-repo lookup on the business specification page (20-section template and Silk handoff unchanged). No code change.
 

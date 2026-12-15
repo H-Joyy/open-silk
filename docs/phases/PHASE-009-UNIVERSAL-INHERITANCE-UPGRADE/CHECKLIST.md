@@ -1,0 +1,28 @@
+# PHASE-009 — Checklist
+
+<!-- [2026-12-15 11:14 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-00 — trạng thái từng việc; một dòng một lát, cập nhật trong PR của lát đó -->
+
+☐ not started · ◐ in progress · ☑ done (merged, with evidence) · ⊘ blocked
+
+| Item | Slice | Deliverable | Status | PR / evidence |
+|---|---|---|---|---|
+| UIU-00 | A | refreshed audit, claims, ADR-0019, Q009 recorded, phase opened | ☑ | this PR |
+| UIU-01 | A | release capability profile (companion to `bizcity_release_manifest@1`), vectors, verifier | ☐ | |
+| UIU-02a | B | `bizcity upgrade plan` — read-only inventory of every workspace, pin classes, mixed versions, managed block, Silk index, Lint, plan digest (UIU-AT-01, 03 partial, 05 report) | ☐ | |
+| UIU-02b | B | `upgrade plan --to` with a verified release folder (reuse `checkRelease`), target pin diff, incompatibility = BLOCKED (UIU-AT-02, 03, 04) | ☐ | |
+| UIU-02c | B | `upgrade apply --plan` on a clean dev worktree, journal, idempotent re-apply, `upgrade rollback` of owned files (UIU-AT-05, 07, 17) | ☐ | |
+| UIU-03 | B | AGENTS / Skill sync through Platform `agents-block.mjs` at a pinned commit; template names `dupes`, `reconcile`; kits get the block (UIU-AT-06, 07) | ☐ | |
+| UIU-04 | B | Neuralese bootstrap: pinned tool locator, explicit `INDEX_STALE` / `NOT_FOUND` / `UNSUPPORTED` (UIU-AT-08, 11, 13) | ☐ | |
+| UIU-05 | B | Silk Ledger + Native Intake default in the managed workflow (UIU-AT-09, 10, 12) | ☐ | |
+| UIU-06 | B | Trust tooling sync, baseline vs candidate failures, one `bizcity_verification_run@1` receipt (UIU-AT-14) | ☐ | |
+| UIU-07 | C | S005-UC-1 `release check`, S005-UC-2 migration rehearsal on sanitised copies, recovery boundaries (UIU-AT-15…18, 21, 22) | ☐ | |
+| UIU-08 | C | pilots: open-ketoan, open-cake, open-kiot, Starter app — owner-reviewed consumer PRs (UIU-AT-19, 20) | ☐ | |
+| UIU-09 | D | scoreboard generated from receipts, close-out, release decision | ☐ | |
+
+## Acceptance cases
+
+UIU-AT-01…22 are defined in [README §11](README.md#11-uiu-08--cross-repo-pilot-existing--new). Each row above names the cases its slice must prove. A case counts only with a test or receipt; SKIP and UNKNOWN never count as PASS.
+
+| Case | Status | Evidence |
+|---|---|---|
+| UIU-AT-01…22 | ☐ | — |
