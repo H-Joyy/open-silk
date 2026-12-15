@@ -8,6 +8,12 @@
 
 **Upgrading from 0.8.x:** one breaking change. `ingestDocumentSchema`, `APPROVABLE_DOC_TYPES`, `postingModesSchema` and `DOC_TYPES` gain `payroll`; code that switches over every docType must handle it. No new core migration.
 
+<!-- [2026-12-15 02:54 PM Johnny Chu - Chu Hoàng Anh] PHASE-008 SUC-00 -->
+- **Docs (K0):** [PHASE-008 Silk UI Consolidation](docs/phases/PHASE-008-SILK-UI-CONSOLIDATION/README.md) opened.
+  - SUC-00 maps eight shared UI capabilities, behaviour by behaviour, between open-ketoan and web-shell 0.8.2, with file:line evidence.
+  - It records a baseline: 0 imports of `data-grid`, `list-actions`, `form-kit`, `filter-kit` or `document-kit` in open-ketoan, which keeps its own copies.
+  - It splits the scope with open-ketoan PHASE-047.
+  - No code changed.
 <!-- [2026-12-15 01:40 PM Johnny Chu - Chu Hoàng Anh] LINT-13 -->
 - **Changed (dev tooling):** `pnpm test`, and so CI, now runs OpenSilk Lint on the whole repo (`node tools/kiem-lint.mjs --in-test`). Rule warnings still never block. A failed, blocked or unmeasured Lint run fails the chain. Without a bizcity-platform checkout next to the repo, the step prints SKIP and the chain goes on on your machine, but fails in CI. No package or runtime change.
 
