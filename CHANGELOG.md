@@ -2,6 +2,12 @@
 
 ## [Chưa phát hành]
 
+## [0.9.0] — 2026-12-15
+
+<!-- [2026-12-15 02:58 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.9.0 — chủ dự án quyết 15/12: "release để open-ketoan nhận và làm tiếp" -->
+
+**Upgrading from 0.8.x:** one breaking change. `ingestDocumentSchema`, `APPROVABLE_DOC_TYPES`, `postingModesSchema` and `DOC_TYPES` gain `payroll`; code that switches over every docType must handle it. No new core migration.
+
 <!-- [2026-12-15 01:40 PM Johnny Chu - Chu Hoàng Anh] LINT-13 -->
 - **Changed (dev tooling):** `pnpm test`, and so CI, now runs OpenSilk Lint on the whole repo (`node tools/kiem-lint.mjs --in-test`). Rule warnings still never block. A failed, blocked or unmeasured Lint run fails the chain. Without a bizcity-platform checkout next to the repo, the step prints SKIP and the chain goes on on your machine, but fails in CI. No package or runtime change.
 
