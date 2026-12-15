@@ -506,6 +506,8 @@ const vi = {
   'grid.total': 'Tổng cộng',
   'grid.filtering': ' (đang lọc)',
   'grid.sum': 'Cộng',
+  // [2026-12-15 04:13 PM Võ Hoàng] PHASE-008 SUC-01a — sắp phía máy khách (đóng góp)
+  'grid.sort_hint': 'Bấm để sắp: tăng → giảm → bỏ sắp',
   'kpi.as_of': 'Số liệu tính đến',
   'kpi.collapse': 'Thu gọn thẻ chỉ số',
   'kpi.expand': 'Hiện thẻ chỉ số',
@@ -1901,6 +1903,7 @@ const en: Record<ShellMessageKey, string> = {
   'grid.total': 'Total',
   'grid.filtering': ' (filtered)',
   'grid.sum': 'Sum',
+  'grid.sort_hint': 'Click to sort: ascending → descending → off',
   'kpi.as_of': 'Figures as of',
   'kpi.collapse': 'Collapse KPI cards',
   'kpi.expand': 'Show KPI cards',

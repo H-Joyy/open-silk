@@ -2,6 +2,14 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-15 04:15 PM Võ Hoàng] PHASE-008 SUC-01a (đóng góp) -->
+- **Added (`@bizcity/web-shell` `DataGrid`; K1, patch):** what open-ketoan's grid has and Silk lacked, before the open-ketoan swap (SUC-01b = S047-45).
+  - `sortable`: in client mode a header button sorts ascending → descending → off; `noSort` columns excluded; `aria-sort` set. `defaultSort` opens the grid sorted. Off by default, so existing grids keep their markup. Server mode is unchanged.
+  - `nextSort` (grid-model): the click cycle as a pure function.
+  - `empty`: a slot drawn instead of `emptyText` when there are no rows.
+  - Export of a slim grid labels the footer row like the screen ("Cộng"); `exportSheet` takes `slim`, `GridWords` gains optional `sum`. An explicit `footerLabel` still wins.
+- **Fixed (`DataGrid` height fit):** the grid no longer jitters when the frame still overflows after fitting (tall → frame scrolls → shrink → fits → tall again). `fitGridHeight` shrinks by the overflow and remembers it until the window resizes. The fit also subtracts what stands below the scroll area inside the grid (the slim count bar) and below each wrapper up to the frame; fixed / absolute layers and side-by-side blocks are not counted.
+
 <!-- [2026-12-15 02:54 PM Johnny Chu - Chu Hoàng Anh] PHASE-008 SUC-00 -->
 - **Docs (K0):** [PHASE-008 Silk UI Consolidation](docs/phases/PHASE-008-SILK-UI-CONSOLIDATION/README.md) opened.
   - SUC-00 maps eight shared UI capabilities, behaviour by behaviour, between open-ketoan and web-shell 0.8.2, with file:line evidence.
