@@ -39,7 +39,7 @@ export const REPAIR_ACTIONS = Object.freeze({
 });
 const READY_PATH = '/api/v1/system/health/ready';
 const CORE_COMMANDS = ['uif check', 'doctor', 'status', 'module list', 'module enable', 'module disable', 'module install', 'module uninstall', 'migrate plan', 'migrate apply', 'instance export', 'instance restore', 'instance backup', 'instance check', 'instance verify', 'module new', 'module check', 'dev link-core', 'template list', 'template check', 'template digest', 'template create', 'repair list', 'repair plan', 'repair apply', 'upgrade plan', 'version', 'help'];
-const VALUE_FLAGS = new Set(['--dir', '--keep', '--prefix', '--admin-url', '--app', '--url', '--key', '--token', '--reason', '--by', '--policy', '--core', '--limit', '--label', '--id', '--owner', '--into', '--template', '--to', '--param', '--recipe', '--out', '--platform']);
+const VALUE_FLAGS = new Set(['--dir', '--keep', '--prefix', '--admin-url', '--app', '--url', '--key', '--token', '--reason', '--by', '--policy', '--core', '--limit', '--label', '--id', '--owner', '--into', '--template', '--to', '--param', '--recipe', '--out', '--platform', '--release']);
 const MULTI_FLAGS = new Set(['--param']); // lặp được: --param a=1 --param b=2 ⇒ ['a=1', 'b=2']
 
 const USAGE = `bizcity <command> [--json]   (alias: opensilk)
@@ -96,11 +96,12 @@ Templates (bizcity_template@1 — same rules as tools/opensilk-template.mjs; nev
                                            copy the template's files into a NEW folder, fill {{params}}, write bizcity.template.lock.json
 
 Upgrade (PHASE-009, ADR-0019 — read-only in this release; apply comes later):
-  upgrade plan [--to <version>] [--platform <dir>] [--out <file>]
+  upgrade plan [--to <version>] [--release <folder>] [--platform <dir>] [--out <file>]
                                            plan the upgrade of this app without changing it: every workspace's @bizcity/* pins (release,
                                            "*", range…), mixed or floating versions, installed vs declared, the managed AGENTS block (compared
                                            with bizcity-platform's template when --platform is given), Silk index, Lint / test / hooks, and
-                                           the pin changes to --to. States: CONFIGURED · DRIFT · BLOCKED · UNKNOWN (never PASS without a run).
+                                           the pin changes to --to. --release checks the downloaded release folder (manifest,
+                                           SHA256SUMS, SBOM, every .tgz) and blocks on a broken release or a package it lacks. States: CONFIGURED · DRIFT · BLOCKED · UNKNOWN (never PASS without a run).
                                            Prints a plan digest; same inputs ⇒ same digest. --out must be outside the app folder.
 
 Checks and lookup:
@@ -383,7 +384,7 @@ function upgradePlanCmd(pos, flags, env, cwd) {
   if (pos.length) throw usage(`upgrade plan takes no arguments (got "${pos.join(' ')}")`, 'bizcity upgrade plan [--app <dir>] [--to <version>] [--platform <dir>]');
   const dir = appDir(flags, cwd);
   const platform = flags.platform ?? env.BIZCITY_PLATFORM_DIR;
-  const plan = upgradePlan({ appDir: dir, to: flags.to, platformDir: platform ? path.resolve(cwd, platform) : undefined });
+  const plan = upgradePlan({ appDir: dir, to: flags.to, platformDir: platform ? path.resolve(cwd, platform) : undefined, releaseDir: flags.release ? path.resolve(cwd, flags.release) : undefined });
   if (flags.out) {
     const out = path.resolve(cwd, flags.out);
     const rel = path.relative(dir, out);

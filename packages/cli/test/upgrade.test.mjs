@@ -11,7 +11,9 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, 
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { gzipSync } from 'node:zlib';
 import { classifySpec, expandWorkspaces, managedBlock, readPnpmWorkspace, STATES } from '../src/upgrade.mjs';
+import { RELEASE_PACKAGES, sha256, sha512Integrity, sumsText } from '../src/release-check.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const BIN = path.join(HERE, '..', 'bin', 'bizcity.mjs');
@@ -158,4 +160,57 @@ test('helpers: spec classes, pnpm workspace reader, glob segments, block markers
   assert.deepEqual(expandWorkspaces(d, ['x/**']).dirs, ['x/w', 'x/y/z']);
   assert.deepEqual(expandWorkspaces(d, ['x/*/z', 'x/{a,b}']), { dirs: ['x/y/z'], unsupported: ['x/{a,b}'] });
   assert.equal(managedBlock('<!-- bizcity:loi-truoc@1 a').broken, 'opening marker without closing marker');
+});
+
+// [2026-12-16 12:30 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-02b — bộ phát hành dựng tạm đúng khuôn UAR-AT-33 (tar tối thiểu, 8 gói, SHA256SUMS, SBOM)
+function tgz(pj) {
+  const body = Buffer.from(JSON.stringify(pj)); const h = Buffer.alloc(512);
+  h.write('package/package.json', 0); h.write('0000644\0', 100); h.write(`${body.length.toString(8).padStart(11, '0')}\0`, 124); h.write('0', 156); h.write('ustar\0', 257);
+  return gzipSync(Buffer.concat([h, body, Buffer.alloc((512 - (body.length % 512)) % 512), Buffer.alloc(1024)]));
+}
+function makeRelease(version, { extra = [] } = {}) {
+  const d = tmp(); const pkgs = [...RELEASE_PACKAGES, ...extra];
+  const packages = pkgs.map((p) => { const file = `bizcity-${p}-${version}.tgz`; const buf = tgz({ name: `@bizcity/${p}`, version }); writeFileSync(path.join(d, file), buf); return { name: `@bizcity/${p}`, file, sha256: sha256(buf), integrity: sha512Integrity(buf) }; });
+  const sbom = Buffer.from(JSON.stringify({ bomFormat: 'CycloneDX', components: pkgs.map((p) => ({ name: `@bizcity/${p}`, version })) }));
+  writeFileSync(path.join(d, 'sbom.cdx.json'), sbom);
+  const manifest = Buffer.from(JSON.stringify({ schema: 'bizcity_release_manifest@1', version, source: { commit: 'a'.repeat(40) }, packages, sbom: { sha256: sha256(sbom) } }));
+  writeFileSync(path.join(d, 'release-manifest.json'), manifest);
+  writeFileSync(path.join(d, 'SHA256SUMS'), sumsText([...packages.map((p) => ({ file: p.file, sha256: p.sha256 })), { file: 'sbom.cdx.json', sha256: sha256(sbom) }, { file: 'release-manifest.json', sha256: sha256(manifest) }]));
+  return d;
+}
+
+test('UIU-02b: verified release ⇒ AVAILABLE with digests per change; version taken from the manifest; never VERIFIED', () => {
+  const app = makeApp(); const rel = makeRelease('0.9.0'); const before = snapshot(app);
+  const r = cli(['upgrade', 'plan', '--release', rel], app);
+  assert.equal(r.status, 0, r.out);
+  assert.deepEqual(snapshot(app), before);
+  const p = r.res.data; const c = p.dimensions.compatibility;
+  assert.equal(p.target, '0.9.0');
+  assert.equal(c.state, 'AVAILABLE', JSON.stringify(c.findings));
+  const server = c.changes.find((x) => x.name === '@bizcity/server');
+  assert.equal(server.spec, REL('server', '0.9.0'));
+  assert.equal(server.sha256, sha256(readFileSync(path.join(rel, 'bizcity-server-0.9.0.tgz'))));
+  assert.ok(p.apply.reasons.some((x) => /integrity verified; publisher authenticity not established/.test(x)));
+  assert.equal(p.apply.allowed, false);
+});
+
+test('UIU-AT-02: a tampered, incomplete or mismatched release is BLOCKED before anything is written', () => {
+  const app = makeApp(); const before = snapshot(app);
+  const bad = makeRelease('0.9.0'); const f = path.join(bad, 'bizcity-platform-0.9.0.tgz'); const buf = readFileSync(f); buf[buf.length - 1] ^= 1; writeFileSync(f, buf);
+  const t = cli(['upgrade', 'plan', '--release', bad], app).res.data.dimensions.compatibility;
+  assert.equal(t.state, 'BLOCKED'); assert.ok(t.findings.every((x) => x.code === 'UIU_RELEASE_INVALID')); assert.match(t.findings.map((x) => x.message).join('\n'), /bizcity-platform-0\.9\.0\.tgz/);
+  const empty = cli(['upgrade', 'plan', '--release', tmp()], app).res.data.dimensions.compatibility;
+  assert.equal(empty.state, 'BLOCKED');
+  const other = cli(['upgrade', 'plan', '--to', '0.9.1', '--release', makeRelease('0.9.0')], app).res.data.dimensions.compatibility;
+  assert.equal(other.state, 'BLOCKED'); assert.match(other.findings.at(-1).message, /not --to 0\.9\.1/);
+  assert.deepEqual(snapshot(app), before);
+});
+
+test('UIU-AT-04: a package the app uses but the target release lacks ⇒ BLOCKED naming the package and where it is pinned', () => {
+  const app = makeApp();
+  put(app, 'modules/ban/package.json', { name: 'mod-ban', dependencies: { '@bizcity/reporting': REL('reporting', '0.8.1') } });
+  const c = cli(['upgrade', 'plan', '--release', makeRelease('0.9.0')], app).res.data.dimensions.compatibility;
+  assert.equal(c.state, 'BLOCKED');
+  const miss = c.findings.find((x) => x.code === 'UIU_PACKAGE_NOT_IN_RELEASE');
+  assert.match(miss.message, /@bizcity\/reporting/); assert.deepEqual(miss.where, ['modules/ban/package.json dependencies']);
 });
