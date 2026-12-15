@@ -33,7 +33,7 @@ export interface GridFooterProps<T> {
   slim: boolean;
   showTotal: boolean;
   aggregates?: AggregateValue[];
-  bottomRows?: { key: string; cells: Partial<Record<string, ReactNode>>; label?: ReactNode }[];
+  bottomRows?: { key: string; cells: Partial<Record<string, ReactNode>>; label?: ReactNode; spans?: Partial<Record<string, number>> }[];
   footerRowClassName?: string;
   format?: FormatOptions;
   tdClass: (c: Column<T>) => string | undefined;
@@ -84,12 +84,20 @@ interface RowProps<T> {
   /** Text of the first cell when it has no number of its own. */ first: (c: Column<T>) => ReactNode | undefined;
   cell: (c: Column<T>) => ReactNode;
   labelled: (c: Column<T>) => boolean;
+  /** Columns a cell of this row stretches over. */ spans?: Partial<Record<string, number>>;
 }
 
-function FooterRow<T>({ p, className, first, cell, labelled }: RowProps<T>): ReactElement {
+/** The columns that draw a cell, skipping those a wider cell covers. */
+function spanned<T>(cols: Column<T>[], spans?: Partial<Record<string, number>>): { c: Column<T>; i: number; n: number }[] {
+  const out: { c: Column<T>; i: number; n: number }[] = [];
+  for (let i = 0; i < cols.length;) { const n = Math.max(1, spans?.[cols[i]!.key] ?? 1); out.push({ c: cols[i]!, i, n }); i += n; }
+  return out;
+}
+
+function FooterRow<T>({ p, className, first, cell, labelled, spans }: RowProps<T>): ReactElement {
   return <tr className={className}>
     {p.selectedIds !== undefined && <td className="bz-grid-sel" />}
-    {p.cols.map((c, i) => <td key={c.key} className={p.tdClass(c)} style={p.tdStyle(c)} data-l={labelled(c) ? headerTitle(c) : undefined}>
+    {spanned(p.cols, spans).map(({ c, i, n }) => <td key={c.key} colSpan={n > 1 ? n : undefined} className={p.tdClass(c)} style={p.tdStyle(c)} data-l={labelled(c) ? headerTitle(c) : undefined}>
       {(i === 0 ? first(c) : undefined) ?? cell(c)}</td>)}
   </tr>;
 }
@@ -122,7 +130,7 @@ export function GridFooter<T>(p: GridFooterProps<T>): ReactElement | null {
   return <tfoot>
     {p.showTotal && <SelectedRow p={p} />}
     {p.showTotal && <TotalRow p={p} />}
-    {bottom.map((x) => <FooterRow key={x.key} p={p} labelled={() => false} cell={(c) => x.cells[c.key] ?? null} first={() => x.label} />)}
+    {bottom.map((x) => <FooterRow key={x.key} p={p} spans={x.spans} labelled={() => false} cell={(c) => x.cells[c.key] ?? null} first={() => x.label} />)}
   </tfoot>;
 }
 

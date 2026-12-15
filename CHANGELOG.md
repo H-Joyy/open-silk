@@ -5,6 +5,12 @@
 <!-- [2026-12-15 01:40 PM Johnny Chu - Chu Hoàng Anh] LINT-13 -->
 - **Changed (dev tooling):** `pnpm test`, and so CI, now runs OpenSilk Lint on the whole repo (`node tools/kiem-lint.mjs --in-test`). Rule warnings still never block. A failed, blocked or unmeasured Lint run fails the chain. Without a bizcity-platform checkout next to the repo, the step prints SKIP and the chain goes on on your machine, but fails in CI. No package or runtime change.
 
+<!-- [2026-12-15 02:40 PM Johnny Chu - Chu Hoàng Anh] PAYROLL-DOC — chủ dự án duyệt nhận vào lõi (PR #722); thay đổi phá vỡ ⇒ bản phát hành kế tiếp là 0.9.0 -->
+- **Added (contracts), breaking:** accounting intake document `docType: 'payroll'` (`payrollDocumentSchema`, `payrollLineSchema`, `PayrollDocument`, `PayrollLine`, `DOC_TYPES.PAYROLL`), proposed by open-ketoan PHASE-044 (HR module). It waits for approval by default (`APPROVABLE_DOC_TYPES`). Breaking: `ingestDocumentSchema`, `APPROVABLE_DOC_TYPES` and `postingModesSchema` (also `@bizcity/module-sdk › ingestDocumentSchema`) gain a member, so code that switches over every docType must handle `payroll`. The next release is 0.9.0. API snapshot `docs/scoreboard/api-surface.json` retaken (open-ketoan `dev`, open-cake `main`, plus the three `@bizcity/platform/db/*` paths of the previous snapshot). Thanks to khanhtd.
+
+<!-- [2026-12-14 11:51 PM Johnny Chu - Chu Hoàng Anh] VFER-009…012 (#708…#711) -->
+- **Added (`@bizcity/web-shell` `DataGrid`; K1):** details opened under a row (`renderDetail`), tree rows (`tree`), vertical cell merging (`Column.mergeSame`, also in the export), `bottomRows[].spans`, and keyboard row navigation (`onRowActivate`, `activeKey`, `navRef`). A grid that uses none of them behaves as before. Suggested by H-Joyy (open-ketoan PHASE-047). Guide: [docs/ui/VIEW-FRAMEWORK.md](docs/ui/VIEW-FRAMEWORK.md#rows-of-datagrid).
+
 <!-- [2026-12-14 11:11 PM Johnny Chu - Chu Hoàng Anh] LINT-12 -->
 - **Added (templates):** apps created from `templates/` and from `examples/personal-assets` start with OpenSilk Lint: `bizcity.lint.json` and an empty `tools/lint/no.json`. Warnings only. Existing apps do not change.
 

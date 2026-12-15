@@ -2,6 +2,7 @@
 // [2026-12-11 11:56 PM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role (+ nhãn lớp); chỉ chú thích, không đổi hành vi (K0)
 // [2026-10-29 10:24 PM Johnny Chu - Chu Hoàng Anh] INIT — khởi tạo Bizcity Core Framework: sổ cái chỉ thêm, cửa nạp sự việc, CANON, hợp đồng, bộ kiểm chuẩn.
 // [2026-11-02 08:45 PM Johnny Chu - Chu Hoàng Anh] PHASE-011 — 3.15: loại chứng từ manual_journal (phiếu kế toán module lập)
+// [2026-12-09 01:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-044 (open-ketoan, K-030-3) — loại chứng từ payroll (bảng lương một chi nhánh × một kỳ, module nhan-su lập)
 /**
  * Hằng số nghiệp vụ dùng chung.
  * Khai báo dạng `as const` để vừa dùng làm giá trị lúc chạy, vừa sinh kiểu TypeScript.
@@ -44,6 +45,8 @@ export const DOC_TYPES = {
   DEPRECIATION: 'depreciation',
   /** Phiếu kế toán module lập qua cửa nạp (ADR-0015 Q1): dòng theo lý do journal, không số tài khoản. Khác `manual` (kế toán tự lập). */
   MANUAL_JOURNAL: 'manual_journal',
+  /** Bảng lương một chi nhánh × một kỳ (module nhân sự lập): tổng thu nhập, bảo hiểm, TNCN, thực lĩnh theo mã nhân viên; không số tài khoản. */
+  PAYROLL: 'payroll',
 } as const;
 /**
  * Accounting document type; one of `DOC_TYPES` (sale, receipt, payment, purchase…).
@@ -75,6 +78,7 @@ export const DOC_TYPE_LABELS: Record<DocType, string> = {
   supplier_payment: 'Thanh toán nhà cung cấp',
   depreciation: 'Khấu hao, phân bổ',
   manual_journal: 'Chứng từ nghiệp vụ khác (module)',
+  payroll: 'Bảng lương',
 };
 
 /**
@@ -85,7 +89,7 @@ export const DOC_TYPE_GROUPS: { label: string; types: DocType[] }[] = [
   { label: 'Bán hàng', types: ['sale', 'sale_return', 'customer_payment'] },
   { label: 'Mua hàng, kho', types: ['purchase', 'purchase_return', 'supplier_payment', 'transfer', 'stock_adjustment', 'cogs'] },
   { label: 'Tiền', types: ['receipt', 'payment', 'bank_receipt', 'bank_payment', 'cash_transfer'] },
-  { label: 'Kế toán', types: ['manual', 'manual_journal', 'depreciation', 'closing', 'opening'] },
+  { label: 'Kế toán', types: ['manual', 'manual_journal', 'payroll', 'depreciation', 'closing', 'opening'] },
 ];
 
 /**
