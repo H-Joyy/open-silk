@@ -186,6 +186,23 @@ These commands call the exported functions of `tools/opensilk-template.mjs` in y
 - The checkout is found from `--core`, `OPENSILK_CORE_DIR`, or by walking up from the current folder. Without one the command exits 2 with `CLI_CORE_NOT_FOUND`. The checkout must be built (`module-sdk/dist`).
 - Exit codes: 0 ok · 1 a template error (`TPL-*`, or `CLI_TEMPLATE_INVALID` from `list`) · 2 usage.
 
+## Plan an upgrade — `upgrade plan` (PHASE-009, ADR-0019)
+
+<!-- [2026-12-16 12:05 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-02a -->
+
+Read-only. Nothing is written into the app, not even `.git`.
+
+```bash
+bizcity upgrade plan                                   # inventory of this app
+bizcity upgrade plan --to 0.9.0 --platform ../bizcity-platform --out ../plan.json
+bizcity upgrade plan --release ./v0.9.0             # gh release download v0.9.0 -R hoanganh8389/open-silk -D ./v0.9.0
+```
+
+- **Pins:** every workspace (pnpm `packages` / package.json `workspaces`, `*` and `**` per segment, `!` excludes). Each `@bizcity/*` spec is classified: release tarball, `*` (inherits the root), `workspace:`, `catalog:`, exact, range, git, url, local. A `@bizcity/*` name that is one of the app's own workspaces is not core.
+- **Six dimensions,** each with a state of ADR-0019 D5: software runtime (mixed / floating / non-immutable pins, installed ≠ declared), agent runtime (managed `bizcity:loi-truoc@1` block compared with bizcity-platform's template when `--platform` is given; without it UNKNOWN), Neuralese (guidance names `project`, `dupes`, `reconcile`), knowledge (`docs/silk` and its index), trust (Lint config, test script, hooks; checks are not run = SKIP), compatibility (pin changes to `--to`; without `--release` never above UNKNOWN; with `--release` the folder is checked like `tools/kiem-ban-phat-hanh.mjs` — broken release or missing package ⇒ BLOCKED, valid ⇒ AVAILABLE: integrity verified, publisher authenticity not yet).
+- **Digest:** same inputs ⇒ same `plan digest`; the app's location does not change it, an uncommitted change does.
+- **Apply** comes in a later slice; the plan always says why it cannot be applied yet. `--out` inside the app folder is refused (exit 2).
+
 ## App commands (ADR-0014 D3)
 
 ```json

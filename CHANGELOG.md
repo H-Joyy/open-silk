@@ -2,6 +2,30 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-16 12:50 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-02b -->
+- **CLI (K1, additive):** `bizcity upgrade plan --release <folder>` checks the downloaded release (manifest, SHA256SUMS, SBOM, sha256 + sha512 of every .tgz) with the same `checkRelease` as UAR-AT-33. Broken release, a package the app uses but the release lacks, or a manifest version ≠ `--to` ⇒ compatibility BLOCKED; a valid release ⇒ AVAILABLE with the digest of each new pin (integrity only — publisher authenticity is UIU-01). Without `--to`, the target is the manifest's version.
+  - `checkRelease`, the tgz reader, SHA256SUMS helpers and `RELEASE_PACKAGES` moved from `tools/ban-phat-hanh.mjs` / `tools/kiem-ban-phat-hanh.mjs` to `packages/cli/src/release-check.mjs` (shipped with the CLI). The tools re-export them: one implementation, every existing caller unchanged. `checkRelease` split into small steps (same errors, same order) to meet `bizcity_code_quality@1` now that it lives under `packages/*/src`.
+  - Pilot: real v0.9.0 assets ⇒ AVAILABLE for open-cake (6 pin changes) and open-kiot (9); the same assets with one byte changed in `bizcity-server-0.9.0.tgz` ⇒ BLOCKED naming that file.
+
+<!-- [2026-12-16 12:05 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-02a -->
+- **CLI (K1, additive):** `bizcity upgrade plan [--to <version>] [--platform <dir>] [--out <file>]` — read-only upgrade plan for an app ([PHASE-009](docs/phases/PHASE-009-UNIVERSAL-INHERITANCE-UPGRADE/README.md) UIU-02a, ADR-0019). Inventories every workspace's `@bizcity/*` pins, the managed AGENTS block, Silk index, Lint / test / hooks; states per ADR-0019 D5, never VERIFIED without a run; deterministic plan digest. Local commands of `main()` dispatch through a table (complexity 68 → lower).
+  - On origin/main snapshots: open-ketoan 0.9.0 (27 pins, 19 workspaces), open-cake 0.8.1 (6 pins), open-kiot 0.8.1 (9 pins, 5 workspaces); all three managed blocks differ from the Platform template; none names `dupes` / `reconcile`.
+  - PHASE-009 00-AUDIT corrected: the Platform template digest is `ed058a5500fa` (same as open-silk), not `55309b3eff27` (that one hashed a trailing newline).
+
+<!-- [2026-12-15 11:14 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-00 -->
+- **Docs (K0):** [PHASE-009 Universal Inheritance & Upgrade](docs/phases/PHASE-009-UNIVERSAL-INHERITANCE-UPGRADE/README.md) opened, with [ADR-0019](docs/adr/ADR-0019-universal-inheritance-upgrade.md).
+  - UIU-00 audit: no app's managed AGENTS block matches the Platform template; open-ketoan (core 0.9.0) has the oldest guidance, Cake and Kiot (0.8.1) newer; the four kits have none; open-kiot pins core in six workspaces besides the root.
+  - Owner decisions Q009-1…8 recorded; S005-UC-1/2 handed to UIU-02 / UIU-07. No code changed.
+
+<!-- [2026-12-15 05:47 PM Johnny Chu - Chu Hoàng Anh] ON-POS -->
+- **Docs (K0):** OpenSilk positioned as the open-source Neuralese framework for AI-built, accounting-connected business software (owner direction 2026-12-15). README intro, generated pitch / FAQ blocks (Open Neuralese section with the seven asset types and their status, how OpenSilk, Open Neuralese, Business Silks, Open Library and AgentLess fit), agent discovery order before research or code, AGENTS.md position + shared block synced (Open Neuralese lines), ARCHITECTURE §7 knowledge layer, one optional cross-repo lookup on the business specification page (20-section template and Silk handoff unchanged). No code change.
+
+## [0.9.0] — 2026-12-15
+
+<!-- [2026-12-15 02:58 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.9.0 — chủ dự án quyết 15/12: "release để open-ketoan nhận và làm tiếp" -->
+
+**Upgrading from 0.8.x:** one breaking change. `ingestDocumentSchema`, `APPROVABLE_DOC_TYPES`, `postingModesSchema` and `DOC_TYPES` gain `payroll`; code that switches over every docType must handle it. No new core migration.
+
 <!-- [2026-12-15 02:54 PM Johnny Chu - Chu Hoàng Anh] PHASE-008 SUC-00 -->
 - **Docs (K0):** [PHASE-008 Silk UI Consolidation](docs/phases/PHASE-008-SILK-UI-CONSOLIDATION/README.md) opened.
   - SUC-00 maps eight shared UI capabilities, behaviour by behaviour, between open-ketoan and web-shell 0.8.2, with file:line evidence.

@@ -274,6 +274,11 @@
       "date": "2026-12-13",
       "reason": "open-ketoan 0.6.x dùng thêm ba tên đã có trong lõi 0.8.0 (SiteRestoreNewerDataError, registerSettingsGroups, SETTINGS_ACTIONS): khai vào bề mặt được bảo vệ khi phát hành 0.8.1. Chỉ THÊM, không bỏ tên nào; 1 chữ ký được chuẩn hoá lại vì máy kiểm nay bỏ số định danh symbol (L-209), kiểu không đổi.",
       "them": 3
+    },
+    {
+      "date": "2026-12-15",
+      "reason": "open-cake (main) dùng thêm unknownActionPermissions, đã có trong lõi: khai vào bề mặt được bảo vệ khi phát hành 0.9.0. Chỉ thêm một tên; không ghi lại cả bề mặt (--ghi sẽ bỏ 335 mục app không còn import).",
+      "them": 1
     }
   ],
   "entries": [
@@ -621,6 +626,14 @@
       ],
       "sig": "<T>(trx: ActionTx, fn: (trx: ActionTx) => Promise<T>): Promise<T>",
       "fp": "5654e9cc9a6d"
+    },
+    {
+      "key": "platform/core/actions#unknownActionPermissions",
+      "usedBy": [
+        "open-cake"
+      ],
+      "sig": "(): { action: string; permission: string; }[]",
+      "fp": "7d39e7327077"
     },
     {
       "key": "platform/core/api-key-actions#API_KEY_ACTIONS",

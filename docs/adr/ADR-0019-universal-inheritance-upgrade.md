@@ -1,0 +1,37 @@
+# ADR-0019 — Universal Inheritance & Upgrade: one CLI entry, pinned tooling, plan before apply
+
+<!-- [2026-12-15 11:14 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-00 — ADR-0019 (ADR-0018 is held by DU-D1 document type registry) -->
+
+**Status:** Accepted. The owner approved PHASE-009 for implementation on 2026-12-15 with Q009-1…8 as recommended ([05-DECISIONS](../phases/PHASE-009-UNIVERSAL-INHERITANCE-UPGRADE/05-DECISIONS.md)).
+**Phase:** [PHASE-009](../phases/PHASE-009-UNIVERSAL-INHERITANCE-UPGRADE/README.md), UIU-00.
+**Lane:** R.
+**Related:** ADR-0014 (core CLI), ADR-0016 (Evidence Ledger), PHASE-005 · 90 (Upgrade & Conformance, S005-UC-1/2), bizcity-platform ADR-0007 (Platform owns standards and knowledge tooling).
+
+## 1. Context
+
+Upgrading an app today means bumping `@bizcity/*` tarball URLs by hand. Agent guidance (the `bizcity:loi-truoc@1` block), Silk / Neuralese tooling and Trust checks have their own life cycles. The UIU-00 audit ([00-AUDIT](../phases/PHASE-009-UNIVERSAL-INHERITANCE-UPGRADE/00-AUDIT.md) §3) measured the result: no consumer's managed block matches the Platform template; the app on the newest core has the oldest guidance; the kits have none.
+
+## 2. Decisions
+
+- **D1 — One entry point.** Consumer-side adoption is `bizcity upgrade plan | apply | verify | rollback` in the existing `@bizcity/cli`. Producer-side validation is `bizcity release check` (S005-UC-1). Shared checks live once in a library both call. No second upgrade CLI, no daemon, no database for upgrade state.
+- **D2 — Release manifest stays authority.** `bizcity_release_manifest@1` keeps package digests, API surface and core migrations. Pins for Platform tooling, AgentLess and managed templates go in a companion inheritance profile listed in `SHA256SUMS` of the same release (so the existing integrity chain covers it) unless an additive optional field is proven harmless to every reader. @1 is never mutated in place.
+- **D3 — Pin, never float.** Every managed capability resolves to a full commit and a digest. A local sibling checkout is used only when its commit matches the pin. `main`, "latest" and silent fallback to an older index are not allowed. Unknown provenance blocks `apply`.
+- **D4 — Plan is read-only and deterministic.** `plan` writes nothing in the target. The same inputs give the same plan and the same plan digest (no clock, no absolute machine paths inside the digested part). `apply` accepts only a reviewed plan whose input digests still match, on a clean worktree; it never stashes, resets, commits, pushes or merges.
+- **D5 — Status words are explicit.** Capability states `AVAILABLE`, `CONFIGURED`, `VERIFIED`, `DRIFT`, `BLOCKED`, `UNKNOWN`, `NOT_APPLICABLE`; check outcomes `PASS`, `FAIL`, `SKIP`, `UNKNOWN`. SKIP and UNKNOWN never count as PASS; NOT_APPLICABLE needs a stated rule. Dev-upgrade readiness and production readiness are reported separately.
+- **D6 — Managed sections only.** AGENTS / CLAUDE / PR template changes go through Platform `tools/agents-block.mjs` at the pinned commit, which already replaces only the marked block and keeps line endings. Missing markers ⇒ preview and explicit adoption; an edited managed block ⇒ DRIFT with a proposed merge, never a silent overwrite.
+- **D7 — Database is outside default apply.** Migrations on a real instance are never part of `apply`. Rehearsal runs on sanitised copies with backup and verified restore (UIU-07). Code downgrade is not database rollback.
+
+## 3. Consequences
+
+- `@bizcity/cli` gains an `upgrade` module (pure Node, no new dependency — R-PLAT-5). Platform tools are invoked from a pinned cache, never vendored into open-silk or into apps.
+- `tools/ban-phat-hanh.mjs › checkRelease` is the one release verifier; when `upgrade plan --to` needs it inside the shipped CLI it moves into a shared module both import, rather than being copied.
+- Each slice lands as its own pull request with tests; the checklist of PHASE-009 is the progress source.
+
+## 4. Rejected
+
+| Option | Why not |
+|---|---|
+| A new `opensilk-upgrade` package or agent framework | competes with `@bizcity/cli` (Q009-3, UIU-R2) |
+| Copy Platform `silk.mjs` / `neuralese.mjs` into open-silk | two sources of truth (Platform ADR-0007, UIU-R1) |
+| Make `upgrade` apply by default | consent and reversibility (Q009-4, UIU-R5) |
+| Bump `bizcity_release_manifest` to @2 now | no reader needs it yet; additive companion first (Q009-2) |

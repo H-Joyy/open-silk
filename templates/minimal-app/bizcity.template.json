@@ -3,7 +3,7 @@
   "id": "minimal-app",
   "name": "Minimal app",
   "kind": "app",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Một thực thể (tên + ghi chú): danh sách, form, chi tiết, hoạt động; PostgreSQL thật, RLS theo workspace; thả module vào modules/ (cùng vòng đời với personal-assets).",
   "owner": "OpenSilk core (lane I)",
   "license": "GPL-2.0-or-later",
@@ -12,7 +12,7 @@
     "path": "templates/minimal-app"
   },
   "compat": {
-    "core": ">=0.8.0-beta.0 <0.9.0",
+    "core": ">=0.8.0-beta.0 <0.10.0",
     "tested": "0.8.0-beta.1"
   },
   "requires": {

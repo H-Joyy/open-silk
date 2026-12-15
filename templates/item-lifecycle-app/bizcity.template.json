@@ -3,7 +3,7 @@
   "id": "item-lifecycle-app",
   "name": "Item lifecycle app",
   "kind": "app",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Khung app vòng đời vật phẩm (bizcity_item_lifecycle@1): sáu hồ sơ vàng khai thành DỮ LIỆU (0 mã, 0 DDL), nạp lúc khởi động, khuôn action ghi một bước (cổng trước, bảng của app sau) và bộ nghiệm thu đường vàng trên PostgreSQL thật.",
   "owner": "OpenSilk core (lane T)",
   "license": "GPL-2.0-or-later",
@@ -12,7 +12,7 @@
     "path": "templates/item-lifecycle-app"
   },
   "compat": {
-    "core": ">=0.8.0-beta.0 <0.9.0",
+    "core": ">=0.8.0-beta.0 <0.10.0",
     "tested": "0.8.0-beta.3"
   },
   "requires": {
