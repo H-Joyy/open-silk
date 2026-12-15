@@ -432,8 +432,77 @@ export const manualJournalDocumentSchema = z.object({
   totals: z.object({ total: money.positive() }),
 }).strict();
 
+// [2026-12-09 01:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-044 (open-ketoan, K-030-3) — docType payroll: khuôn đóng theo open-ketoan PHASE-044 · 00 §4.1; kiểm phép cộng ở Kernel (§4.3)
+const payrollMoney = money.nonnegative();
 /**
- * Schema of any document sent to the accounting intake, chosen by `docType` (sale, returns, purchase, transfer, stock adjustment, cash, payments, manual journal).
+ * One payroll line: one employee. `employeeCode` must already exist in the unit's employee list; the intake does not create it.
+ * `costGroup` picks the expense account through a posting-pack key. A line carries no account number and no personal data
+ * (ID card number, tax code, bank account). The schema is strict: unknown fields are rejected.
+ * @bizcity-role CTR DOC
+ */
+export const payrollLineSchema = z.object({
+  lineKey: z.string().trim().min(1).max(64),
+  employeeCode: z.string().trim().min(1).max(64),
+  costGroup: z.enum(['production', 'production_overhead', 'selling', 'admin']),
+  orgUnitCode: z.string().trim().min(1).max(32).optional(),
+  gross: payrollMoney,
+  employeeContrib: z.object({ bhxh: payrollMoney, bhyt: payrollMoney, bhtn: payrollMoney }).strict(),
+  employerContrib: z.object({ bhxh: payrollMoney, bhyt: payrollMoney, bhtn: payrollMoney, kpcd: payrollMoney }).strict(),
+  pit: payrollMoney,
+  advance: payrollMoney.default(0),
+  // [2026-12-09 06:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-044 — K-030-3 B3 (Q044-9): đối tượng của tạm ứng trừ lương (mã ở danh mục đối tượng, thường nhóm nhân viên) khi tài khoản tạm ứng bắt buộc đối tượng
+  advancePartnerCode: z.string().trim().min(1).max(64).optional(),
+  // [2026-12-11 11:30 AM khanhtd] PHASE-044 B4 (open-ketoan) — khoản trừ khác mang đối tượng của dòng Có (công đoàn nhận đoàn phí, nhân viên ở danh mục đối tượng với thu hồi) khi tài khoản Có của lý do bắt buộc đối tượng (đóng góp)
+  otherDeductions: z.array(z.object({ reasonCode: z.string().trim().min(1).max(32), amount: money.positive(), partnerCode: z.string().trim().min(1).max(64).optional() }).strict()).max(20).default([]),
+  net: payrollMoney,
+}).strict();
+/**
+ * One payroll line, as parsed by `payrollLineSchema`.
+ * @bizcity-role CTR DOC
+ */
+export type PayrollLine = z.infer<typeof payrollLineSchema>;
+
+/**
+ * The payroll of one branch for one period (`period` is `YYYY-MM`). No invoice, no payment and no header partner: the
+ * employee of each line is the counterparty. The Kernel does not compute pay; it checks each line's `net`, the totals, and posts.
+ * This schema only checks the `period` format; that `period` is the month of `docDate` is left to the Kernel.
+ * Correcting a payroll means sending a new `version`: the ledger reverses the old one and posts again.
+ * @bizcity-role CTR DOC
+ */
+export const payrollDocumentSchema = z.object({
+  docKey: baseDocument.docKey,
+  version: baseDocument.version,
+  branchCode: baseDocument.branchCode,
+  docNo: baseDocument.docNo,
+  docDate: baseDocument.docDate,
+  reasonCode: baseDocument.reasonCode,
+  description: baseDocument.description,
+  sourceSystem: baseDocument.sourceSystem,
+  sourceRef: baseDocument.sourceRef,
+  extra: baseDocument.extra,
+  policyRefs: baseDocument.policyRefs,
+  docType: z.literal('payroll'),
+  // Trường dùng chung của chứng từ mà bảng lương không có: khai "không được có" để Kernel đọc chung trên union, gửi giá trị là lỗi khuôn.
+  internalOnly: z.literal(false).default(false),
+  partner: z.undefined().optional(),
+  employee: z.undefined().optional(),
+  contract: z.undefined().optional(),
+  invoice: z.undefined().optional(),
+  dueDate: z.undefined().optional(),
+  period: z.string().trim().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Kỳ lương phải theo dạng YYYY-MM'),
+  // [2026-12-09 06:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-044 — K-030-3 B3 (Q044-9): đối tượng nhận khoản phải nộp (cơ quan BHXH, công đoàn, cơ quan thuế) — mã ở danh mục đối tượng; Kernel gắn vào dòng Có 338x / 3335
+  remitTo: z.object({ insurance: z.string().trim().min(1).max(64).optional(), union: z.string().trim().min(1).max(64).optional(), tax: z.string().trim().min(1).max(64).optional() }).strict().optional(),
+  lines: z.array(payrollLineSchema).min(1).max(2000),
+  totals: z.object({ gross: payrollMoney, employerContrib: payrollMoney, net: payrollMoney, total: payrollMoney }).strict(),
+}).strict();
+/**
+ * A payroll document, as parsed by `payrollDocumentSchema`.
+ * @bizcity-role CTR DOC
+ */
+export type PayrollDocument = z.infer<typeof payrollDocumentSchema>;
+
+/**
+ * Schema of any document sent to the accounting intake, chosen by `docType` (sale, returns, purchase, transfer, stock adjustment, cash, payments, manual journal, payroll).
  * @bizcity-role CTR DOC
  */
 export const ingestDocumentSchema = z.discriminatedUnion('docType', [
@@ -447,6 +516,7 @@ export const ingestDocumentSchema = z.discriminatedUnion('docType', [
   customerPaymentDocumentSchema,
   supplierPaymentDocumentSchema,
   manualJournalDocumentSchema,
+  payrollDocumentSchema,
 ]);
 /**
  * Any document accepted by the accounting intake, as parsed by `ingestDocumentSchema`.
@@ -541,7 +611,7 @@ export function isCashDocument(doc: IngestDocument): doc is CashDocument {
  * @bizcity-role DOC
  */
 export function skusOf(doc: IngestDocument): string[] {
-  if (isCashDocument(doc) || doc.docType === 'manual_journal') return [];
+  if (isCashDocument(doc) || doc.docType === 'manual_journal' || doc.docType === 'payroll') return []; // [2026-12-09 01:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-044 (open-ketoan, K-030-3) — bảng lương không có mã hàng
   return [...new Set((doc.lines as { sku: string }[]).map((l) => l.sku).filter(Boolean))];
 }
 
@@ -581,7 +651,7 @@ export const ingestBatchSchema = z.object({
  * mặc định chờ duyệt như mọi loại (đặc tả 3.15 K3): kế toán xem trước khi vào sổ.
  * @bizcity-role CTR DOC
  */
-export const APPROVABLE_DOC_TYPES = ['sale', 'sale_return', 'purchase', 'purchase_return', 'transfer', 'stock_adjustment', 'cash_transfer', 'customer_payment', 'supplier_payment', 'manual_journal'] as const;
+export const APPROVABLE_DOC_TYPES = ['sale', 'sale_return', 'purchase', 'purchase_return', 'transfer', 'stock_adjustment', 'cash_transfer', 'customer_payment', 'supplier_payment', 'manual_journal', 'payroll'] as const; // [2026-12-09 01:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-044 (open-ketoan, K-030-3) — payroll mặc định chờ duyệt (D044-7)
 /**
  * A document type whose posting mode can be set; one of `APPROVABLE_DOC_TYPES`.
  * @bizcity-role CTR DOC
