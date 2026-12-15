@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-15 02:40 PM Johnny Chu - Chu Hoàng Anh] PAYROLL-DOC — chủ dự án duyệt nhận vào lõi (PR #722); thay đổi phá vỡ ⇒ bản phát hành kế tiếp là 0.9.0 -->
+- **Added (contracts), breaking:** accounting intake document `docType: 'payroll'` (`payrollDocumentSchema`, `payrollLineSchema`, `PayrollDocument`, `PayrollLine`, `DOC_TYPES.PAYROLL`), proposed by open-ketoan PHASE-044 (HR module). It waits for approval by default (`APPROVABLE_DOC_TYPES`). Breaking: `ingestDocumentSchema`, `APPROVABLE_DOC_TYPES` and `postingModesSchema` (also `@bizcity/module-sdk › ingestDocumentSchema`) gain a member, so code that switches over every docType must handle `payroll`. The next release is 0.9.0. API snapshot `docs/scoreboard/api-surface.json` retaken (open-ketoan `dev`, open-cake `main`, plus the three `@bizcity/platform/db/*` paths of the previous snapshot). Thanks to khanhtd.
+
 <!-- [2026-12-14 11:11 PM Johnny Chu - Chu Hoàng Anh] LINT-12 -->
 - **Added (templates):** apps created from `templates/` and from `examples/personal-assets` start with OpenSilk Lint: `bizcity.lint.json` and an empty `tools/lint/no.json`. Warnings only. Existing apps do not change.
 

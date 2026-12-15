@@ -435,9 +435,9 @@ export const manualJournalDocumentSchema = z.object({
 // [2026-12-09 01:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-044 (open-ketoan, K-030-3) — docType payroll: khuôn đóng theo open-ketoan PHASE-044 · 00 §4.1; kiểm phép cộng ở Kernel (§4.3)
 const payrollMoney = money.nonnegative();
 /**
- * Một dòng bảng lương = một nhân viên. Mã nhân viên là mã đã có ở danh mục nhân viên của đơn vị (cửa nạp không tự tạo).
- * `costGroup` quyết tài khoản chi phí qua khoá của gói định khoản; dòng không mang số tài khoản, không mang dữ liệu cá nhân
- * (CCCD, MST, số tài khoản ngân hàng). Khuôn đóng: trường lạ bị từ chối.
+ * One payroll line: one employee. `employeeCode` must already exist in the unit's employee list; the intake does not create it.
+ * `costGroup` picks the expense account through a posting-pack key. A line carries no account number and no personal data
+ * (ID card number, tax code, bank account). The schema is strict: unknown fields are rejected.
  * @bizcity-role CTR DOC
  */
 export const payrollLineSchema = z.object({
@@ -463,9 +463,10 @@ export const payrollLineSchema = z.object({
 export type PayrollLine = z.infer<typeof payrollLineSchema>;
 
 /**
- * Bảng lương một chi nhánh × một kỳ (`period` = YYYY-MM, cùng tháng với `docDate`). Không hoá đơn, không thanh toán, không đối tượng
- * đầu phiếu (đối tượng là nhân viên của từng dòng). Kernel không tính lương: chỉ kiểm `net` từng dòng, tổng, và định khoản.
- * Sửa bảng lương = `version` mới (sổ tự đảo rồi ghi lại).
+ * The payroll of one branch for one period (`period` is `YYYY-MM`). No invoice, no payment and no header partner: the
+ * employee of each line is the counterparty. The Kernel does not compute pay; it checks each line's `net`, the totals, and posts.
+ * This schema only checks the `period` format; that `period` is the month of `docDate` is left to the Kernel.
+ * Correcting a payroll means sending a new `version`: the ledger reverses the old one and posts again.
  * @bizcity-role CTR DOC
  */
 export const payrollDocumentSchema = z.object({
