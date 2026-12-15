@@ -18,6 +18,8 @@ import { moduleNew } from './module-new.mjs';
 import { moduleCheck } from './module-check.mjs';
 // [2026-12-07 10:38 AM Johnny Chu - Chu Hoàng Anh] S005-ML-3 đợt 4 — `template list | check | digest | create`: hàm của tools/opensilk-template.mjs (lane I) qua bản open-silk
 import { template } from './template.mjs';
+// [2026-12-15 11:14 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-02a (ADR-0019) — `upgrade plan`: kế hoạch nâng cấp chỉ đọc, sáu chiều kế thừa
+import { renderPlan, upgradePlan } from './upgrade.mjs';
 
 export const EXIT = Object.freeze({ OK: 0, FAILED: 1, USAGE: 2 });
 // [2026-12-07 06:41 PM Johnny Chu - Chu Hoàng Anh] S005-ML-3 (cll:0002) — phiên bản của chính gói CLI (package.json cạnh src/)
@@ -36,7 +38,7 @@ export const REPAIR_ACTIONS = Object.freeze({
   'repair apply': { action: 'core.repair.apply', method: 'POST', path: '/api/v1/system/repair/apply' },
 });
 const READY_PATH = '/api/v1/system/health/ready';
-const CORE_COMMANDS = ['uif check', 'doctor', 'status', 'module list', 'module enable', 'module disable', 'module install', 'module uninstall', 'migrate plan', 'migrate apply', 'instance export', 'instance restore', 'instance backup', 'instance check', 'instance verify', 'module new', 'module check', 'dev link-core', 'template list', 'template check', 'template digest', 'template create', 'repair list', 'repair plan', 'repair apply', 'version', 'help'];
+const CORE_COMMANDS = ['uif check', 'doctor', 'status', 'module list', 'module enable', 'module disable', 'module install', 'module uninstall', 'migrate plan', 'migrate apply', 'instance export', 'instance restore', 'instance backup', 'instance check', 'instance verify', 'module new', 'module check', 'dev link-core', 'template list', 'template check', 'template digest', 'template create', 'repair list', 'repair plan', 'repair apply', 'upgrade plan', 'version', 'help'];
 const VALUE_FLAGS = new Set(['--dir', '--keep', '--prefix', '--admin-url', '--app', '--url', '--key', '--token', '--reason', '--by', '--policy', '--core', '--limit', '--label', '--id', '--owner', '--into', '--template', '--to', '--param', '--recipe', '--out', '--platform']);
 const MULTI_FLAGS = new Set(['--param']); // lặp được: --param a=1 --param b=2 ⇒ ['a=1', 'b=2']
 
@@ -92,6 +94,14 @@ Templates (bizcity_template@1 — same rules as tools/opensilk-template.mjs; nev
   template digest <folder> [--write]       compute the digest; --write stores it in bizcity.template.json
   template create <name> --template <id|folder> [--to <folder>] [--param k=v]… [--by <name>] [--dry-run]
                                            copy the template's files into a NEW folder, fill {{params}}, write bizcity.template.lock.json
+
+Upgrade (PHASE-009, ADR-0019 — read-only in this release; apply comes later):
+  upgrade plan [--to <version>] [--platform <dir>] [--out <file>]
+                                           plan the upgrade of this app without changing it: every workspace's @bizcity/* pins (release,
+                                           "*", range…), mixed or floating versions, installed vs declared, the managed AGENTS block (compared
+                                           with bizcity-platform's template when --platform is given), Silk index, Lint / test / hooks, and
+                                           the pin changes to --to. States: CONFIGURED · DRIFT · BLOCKED · UNKNOWN (never PASS without a run).
+                                           Prints a plan digest; same inputs ⇒ same digest. --out must be outside the app folder.
 
 Checks and lookup:
   doctor                                   check this app before running it: node, core, DATABASE_URL, app modules, database, runtime role,
@@ -368,6 +378,22 @@ function uifCheck(pos, flags, env, cwd) {
   return data;
 }
 
+// ── upgrade plan — [2026-12-15 11:14 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-02a: không ghi gì vào app; --out chỉ được ngoài thư mục app (UIU-AT-01) ──
+function upgradePlanCmd(pos, flags, env, cwd) {
+  if (pos.length) throw usage(`upgrade plan takes no arguments (got "${pos.join(' ')}")`, 'bizcity upgrade plan [--app <dir>] [--to <version>] [--platform <dir>]');
+  const dir = appDir(flags, cwd);
+  const platform = flags.platform ?? env.BIZCITY_PLATFORM_DIR;
+  const plan = upgradePlan({ appDir: dir, to: flags.to, platformDir: platform ? path.resolve(cwd, platform) : undefined });
+  if (flags.out) {
+    const out = path.resolve(cwd, flags.out);
+    const rel = path.relative(dir, out);
+    if (!rel.startsWith('..') && !path.isAbsolute(rel)) throw usage(`--out ${out} is inside the app folder; the plan never writes into the app`, 'write it elsewhere, e.g. --out ../plan.json');
+    writeFileSync(out, `${JSON.stringify(plan, null, 2)}\n`);
+    plan.written = out;
+  }
+  return plan;
+}
+
 // ── lệnh của app (D3) ─────────────────────────────────────────────────────────────
 async function appCommands(flags, cwd) {
   const dir = path.resolve(cwd, flags.app ?? '.');
@@ -393,6 +419,7 @@ const RENDER = {
   'template check': (data) => `✓ ${data.id}@${data.version}: ${data.files} file(s), digest matches, core ${data.core} fits ${data.coreRange}`,
   'template digest': (data) => `${data.digest}${data.written ? '  (written to bizcity.template.json)' : data.digest === data.previous ? '  (matches the manifest)' : '  (differs from the manifest — --write to store it)'}`,
   'template create': (data) => [`${data.dryRun ? 'plan (dry run, nothing written)' : 'created'}: ${data.template}@${data.version} → ${data.to}`, ...data.files.map((f) => `  ${f.file}${f.render ? '   (params filled)' : ''}`), '  bizcity.template.lock.json   (where it came from)'].join('\n'),
+  'upgrade plan': (data) => renderPlan(data),
   'module new': (data) => [`created ${data.dir} (${data.id}, requires core ${data.requiresCore})`, ...data.files.map((f) => `  ${f}`), 'next:', ...data.next.map((n) => `  ${n}`)].join('\n'),
   'module check': (data) => [`module check ${data.module?.id ?? data.dir}: PASS`, ...data.warnings.map((w) => `  ⚠ ${w}`)].join('\n'),
   'repair list': (data) => data.recipes.length ? data.recipes.map((r) => `${r.risk} ${r.id}@${r.version}  fixes ${r.matchChecks.join(', ')}  changes ${r.mutates.join(', ')}  (${r.permission})`).join('\n') : 'no repair recipes',
@@ -418,6 +445,14 @@ function render(cmd, data) {
   return JSON.stringify(data, null, 2);
 }
 
+// [2026-12-15 11:58 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-02a — lệnh tại chỗ có cùng chữ ký tra bảng (thêm lệnh không làm main() phức tạp thêm, bizcity_code_quality@1)
+const LOCAL_HANDLERS = {
+  'uif check': (rest, flags, env, cwd) => uifCheck(rest, flags, env, cwd),
+  'module check': (rest, flags, env, cwd) => moduleCheckCmd(rest, flags, cwd),
+  'dev link-core': (rest, flags, env, cwd) => devLinkCore(rest, flags, env, cwd),
+  'upgrade plan': (rest, flags, env, cwd) => upgradePlanCmd(rest, flags, env, cwd),
+};
+
 /** Chạy một lệnh; trả mã thoát. `io.stdout / io.stderr` nhận chuỗi. */
 export async function main(argv, io = { env: process.env, cwd: process.cwd(), stdout: (s) => process.stdout.write(s), stderr: (s) => process.stderr.write(s) }) {
   const env = io.env ?? process.env; const cwd = io.cwd ?? process.cwd();
@@ -436,12 +471,10 @@ export async function main(argv, io = { env: process.env, cwd: process.cwd(), st
     if (core) {
       cmd = core.cmd;
       if (cmd === 'version') data = { cli: CLI_VERSION, core: corePkgOf(path.resolve(cwd, flags.app ?? '.'))?.version ?? null, node: process.version };
-      else if (cmd === 'uif check') data = uifCheck(core.rest, flags, env, cwd);
+      else if (Object.hasOwn(LOCAL_HANDLERS, cmd)) data = await LOCAL_HANDLERS[cmd](core.rest, flags, env, cwd);
       else if (cmd === 'doctor') data = await doctor(core.rest, flags, env, cwd);
       else if (cmd === 'status') data = await status(flags, env);
       else if (cmd === 'module new') data = moduleNew({ appDir: appDir(flags, cwd), key: core.rest[0], label: flags.label, id: flags.id, owner: flags.owner, into: flags.into, coreVersion: corePkgOf(path.resolve(cwd, flags.app ?? '.'))?.version });
-      else if (cmd === 'module check') data = await moduleCheckCmd(core.rest, flags, cwd);
-      else if (cmd === 'dev link-core') data = devLinkCore(core.rest, flags, env, cwd);
       else if (cmd.startsWith('template ')) {
         const coreDir = findCoreDir(flags, env, path.resolve(cwd, flags.app ?? '.'));
         if (!coreDir) throw new CliError('CLI_CORE_NOT_FOUND', 'no open-silk checkout with templates', { remedy: 'pass --core <dir> or set OPENSILK_CORE_DIR', exit: EXIT.USAGE });
