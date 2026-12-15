@@ -26,6 +26,19 @@ Mount each piece's styles once (`…Styles`) next to `UiKitStyles`. All labels g
 - The scope selector commits only on Apply. Searching and expanding never change the selection. A branch is ticked exactly when all its active children are.
 - `DocumentActionBar` shows only the commands it is given; it never invents a transition or a delete.
 
+## Rows of `DataGrid`
+<!-- [2026-12-14 11:51 PM Johnny Chu - Chu Hoàng Anh] VFER-009…012 (#708…#711) -->
+
+| Need | Give | Notes |
+|---|---|---|
+| Details under a row | `renderDetail`, optionally `hasDetail`, `expandedKeys` + `onExpandedChange` | Not filtered, totalled or exported. Closed by default. |
+| Parent / child rows | `tree={{ parentKey }}` or `tree={{ getChildren }}` | Rows keep their given order inside each level (sort the input). A filter keeps the path to each match and opens it. Grouping is off. `rowKey` must come from the data. |
+| One cell over several rows | `mergeSame` on the column (`true`, or your own test) | Follows the current order and filter; the export merges the same ranges. Blank values do not merge. |
+| Wider cells in extra footer rows | `bottomRows[].spans` | |
+| Keyboard | `onRowActivate`, `activeKey` / `onActiveChange`, or `navRef` | ↑ ↓ Home End PageUp PageDown, Enter; ← → on a tree. An outside search box forwards keys with `onKeyDown={(e) => navRef.current?.(e)}` and keeps the focus (Home and End stay with the text caret). |
+
+Totals add up every row that passes the filter, open or not. If a parent row already carries its children's amounts, give that column its own `footerValue`.
+
 ## Languages
 
 <!-- [2026-12-14 08:43 PM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-4 — i18n rule for new pieces -->
@@ -40,6 +53,8 @@ Mount each piece's styles once (`…Styles`) next to `UiKitStyles`. All labels g
 - `LineGrid` renders every line (no virtualisation).
 - `Column.kind` registrations are global: register once at boot.
 - Server totals from `bizcity_list@1` are sums only; other operations come from the app.
+- A grid with a `mergeSame` column, or with an open detail row, draws every row (no virtual scrolling).
+- A tree export lists the rows in tree order without indentation.
 
 ## Check
 
@@ -47,4 +62,5 @@ Mount each piece's styles once (`…Styles`) next to `UiKitStyles`. All labels g
 pnpm --filter @bizcity/web-shell build
 node --test "packages/web-shell/test/*.test.mjs"
 node packages/web-shell/test/chup/thu-vfer.mjs   # real interactions in headless Edge; no Edge ⇒ SKIP
+node packages/web-shell/test/chup/thu-luoi-dong.mjs   # tree, details, merged cells and keyboard in headless Edge
 ```

@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-14 11:51 PM Johnny Chu - Chu Hoàng Anh] VFER-009…012 (#708…#711) -->
+- **Added (`@bizcity/web-shell` `DataGrid`; K1):** details opened under a row (`renderDetail`), tree rows (`tree`), vertical cell merging (`Column.mergeSame`, also in the export), `bottomRows[].spans`, and keyboard row navigation (`onRowActivate`, `activeKey`, `navRef`). A grid that uses none of them behaves as before. Suggested by H-Joyy (open-ketoan PHASE-047). Guide: [docs/ui/VIEW-FRAMEWORK.md](docs/ui/VIEW-FRAMEWORK.md#rows-of-datagrid).
+
 <!-- [2026-12-14 11:11 PM Johnny Chu - Chu Hoàng Anh] LINT-12 -->
 - **Added (templates):** apps created from `templates/` and from `examples/personal-assets` start with OpenSilk Lint: `bizcity.lint.json` and an empty `tools/lint/no.json`. Warnings only. Existing apps do not change.
 

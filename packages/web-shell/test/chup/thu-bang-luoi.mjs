@@ -71,7 +71,7 @@ const files = {
   '/': ['text/html', () => PAGE],
   '/umd/react.js': ['text/javascript', () => readFileSync(path.join(pkg, 'node_modules/react/umd/react.development.js'))],
   '/umd/react-dom.js': ['text/javascript', () => readFileSync(path.join(pkg, 'node_modules/react-dom/umd/react-dom.development.js'))],
-  '/shim/react.js': ['text/javascript', () => 'const R = window.React; export default R; export const { createElement, createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useCallback, Fragment, isValidElement } = R;'],
+  '/shim/react.js': ['text/javascript', () => 'const R = window.React; export default R; export const { createElement, createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useCallback, useId, Fragment, isValidElement } = R;'],
   '/shim/jsx.js': ['text/javascript', () => 'const R = window.React; export const Fragment = R.Fragment; export function jsx(t, p, k) { return R.createElement(t, k === undefined ? p : { ...p, key: k }); } export const jsxs = jsx;'],
 };
 const server = createServer((req, res) => {
