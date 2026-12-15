@@ -13,6 +13,8 @@ import { date as fmtDate, dateTime as fmtDateTime, excelDate, money, num, price,
  */
 // [2026-12-14 06:59 PM Johnny Chu - Chu Hoàng Anh] VFER-006 (#705) cột `kind` theo sổ bộ vẽ ô · VFER-001 (#700) dòng tổng có phạm vi
 import { cellKind, type CellContext } from './cell-kinds.js';
+// [2026-12-14 11:51 PM Johnny Chu - Chu Hoàng Anh] VFER-009…012 (#708…#711) — cột `mergeSame`, tệp xuất gộp đúng ô
+import { pushExportRows } from './grid-merge.js';
 export type ColType = 'text' | 'code' | 'number' | 'money' | 'price' | 'qty' | 'date' | 'datetime' | 'check';
 /**
  * Kind of a grid row: `data`, `group` header or `subtotal`.
@@ -50,6 +52,8 @@ export interface Column<T> {
   ghim?: 'phai' | 'trai';
   /** Kind registered with `registerCellKind` (built in: status, ref, percent, bool). */ kind?: string;
   kindOptions?: unknown;
+  /** Neighbouring rows with the same value share one cell (or pass your own test); follows the current order and filter. */
+  mergeSame?: boolean | ((a: T, b: T) => boolean);
 }
 
 /**
@@ -481,7 +485,7 @@ export function exportSheet<T>(a: {
       ci += b.span;
     }
   } else { headerRows.push(rows.length); rows.push(xcols.map((c) => headerTitle(c))); }
-  for (const { r } of a.view) rows.push(xcols.map((c) => (cellKind(c.kind) ? kindExport(c, r, { words, format: o }) : cellValue(c, r))));
+  pushExportRows({ cols: xcols, items: a.view.map(({ r }) => r), value: valueOf, rows, merges, cell: (c, r) => (cellKind(c.kind) ? kindExport(c, r, { words, format: o }) : cellValue(c, r)) });
   if (hasFooter(shown, a.footerLabel)) {
     rows.push(xcols.map((c, i) => {
       if (c.footerValue) return c.footerValue(a.dataRows);
