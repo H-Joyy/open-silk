@@ -9,6 +9,23 @@
 
 # OpenSilk — Agent Less. Build More.
 
+<!-- opensilk:campaign:start -->
+<p align="center"><a href="https://github.com/hoanganh8389/open-silk"><img src="https://raw.githubusercontent.com/hoanganh8389/opensilk-growth/main/brand/kill-saas-now.svg" alt="KILL SAAS NOW. 10 minutes. 90% done. If you want." width="720"></a></p>
+
+**KILL SAAS NOW. 10 minutes. 90% done. If you want.**
+
+**Kill one SaaS. Own your business.**
+
+- **Own your customers** — [Open Cake](https://github.com/hoanganh8389/open-cake).
+- **Own your sales** — [Open-Kiot](https://github.com/hoanganh8389/open-kiot) & [Open POS](https://github.com/hoanganh8389/open-pos).
+- **Own your numbers** — [Open-Kế toán](https://github.com/hoanganh8389/open-ketoan).
+- **Own your technology** — [OpenSilk](https://github.com/hoanganh8389/open-silk).
+
+**This repo: Own Your Technology.**
+
+<sub>Kill means ending a subscription by choice, after you migrate, back up and accept the result. Keep your SaaS if it is the right choice.</sub>
+<!-- opensilk:campaign:end -->
+
 <!-- [2026-12-14 04:33 PM Johnny Chu - Chu Hoàng Anh] POS-V2 — market position (opensilk-growth brand/messaging.json › marketPosition) -->
 <!-- [2026-12-15 05:46 PM Johnny Chu - Chu Hoàng Anh] ON-POS — owner direction 2026-12-15: the Neuralese framework category; text from opensilk-growth brand/messaging.json › marketPosition / openNeuralese -->
 <!-- [2026-12-15 06:31 PM Johnny Chu - Chu Hoàng Anh] ON-POS — owner 2026-12-15: the category line is the key point, so it is the headline -->
@@ -536,23 +553,24 @@ The open-source components are GPL-2.0-or-later with no license fee. Hosting, AI
 <!-- opensilk:footer:start -->
 ---
 
-## [Clone Everything](https://github.com/hoanganh8389/clone-everything)
+## [KILL SAAS NOW](https://github.com/hoanganh8389/open-silk)
 
-**Start with 90% done** (design target).
+**10 minutes. 90% done. If you want.**
 
-One Business Document. One App. 10 Minutes (target).
+Kill one SaaS. Own your business.
 
-- 90% of the foundation ready (target).
-- Focus on your unique business logic.
-- Build with trust.
-- Connect applications by design.
-- Own your code. Own your data.
+- **Own your customers** — [Open Cake](https://github.com/hoanganh8389/open-cake).
+- **Own your sales** — [Open-Kiot](https://github.com/hoanganh8389/open-kiot) & [Open POS](https://github.com/hoanganh8389/open-pos).
+- **Own your numbers** — [Open-Kế toán](https://github.com/hoanganh8389/open-ketoan).
+- **Own your technology** — [OpenSilk](https://github.com/hoanganh8389/open-silk).
+
+Start with 90% done. Aim for up to 90% fewer AI tokens.
+
+Tools of the campaign: [Clone Everything](https://github.com/hoanganh8389/clone-everything) · [Excel to Anything](https://github.com/hoanganh8389/excel-to-anything) · [Screenshot to Anything](https://github.com/hoanganh8389/screenshot-to-anything) · [HTML to Anything](https://github.com/hoanganh8389/html-to-anything) · [AgentLess](https://github.com/hoanganh8389/agentless-skill).
 
 **[Powered by OpenSilk](https://github.com/hoanganh8389/open-silk).**
 
 ⭐ [Star OpenSilk on GitHub](https://github.com/hoanganh8389/open-silk) · [Report an issue](https://github.com/hoanganh8389/open-silk/issues) — Built in the open by the OpenSilk maintainers.
-
-<sub>90% is our design target for the reusable foundation.</sub>
 <!-- opensilk:footer:end -->
 
 <!-- opensilk:contact:start -->
