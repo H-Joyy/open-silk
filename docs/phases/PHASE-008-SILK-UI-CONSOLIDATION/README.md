@@ -2,7 +2,7 @@
 
 <!-- [2026-12-15 02:50 PM Johnny Chu - Chu Hoàng Anh] PHASE-008 SUC-00 — open the phase: scope, split with open-ketoan PHASE-047, work items, gates; capability map and baseline in 10 / 20 -->
 
-**Status:** direction approved by the project owner on 2026-12-15. SUC-00 (audit, capability map, baseline) is in this pull request. No code has changed. SUC-01…09 are planned and not claimed yet.
+**Status:** <!-- [2026-12-15 02:56 PM Johnny Chu - Chu Hoàng Anh] PHASE-008 — chủ duyệt Q008-1…7 theo đề xuất; giao Võ Hoàng làm tiếp qua PHASE-047 --> approved by the project owner on 2026-12-15, Q008-1…7 as proposed. SUC-00 is merged. SUC-01…09 are run by **Võ Hoàng** and tracked as work items **S047-44…S047-53** in open-ketoan [PHASE-047 · 40](https://github.com/hoanganh8389/open-ketoan/blob/main/docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md) (one checklist, not two). This file stays the canonical plan; progress is ticked there.
 **Lane:** R, together with open-ketoan PHASE-047 (app side).
 **Priority:** P0. This phase closes View Framework and i18n consolidation before Report Framework 2.0 (P1) rolls out widely.
 **Level:** K0 for this pull request (documents only).
@@ -60,26 +60,26 @@ Order: SUC-00 → SUC-01…06 in small slices → candidate package → parity a
 
 | ID | Deliverable | Depends on | Acceptance | Status |
 |---|---|---|---|---|
-| SUC-00 | scope, capability inventory with call sites, baseline, parity vectors per capability, split with PHASE-047 | — | every in-scope generic candidate has evidence and a decision; no guess marked PASS | ◐ this PR; owners of SUC-01…09 not assigned |
-| SUC-01 | GRID: close the gaps in [10 §1](10-CAPABILITY-MAP.md), then `@/components/DataGrid` becomes an adapter over `@bizcity/web-shell/data-grid` | 00 | representative master-data, inventory, voucher and report grids pass parity; export reconciles row for row; no regression on the pinned fixture | ☐ |
-| SUC-02 | LIST: toolbar, selection, row / bulk actions via `list-actions` | 00, with 01 | MH11 interactions equal; permission and stale-selection tests; app selection code removed where parity is proven | ☐ |
-| SUC-03 | FILTER and SCOPE: filter bar, period, branch / warehouse via `filter-kit` / `scope-selector` | 00, with 01 / 02 | apply / cancel / reset / restore; scope never widens on its own; tenant-deny tests | ☐ |
-| SUC-04 | DIALOG and LOCALE inputs; close i18n regressions in the shared frame | 00 | vi / en switch at runtime; number and date parsing vectors; dirty-confirm and focus tests; no new UI text outside approved exceptions | ☐ |
-| SUC-05 | DOCUMENT UI and `LineGrid` | 01–04 as needed | one purchase / sale / voucher pilot with totals, posting and permissions unchanged; view and edit modes; row validation; keyboard | ☐ |
-| SUC-06 | SHELL: `@ketoan/ui-kit` and `uiKitHost` become thin adapters | 01–05 | modules keep their public imports; generic code lives in Silk; reusable views run without accounting dependencies | ☐ |
-| SUC-07 | staged consumer migration; cross-app proof in open-cake | each released slice | open-ketoan pins the released tarball; open-cake reuses ≥ 1 extracted capability; rollback tried on a copy / test database | ☐ |
-| SUC-08 | Framework Adoption measurement and anti-regression in OpenSilk Lint, on the existing Evidence Ledger | after 00; runs alongside | rule proposed in bizcity-platform (R-LINT-9), shadow first, fixtures for false positives, baseline with no new debt | ☐ |
-| SUC-09 | remove proven duplicates, full regression, release, close-out | 01–08 | the gates in §5 | ☐ |
+| SUC-00 | scope, capability inventory with call sites, baseline, parity vectors per capability, split with PHASE-047 | — | every in-scope generic candidate has evidence and a decision; no guess marked PASS | ☑ #725 |
+| SUC-01 | GRID: close the gaps in [10 §1](10-CAPABILITY-MAP.md), then `@/components/DataGrid` becomes an adapter over `@bizcity/web-shell/data-grid` | 00 | representative master-data, inventory, voucher and report grids pass parity; export reconciles row for row; no regression on the pinned fixture | ☐ S047-45 |
+| SUC-02 | LIST: toolbar, selection, row / bulk actions via `list-actions` | 00, with 01 | MH11 interactions equal; permission and stale-selection tests; app selection code removed where parity is proven | ☐ S047-46 |
+| SUC-03 | FILTER and SCOPE: filter bar, period, branch / warehouse via `filter-kit` / `scope-selector` | 00, with 01 / 02 | apply / cancel / reset / restore; scope never widens on its own; tenant-deny tests | ☐ S047-47 |
+| SUC-04 | DIALOG and LOCALE inputs; close i18n regressions in the shared frame | 00 | vi / en switch at runtime; number and date parsing vectors; dirty-confirm and focus tests; no new UI text outside approved exceptions | ☐ S047-48 |
+| SUC-05 | DOCUMENT UI and `LineGrid` | 01–04 as needed | one purchase / sale / voucher pilot with totals, posting and permissions unchanged; view and edit modes; row validation; keyboard | ☐ S047-49 |
+| SUC-06 | SHELL: `@ketoan/ui-kit` and `uiKitHost` become thin adapters | 01–05 | modules keep their public imports; generic code lives in Silk; reusable views run without accounting dependencies | ☐ S047-50 |
+| SUC-07 | staged consumer migration; cross-app proof in open-cake | each released slice | open-ketoan pins the released tarball; open-cake reuses ≥ 1 extracted capability; rollback tried on a copy / test database | ☐ S047-51 |
+| SUC-08 | Framework Adoption measurement and anti-regression in OpenSilk Lint, on the existing Evidence Ledger | after 00; runs alongside | rule proposed in bizcity-platform (R-LINT-9), shadow first, fixtures for false positives, baseline with no new debt | ☐ S047-52 |
+| SUC-09 | remove proven duplicates, full regression, release, close-out | 01–08 | the gates in §5 | ☐ S047-53 |
 
 **First slices, in order** (from the gaps in [10](10-CAPABILITY-MAP.md)):
-0. SUC-08a (shadow, warning only): the drift guard that DOT-3E §4 asked for and never got. A change to an app file that Silk already copied gets flagged, with a pointer to the Silk piece. This stops the gap from widening while slices run.
+0. SUC-08a = S047-44 (shadow, warning only): the drift guard that DOT-3E §4 asked for and never got. A change to an app file that Silk already copied gets flagged, with a pointer to the Silk piece. This stops the gap from widening while slices run.
 1. SUC-01a: Silk `DataGrid` gains the few behaviours the app grid has and Silk lacks (export title / footer label options, the height-fit fix, an empty-state slot), each with a test. Release as a patch.
 2. SUC-01b: open-ketoan consumer PR. `@/components/DataGrid` renders Silk's grid with `storagePrefix="ketoan.grid."` (users keep their saved widths), `onExport` → `luuExcel`, and a CSS alias layer. Its 122 importers do not change.
 3. SUC-04a: the locale inputs, where VFER-013 is already on Silk main.
 
-Proposed owners (maintainers confirm in CLAIMS before code):
-- **Core maintainer (lane R):** Silk changes, tests, releases.
-- **PHASE-047 owner:** consumer PRs and parity review against real workflows.
+Owners (decided 2026-12-15, Q008-4):
+- **Võ Hoàng (PHASE-047, D047-1 hand-off v2 covers `open-silk/packages/web-shell`):** runs SUC-01…09 end to end — Silk slices, consumer PRs, parity tests — and claims each slice in the CLAIMS of the repo it touches.
+- **Core maintainer (lane R):** reviews Silk PRs, cuts releases.
 - **bizcity-platform maintainer:** the Lint rule and the scoreboard schema.
 
 Other contributors keep shipping business work on the published APIs and file a VFER when they hit a gap. Nobody writes a second generic control.
@@ -119,13 +119,13 @@ No release version or date is promised before admission, tests and owner approva
 
 | ID | Question | Proposal | Decided |
 |---|---|---|---|
-| Q008-1 | Is the split in §2 right: PHASE-047 owns screens and app-side gates, PHASE-008 owns capabilities in Silk, and consumer PRs are reviewed by the PHASE-047 owner? | yes | ☐ |
-| Q008-2 | Should the app grid move by swapping the internals of `@/components/DataGrid` (122 importers unchanged), not by editing screens? | yes | ☐ |
-| Q008-3 | Release cadence for extracted capabilities: a patch (0.8.x) per slice, or bundled? | a patch per slice that a consumer PR is waiting for | ☐ |
-| Q008-4 | Who owns SUC-01…09 (names for CLAIMS)? | core maintainer for Silk changes; PHASE-047 owner for consumer PRs | ☐ |
-| Q008-5 | On open-ketoan `main`, SC-UI-5 shows 1 447 new i18n findings over the debt ledger ([20 §3](20-BASELINE.md)). Who restores the gate: re-baseline with review, or fix forward? It is not this phase's change, but SUC-04 depends on a trustworthy baseline. | PHASE-047 owner decides; PHASE-008 does not touch the app ledger | ☐ |
-| Q008-6 | Date input in `en`: keep dd/mm for every locale (as today in both app and Silk), or follow the locale? | keep dd/mm until a user asks; write it down in VIEW-FRAMEWORK | ☐ |
-| Q008-7 | Two behaviour changes are already live and undocumented: `hoiXacNhan(nguyHiem)` no longer cancels on Esc and no longer confirms on Enter (S047-30), and `Modal` closes on Esc even when the form is dirty. Write the first down as accepted, and fix the second in SUC-04? | yes | ☐ |
+| Q008-1 | Is the split in §2 right: PHASE-047 owns screens and app-side gates, PHASE-008 owns capabilities in Silk, and consumer PRs are reviewed by the PHASE-047 owner? | yes | ✅ 2026-12-15 as proposed |
+| Q008-2 | Should the app grid move by swapping the internals of `@/components/DataGrid` (122 importers unchanged), not by editing screens? | yes | ✅ 2026-12-15 as proposed |
+| Q008-3 | Release cadence for extracted capabilities: a patch (0.8.x) per slice, or bundled? | a patch per slice that a consumer PR is waiting for | ✅ 2026-12-15 as proposed |
+| Q008-4 | Who owns SUC-01…09 (names for CLAIMS)? | core maintainer for Silk changes; PHASE-047 owner for consumer PRs | ✅ 2026-12-15 as proposed |
+| Q008-5 | On open-ketoan `main`, SC-UI-5 shows 1 447 new i18n findings over the debt ledger ([20 §3](20-BASELINE.md)). Who restores the gate: re-baseline with review, or fix forward? It is not this phase's change, but SUC-04 depends on a trustworthy baseline. | PHASE-047 owner decides; PHASE-008 does not touch the app ledger | ✅ 2026-12-15 as proposed |
+| Q008-6 | Date input in `en`: keep dd/mm for every locale (as today in both app and Silk), or follow the locale? | keep dd/mm until a user asks; write it down in VIEW-FRAMEWORK | ✅ 2026-12-15 as proposed |
+| Q008-7 | Two behaviour changes are already live and undocumented: `hoiXacNhan(nguyHiem)` no longer cancels on Esc and no longer confirms on Enter (S047-30), and `Modal` closes on Esc even when the form is dirty. Write the first down as accepted, and fix the second in SUC-04? | yes | ✅ 2026-12-15 as proposed |
 
 ## 7. Next phases (out of scope)
 
