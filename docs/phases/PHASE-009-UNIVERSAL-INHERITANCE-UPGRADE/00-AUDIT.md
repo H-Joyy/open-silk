@@ -39,8 +39,8 @@ Consequence for UIU-02: the plan must read **every** workspace `package.json`, c
 
 | Source | Block digest | `project <id>` | `dupes` | `reconcile` |
 |---|---|---|---|---|
-| Platform template `templates/loi-truoc/AGENTS-khoi.md` | `55309b3eff27` | ✓ | ✗ | ✗ |
-| open-silk | `ed058a5500fa` | ✓ | ✗ | ✗ |
+| Platform template `templates/loi-truoc/AGENTS-khoi.md` | `ed058a5500fa` <!-- [2026-12-15 11:58 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-02a — sửa số: bản đầu băm mẫu kèm dấu xuống dòng cuối (55309b3eff27), các repo thì không; `bizcity upgrade plan` băm cùng một cách và bắt được chỗ lệch --> | ✓ | ✗ | ✗ |
+| open-silk | `ed058a5500fa` (= template) | ✓ | ✗ | ✗ |
 | open-cake | `c067541038bb` | ✓ | ✗ | ✗ |
 | open-kiot | `c067541038bb` | ✓ | ✗ | ✗ |
 | open-ketoan | `fbda4113cfab` | ✗ | ✗ | ✗ |
@@ -49,7 +49,7 @@ Consequence for UIU-02: the plan must read **every** workspace `package.json`, c
 
 Findings:
 
-1. **No consumer matches the Platform template byte for byte.** Package version and agent guidance have separate life cycles: open-ketoan is on the newest core (0.9.0) with the oldest guidance; Cake and Kiot are on older core (0.8.1) with newer guidance. This confirms §1.2 finding 1 of the specification with current data.
+1. **No consumer app matches the Platform template byte for byte** (only open-silk itself does). Package version and agent guidance have separate life cycles: open-ketoan is on the newest core (0.9.0) with the oldest guidance; Cake and Kiot are on older core (0.8.1) with newer guidance. This confirms §1.2 finding 1 of the specification with current data.
 2. **The template itself does not yet name `dupes` or `reconcile`** although `tools/silk.mjs` on Platform main implements `find`, `dupes`, `project`, `reconcile`, `impact`, `stale`, `gate`, `index`, `check`, `readme`, `publish`, `kpi`, `daily`. UIU-03 extends the template once, at Platform, then syncs it.
 3. **The four kits have no managed block at all.** New apps from a kit start without the guidance existing apps have. UIU-03 adds the block through the kit starter path, not by copying text.
 
@@ -76,7 +76,7 @@ git -C <app> ls-tree -r --name-only origin/main | grep -E '(^|/)package\.json$' 
   | while read f; do git -C <app> show origin/main:$f | grep -o '"@bizcity/[a-z-]*": *"[^"]*"' | sed "s|^|$f: |"; done
 # managed block digest
 ext() { awk '/<!-- bizcity:loi-truoc@1/{f=1} f{print} /<!-- \/bizcity:loi-truoc -->/{f=0}' | tr -d '\r'; }
-git -C <repo> show origin/main:AGENTS.md | ext | sha256sum | cut -c1-12
+b=$(git -C <repo> show origin/main:AGENTS.md | ext); printf '%s' "$b" | sha256sum | cut -c1-12   # no trailing newline, same as the CLI
 ```
 
 From UIU-02 on, `bizcity upgrade plan --dir <app> --json` reports the same inventory (pins per workspace, block digest, Silk index) for one app, without reading `origin/main` by hand.

@@ -2,6 +2,11 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-16 12:05 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-02a -->
+- **CLI (K1, additive):** `bizcity upgrade plan [--to <version>] [--platform <dir>] [--out <file>]` — read-only upgrade plan for an app ([PHASE-009](docs/phases/PHASE-009-UNIVERSAL-INHERITANCE-UPGRADE/README.md) UIU-02a, ADR-0019). Inventories every workspace's `@bizcity/*` pins, the managed AGENTS block, Silk index, Lint / test / hooks; states per ADR-0019 D5, never VERIFIED without a run; deterministic plan digest. Local commands of `main()` dispatch through a table (complexity 68 → lower).
+  - On origin/main snapshots: open-ketoan 0.9.0 (27 pins, 19 workspaces), open-cake 0.8.1 (6 pins), open-kiot 0.8.1 (9 pins, 5 workspaces); all three managed blocks differ from the Platform template; none names `dupes` / `reconcile`.
+  - PHASE-009 00-AUDIT corrected: the Platform template digest is `ed058a5500fa` (same as open-silk), not `55309b3eff27` (that one hashed a trailing newline).
+
 <!-- [2026-12-15 11:14 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-00 -->
 - **Docs (K0):** [PHASE-009 Universal Inheritance & Upgrade](docs/phases/PHASE-009-UNIVERSAL-INHERITANCE-UPGRADE/README.md) opened, with [ADR-0019](docs/adr/ADR-0019-universal-inheritance-upgrade.md).
   - UIU-00 audit: no app's managed AGENTS block matches the Platform template; open-ketoan (core 0.9.0) has the oldest guidance, Cake and Kiot (0.8.1) newer; the four kits have none; open-kiot pins core in six workspaces besides the root.
