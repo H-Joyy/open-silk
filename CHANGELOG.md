@@ -2,6 +2,11 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-16 12:50 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-02b -->
+- **CLI (K1, additive):** `bizcity upgrade plan --release <folder>` checks the downloaded release (manifest, SHA256SUMS, SBOM, sha256 + sha512 of every .tgz) with the same `checkRelease` as UAR-AT-33. Broken release, a package the app uses but the release lacks, or a manifest version ≠ `--to` ⇒ compatibility BLOCKED; a valid release ⇒ AVAILABLE with the digest of each new pin (integrity only — publisher authenticity is UIU-01). Without `--to`, the target is the manifest's version.
+  - `checkRelease`, the tgz reader, SHA256SUMS helpers and `RELEASE_PACKAGES` moved from `tools/ban-phat-hanh.mjs` / `tools/kiem-ban-phat-hanh.mjs` to `packages/cli/src/release-check.mjs` (shipped with the CLI). The tools re-export them: one implementation, every existing caller unchanged. `checkRelease` split into small steps (same errors, same order) to meet `bizcity_code_quality@1` now that it lives under `packages/*/src`.
+  - Pilot: real v0.9.0 assets ⇒ AVAILABLE for open-cake (6 pin changes) and open-kiot (9); the same assets with one byte changed in `bizcity-server-0.9.0.tgz` ⇒ BLOCKED naming that file.
+
 <!-- [2026-12-16 12:05 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-02a -->
 - **CLI (K1, additive):** `bizcity upgrade plan [--to <version>] [--platform <dir>] [--out <file>]` — read-only upgrade plan for an app ([PHASE-009](docs/phases/PHASE-009-UNIVERSAL-INHERITANCE-UPGRADE/README.md) UIU-02a, ADR-0019). Inventories every workspace's `@bizcity/*` pins, the managed AGENTS block, Silk index, Lint / test / hooks; states per ADR-0019 D5, never VERIFIED without a run; deterministic plan digest. Local commands of `main()` dispatch through a table (complexity 68 → lower).
   - On origin/main snapshots: open-ketoan 0.9.0 (27 pins, 19 workspaces), open-cake 0.8.1 (6 pins), open-kiot 0.8.1 (9 pins, 5 workspaces); all three managed blocks differ from the Platform template; none names `dupes` / `reconcile`.

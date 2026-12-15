@@ -8,6 +8,8 @@ import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
+// [2026-12-16 12:30 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-02b — bộ phát hành đích kiểm bằng ĐÚNG checkRelease của UAR-AT-33 (một bản, dời vào gói CLI)
+import { checkRelease, MANIFEST, RELEASE_PACKAGES } from './release-check.mjs';
 
 /** Khuôn kế hoạch: bản nháp, CHƯA là chuẩn (ADR-0019 D4 — chuẩn @1 cần admission + vector trước). */
 export const PLAN_FORMAT = 'opensilk-upgrade-plan/0';
@@ -244,23 +246,66 @@ function trust(dir, pj) {
   return { state: findings.length ? 'DRIFT' : 'CONFIGURED', summary, config: cfg, findings };
 }
 
+/** Manifest đã đọc (lỗi đọc đã nằm trong kết quả checkRelease). */
+function manifestOf(releaseDir) {
+  let m = {};
+  try { m = readJson(path.join(releaseDir, MANIFEST)); } catch { /* checkRelease đã báo */ }
+  return { version: m.version ?? null, commit: m.source?.commit ?? null, packages: new Map((m.packages ?? []).map((p) => [p.name, p])) };
+}
+/** Bộ phát hành đích (thư mục có release-manifest.json, SHA256SUMS, SBOM, các .tgz): kiểm bằng checkRelease, đọc manifest. null khi không đưa --release. */
+export function readRelease(releaseDir, target) {
+  if (!releaseDir) return null;
+  if (!existsSync(path.join(releaseDir, MANIFEST))) return { errors: [`${MANIFEST} not found in ${releaseDir}`], version: null, commit: null, packages: new Map() };
+  const errors = checkRelease(releaseDir, { expect: RELEASE_PACKAGES });
+  const m = manifestOf(releaseDir);
+  if (target && m.version && m.version !== target) errors.push(`${MANIFEST} is version ${m.version}, not --to ${target}`);
+  return { errors, version: m.version, commit: m.commit, packages: m.packages };
+}
+
+/** Phát hiện CHẶN khi có bộ phát hành: bộ hỏng, gói app dùng mà bản đích không có, tên tệp ghim mới không phải tệp của bản đích. */
+function releaseFindings(release, core, changes) {
+  if (release.errors.length) return release.errors.slice(0, 30).map((e) => finding('UIU_RELEASE_INVALID', e));
+  const missing = uniqSorted(core.map((p) => p.name)).filter((n) => !release.packages.has(n));
+  const wrongFile = changes.filter((c) => path.posix.basename(c.spec) !== release.packages.get(c.name)?.file && release.packages.has(c.name) && /\.tgz$/.test(c.spec));
+  return [
+    ...missing.map((n) => finding('UIU_PACKAGE_NOT_IN_RELEASE', `${n} is used by the app but release v${release.version} does not ship it`, core.filter((p) => p.name === n).map(pinWhere).flat())),
+    ...wrongFile.map((c) => finding('UIU_ARTIFACT_NAME', `${c.workspace} ${c.name}: new pin file ${path.posix.basename(c.spec)} ≠ release file ${release.packages.get(c.name).file}`)),
+  ];
+}
+
 const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-/** Spec mới của một ghim khi lên `to`: null = không đổi; `false` = không tự viết lại được. */
+/** Spec mới của một ghim khi lên `to`: null = không đổi; không có luật = không tự viết lại được. */
 const REWRITE = {
   release: (p, to) => p.spec.split(`v${p.version}/`).join(`v${to}/`).replace(new RegExp(`-${escRe(p.version)}\\.tgz$`), `-${to}.tgz`),
   exact: (p, to) => to,
   inherit: () => null, workspace: () => null, catalog: () => null,
 };
-/** Đổi ghim sang `to` — chỉ đề xuất; tệp phát hành chưa kiểm (UIU-02b) ⇒ chiều tương thích không bao giờ quá UNKNOWN ở lát này. */
-function compatibility(pins, to) {
-  if (!to) return { state: 'UNKNOWN', summary: 'no target release (--to <version>)', changes: [], findings: [] };
+const UNVERIFIED = (to) => finding('UIU_TARGET_UNVERIFIED', `release v${to} artifacts are not verified — pass --release <folder with release-manifest.json, SHA256SUMS, sbom.cdx.json and the .tgz files>`);
+/** Không có phiên bản đích: bộ phát hành đưa vào mà đọc không được ⇒ BLOCKED; không đưa gì ⇒ UNKNOWN. */
+function noTarget(release) {
+  if (release?.errors.length) return { state: 'BLOCKED', summary: 'the release folder cannot be read', changes: [], findings: release.errors.map((e) => finding('UIU_RELEASE_INVALID', e)) };
+  return { state: 'UNKNOWN', summary: 'no target release (--to <version> or --release <folder>)', changes: [], findings: [] };
+}
+function pinChanges(core, to, release) {
+  return core.filter((p) => REWRITE[p.kind]?.(p, to) && p.version !== to).map((p) => {
+    const art = release?.packages.get(p.name);
+    return { workspace: p.workspace, field: p.field, name: p.name, from: p.version, to, spec: REWRITE[p.kind](p, to), ...(art ? { sha256: art.sha256, integrity: art.integrity } : {}) };
+  });
+}
+/**
+ * Đổi ghim sang `to`. Không có bộ phát hành ⇒ chỉ đề xuất, UNKNOWN. Có bộ phát hành: hỏng / thiếu gói / sai tệp ⇒ BLOCKED;
+ * đạt ⇒ AVAILABLE (toàn vẹn đã kiểm; nguồn phát hành — chữ ký / hồ sơ kế thừa — là UIU-01, chưa kiểm ⇒ không bao giờ VERIFIED ở đây).
+ */
+function compatibility(pins, to, release) {
+  if (!to) return noTarget(release);
   const core = pins.filter((p) => p.core);
-  const changes = core.filter((p) => REWRITE[p.kind]?.(p, to) && p.version !== to).map((p) => ({ workspace: p.workspace, field: p.field, name: p.name, from: p.version, to, spec: REWRITE[p.kind](p, to) }));
-  const findings = [
-    ...core.filter((p) => !REWRITE[p.kind]).map((p) => finding('UIU_PIN_NOT_REWRITABLE', `${p.workspace} ${p.name}: a ${p.kind} spec is not rewritten automatically`, pinWhere(p))),
-    finding('UIU_TARGET_UNVERIFIED', `release v${to} artifacts are not verified by this command yet (UIU-02b: release folder, SHA256SUMS, manifest)`),
-  ];
-  return { state: 'UNKNOWN', summary: `${changes.length} pin change(s) to ${to}; artifacts not verified`, changes, findings };
+  const changes = pinChanges(core, to, release);
+  const manual = core.filter((p) => !REWRITE[p.kind]).map((p) => finding('UIU_PIN_NOT_REWRITABLE', `${p.workspace} ${p.name}: a ${p.kind} spec is not rewritten automatically`, pinWhere(p)));
+  if (!release) return { state: 'UNKNOWN', summary: `${changes.length} pin change(s) to ${to}; artifacts not verified`, changes, findings: [...manual, UNVERIFIED(to)] };
+  const blocking = [...releaseFindings(release, core, changes), ...manual];
+  const summary = blocking.length ? `release v${release.version ?? to} cannot be adopted: ${blocking.length} blocking finding(s)`
+    : `${changes.length} pin change(s) to ${to}; release integrity verified (manifest, SHA256SUMS, sha256 + sha512 of each tarball) @ ${String(release.commit).slice(0, 8)}; publisher authenticity not established (UIU-01)`;
+  return { state: blocking.length ? 'BLOCKED' : 'AVAILABLE', summary, release: { version: release.version, commit: release.commit, valid: !release.errors.length }, changes, findings: blocking };
 }
 
 /** Mọi workspace (gốc trước) + ghim @bizcity/* của từng cái. Gói @bizcity/* là tên của một workspace ⇒ gói nội bộ, không phải lõi. */
@@ -291,11 +336,11 @@ function installedOf(appDir, pins) {
   });
 }
 
-function applyReasons(g, target, unsupported) {
+function applyReasons(g, target, unsupported, compat) {
   return [
     'apply is not implemented yet (PHASE-009 UIU-02c) — this plan is read-only',
     ...(!g.available ? ['target is not a git work tree'] : g.clean ? [] : [`work tree has ${g.changed} uncommitted change(s) — apply refuses a dirty tree`]),
-    target ? `release v${target} artifacts not verified (UIU-02b)` : 'no target release (--to)',
+    !target ? 'no target release (--to / --release)' : compat.state === 'AVAILABLE' ? `release v${target} integrity verified; publisher authenticity not established (UIU-01 inheritance profile)` : `release v${target} not adoptable or not verified (compatibility ${compat.state})`,
     ...(unsupported.length ? [`workspace pattern(s) not understood: ${unsupported.join(', ')}`] : []),
   ];
 }
@@ -308,12 +353,14 @@ function targetOf(to) {
 }
 
 /**
- * Kế hoạch nâng cấp CHỈ ĐỌC. `appDir` tuyệt đối; `to` phiên bản đích (tuỳ chọn); `platformDir` bản bizcity-platform để so khối (tuỳ chọn).
+ * Kế hoạch nâng cấp CHỈ ĐỌC. `appDir` tuyệt đối; `to` phiên bản đích (tuỳ chọn); `platformDir` bản bizcity-platform để so khối (tuỳ chọn);
+ * `releaseDir` bộ phát hành đích để kiểm toàn vẹn (tuỳ chọn; không có `to` thì lấy phiên bản của manifest).
  * Trả { format, app, git, packageManager, workspaces, pins, dimensions, apply, digest }. Cùng đầu vào ⇒ cùng `digest` (không giờ, không đường tuyệt đối).
  */
-export function upgradePlan({ appDir, to, platformDir } = {}) {
+export function upgradePlan({ appDir, to, platformDir, releaseDir } = {}) {
   if (!appDir || !existsSync(path.join(appDir, 'package.json'))) throw fail('CLI_APP_NOT_FOUND', `no package.json in ${appDir}`, { remedy: 'run in the app folder or pass --app <dir>', exit: 2 });
-  const target = targetOf(to);
+  const release = readRelease(releaseDir, targetOf(to));
+  const target = targetOf(to) ?? release?.version ?? null;
   const pj = readJson(path.join(appDir, 'package.json'));
   const { pins, workspaces } = collectPins(appDir, pj);
   const installed = installedOf(appDir, pins);
@@ -324,14 +371,14 @@ export function upgradePlan({ appDir, to, platformDir } = {}) {
     neuralese: neuralese(agent),
     knowledge: knowledge(appDir),
     trust: trust(appDir, pj),
-    compatibility: compatibility(pins, target),
+    compatibility: compatibility(pins, target, release),
   };
   const g = gitState(appDir);
   const body = {
     format: PLAN_FORMAT,
     app: { name: pj.name ?? null, version: pj.version ?? null },
     target, git: g, packageManager: detectPackageManager(appDir, pj), workspaces, pins, installed, dimensions,
-    apply: { allowed: false, reasons: applyReasons(g, target, workspaces.unsupported) },
+    apply: { allowed: false, reasons: applyReasons(g, target, workspaces.unsupported, dimensions.compatibility) },
   };
   return { ...body, dir: appDir, digest: `sha256:${sha256(canonical(body))}` };
 }

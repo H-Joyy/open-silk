@@ -8,8 +8,8 @@
 |---|---|---|---|---|
 | UIU-00 | A | refreshed audit, claims, ADR-0019, Q009 recorded, phase opened | ☑ | #735 |
 | UIU-01 | A | release capability profile (companion to `bizcity_release_manifest@1`), vectors, verifier | ☐ | |
-| UIU-02a | B | `bizcity upgrade plan` — read-only inventory of every workspace, pin classes, mixed versions, managed block, Silk index, Lint, plan digest (UIU-AT-01, 03 partial, 05 report) | ☑ <!-- [2026-12-16 12:05 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-02a --> | PR of branch `phase-009/uiu-02a`; evidence `uiu-02a-upgrade-plan` (acceptance, 8/8) |
-| UIU-02b | B | `upgrade plan --to` with a verified release folder (reuse `checkRelease`), target pin diff, incompatibility = BLOCKED (UIU-AT-02, 03, 04) | ☐ | |
+| UIU-02a | B | `bizcity upgrade plan` — read-only inventory of every workspace, pin classes, mixed versions, managed block, Silk index, Lint, plan digest (UIU-AT-01, 03 partial, 05 report) | ☑ <!-- [2026-12-16 12:05 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-02a --> | #736; evidence run `20261215T162947773Z-219b156eca861fb0` (acceptance, 8/8) |
+| UIU-02b | B | `upgrade plan --to` with a verified release folder (reuse `checkRelease`), target pin diff, incompatibility = BLOCKED (UIU-AT-02, 03, 04) | ☑ <!-- [2026-12-16 12:50 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-02b --> | PR of branch `phase-009/uiu-02b`; evidence `uiu-02b-release` (acceptance) |
 | UIU-02c | B | `upgrade apply --plan` on a clean dev worktree, journal, idempotent re-apply, `upgrade rollback` of owned files (UIU-AT-05, 07, 17) | ☐ | |
 | UIU-03 | B | AGENTS / Skill sync through Platform `agents-block.mjs` at a pinned commit; template names `dupes`, `reconcile`; kits get the block (UIU-AT-06, 07) | ☐ | |
 | UIU-04 | B | Neuralese bootstrap: pinned tool locator, explicit `INDEX_STALE` / `NOT_FOUND` / `UNSUPPORTED` (UIU-AT-08, 11, 13) | ☐ | |
@@ -26,6 +26,8 @@ UIU-AT-01…22 are defined in [README §11](README.md#11-uiu-08--cross-repo-pilo
 | Case | Status | Evidence |
 |---|---|---|
 | UIU-AT-01 | ☑ PASS | `packages/cli/test/upgrade.test.mjs` (read-only incl. `.git`, full workspace inventory); evidence run `uiu-02a-upgrade-plan` |
-| UIU-AT-03 | ◐ partial | mixed / floating / non-immutable pins detected; exact target pins need verified artifacts (UIU-02b) |
+| UIU-AT-03 | ☑ PASS | mixed / floating / non-immutable pins detected (02a); with `--release`, every new pin is an exact release file with its sha256 / integrity (02b) |
 | UIU-AT-05 | ◐ partial | dirty tree reported in the plan and its digest; refusal belongs to `apply` (UIU-02c) |
-| UIU-AT-02, 04, 06…22 | ☐ | — |
+| UIU-AT-02 | ☑ PASS | tampered tarball, empty folder, manifest version ≠ `--to` ⇒ BLOCKED before any write (`upgrade.test.mjs`); real v0.9.0 assets with one byte changed ⇒ BLOCKED |
+| UIU-AT-04 | ◐ partial | package missing from the target release ⇒ BLOCKED with where it is pinned; contract / API-surface incompatibility check belongs to UIU-07 |
+| UIU-AT-06…22 | ☐ | — |
