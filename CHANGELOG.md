@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-15 05:47 PM Johnny Chu - Chu Hoàng Anh] ON-POS -->
+- **Docs (K0):** OpenSilk positioned as the open-source Neuralese framework for AI-built, accounting-connected business software (owner direction 2026-12-15). README intro, generated pitch / FAQ blocks (Open Neuralese section with the seven asset types and their status, how OpenSilk, Open Neuralese, Business Silks, Open Library and AgentLess fit), agent discovery order before research or code, AGENTS.md position + shared block synced (Open Neuralese lines), ARCHITECTURE §7 knowledge layer, one optional cross-repo lookup on the business specification page (20-section template and Silk handoff unchanged). No code change.
+
 ## [0.9.0] — 2026-12-15
 
 <!-- [2026-12-15 02:58 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.9.0 — chủ dự án quyết 15/12: "release để open-ketoan nhận và làm tiếp" -->
