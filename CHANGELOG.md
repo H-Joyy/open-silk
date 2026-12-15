@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-15 01:40 PM Johnny Chu - Chu Hoàng Anh] LINT-13 -->
+- **Changed (dev tooling):** `pnpm test`, and so CI, now runs OpenSilk Lint on the whole repo (`node tools/kiem-lint.mjs --in-test`). Rule warnings still never block. A failed, blocked or unmeasured Lint run fails the chain. Without a bizcity-platform checkout next to the repo, the step prints SKIP and the chain goes on on your machine, but fails in CI. No package or runtime change.
+
 <!-- [2026-12-14 11:11 PM Johnny Chu - Chu Hoàng Anh] LINT-12 -->
 - **Added (templates):** apps created from `templates/` and from `examples/personal-assets` start with OpenSilk Lint: `bizcity.lint.json` and an empty `tools/lint/no.json`. Warnings only. Existing apps do not change.
 

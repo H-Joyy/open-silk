@@ -17,6 +17,10 @@ node tools/kiem-lint.mjs                         # the whole repo
 
 Set `BIZCITY_PLATFORM_DIR` if your copy of bizcity-platform is somewhere else.
 
+<!-- [2026-12-15 01:40 PM Johnny Chu - Chu Hoàng Anh] LINT-13 -->
+
+`pnpm test` runs Lint on the whole repo for you, and CI runs `pnpm test`. Warnings from the rules are printed and never fail the run. A run that fails, is blocked or could not measure does fail it. If bizcity-platform is not next to the repo, the step prints `SKIP — chưa đo Lint, KHÔNG phải đạt` and the rest of `pnpm test` goes on: that is not a pass, so clone bizcity-platform before you open a pull request. In CI (`CI=true`) a missing bizcity-platform fails the run.
+
 | Result | Meaning |
 |---|---|
 | exit 0, no ⚠ | no new finding |
