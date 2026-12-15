@@ -84,11 +84,14 @@ function cake() {
   const tc = 'pnpm run -s typecheck';
   const api = path.join(dir, 'apps/api/node_modules/@bizcity');
   // mốc: đúng bản lõi app đang cài (liên kết pnpm gốc); đo xong trả lại liên kết gốc để lần sau mốc vẫn đúng
-  const orig = Object.fromEntries(['platform', 'contracts'].map((p) => [p, realpathSync(path.join(api, p))]));
+  // [2026-12-15 04:09 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.9.0 — nối MỌI gói @bizcity app có (thêm module-sdk, server): open-cake dùng module-sdk từ S019-5; chỉ nối platform + contracts
+  //   thì module-sdk bản cũ kéo platform bản cũ ⇒ hai bản AnyActionDef trong một lần biên dịch, báo lỗi kiểu giả khi lõi đổi kiểu (0.9.0: docType payroll).
+  const PKGS = ['platform', 'contracts', 'module-sdk', 'server'].filter((p) => existsSync(path.join(api, p)) && existsSync(path.join(CORE, 'packages', p)));
+  const orig = Object.fromEntries(PKGS.map((p) => [p, realpathSync(path.join(api, p))]));
   const base = tscErrors(sh(tc, dir, true));
-  for (const p of ['platform', 'contracts']) link(path.join(CORE, 'packages', p), path.join(api, p));
+  for (const p of PKGS) link(path.join(CORE, 'packages', p), path.join(api, p));
   let now;
-  try { now = tscErrors(sh(tc, dir, true)); } finally { for (const p of ['platform', 'contracts']) link(orig[p], path.join(api, p)); }
+  try { now = tscErrors(sh(tc, dir, true)); } finally { for (const p of PKGS) link(orig[p], path.join(api, p)); }
   const runtime = process.argv.includes('--chay-that') ? cakeRuntime(dir) : null;
   return { names, base, now, pkgErr: new Set(), runtime };
 }

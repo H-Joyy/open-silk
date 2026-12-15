@@ -3,7 +3,7 @@
   "id": "item-business-app",
   "name": "Item business app (accounting and other business on UIF)",
   "kind": "app",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Khuôn cho nghiệp vụ viết thêm (kế toán, kho, POS…) đi theo Universal Item Framework: sáu hồ sơ vàng khai thành DỮ LIỆU, cổng ghi recordItemSteps, người nhận ghi SỔ CỦA APP từ sự kiện bước (tiền ở app, không ở lõi), luật AGENTS.md cho người và AI, sổ nợ, và cổng kiem-uif-ung-dung chạy trên chính app.",
   "owner": "OpenSilk core (lane T)",
   "license": "GPL-2.0-or-later",
@@ -12,7 +12,7 @@
     "path": "templates/item-business-app"
   },
   "compat": {
-    "core": ">=0.8.0-beta.0 <0.9.0",
+    "core": ">=0.8.0-beta.0 <0.10.0",
     "tested": "0.8.0-beta.3"
   },
   "requires": {
