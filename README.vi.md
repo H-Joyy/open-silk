@@ -11,9 +11,10 @@
 
 <!-- [2026-12-14 04:33 PM Johnny Chu - Chu Hoàng Anh] POS-V2 — định vị thị trường (opensilk-growth brand/messaging.json › marketPosition) -->
 <!-- [2026-12-15 05:46 PM Johnny Chu - Chu Hoàng Anh] ON-POS — chủ chốt 2026-12-15: phân loại framework Neuralese; chữ lấy từ opensilk-growth brand/messaging.json › marketPosition / openNeuralese -->
-**Framework mã nguồn mở để AI xây dựng phần mềm doanh nghiệp liên thông kế toán, kèm Open Neuralese, chuẩn mở (bản nháp) giúp agent AI tìm và dùng lại tri thức, năng lực nghiệp vụ.**
+<!-- [2026-12-15 06:31 PM Johnny Chu - Chu Hoàng Anh] ON-POS — chủ 2026-12-15: câu định vị là điểm chính, nên đứng làm tiêu đề phụ -->
+**Framework Neuralese mã nguồn mở cho phần mềm doanh nghiệp liên thông kế toán do AI xây dựng.**
 
-OpenSilk hướng tới trở thành **framework Neuralese mã nguồn mở cho phần mềm doanh nghiệp liên thông kế toán do AI xây dựng**. Sao phải để agent dựng lại đăng nhập, viết lại một function đã có, hay nghiên cứu lại một quy tắc nghiệp vụ người khác đã chốt? **Open Neuralese**, chuẩn ngữ nghĩa mở của chúng tôi (hiện là bản nháp), giúp agent tìm thứ đã có, đọc nó là gì, tin được tới đâu, và chỉ nạp phần cần. Dùng lại cả ba, dành thời gian và token cho phần chỉ doanh nghiệp mình mới có, và giữ trọn mã nguồn, dữ liệu, tri thức.
+OpenSilk là framework mã nguồn mở để AI xây dựng phần mềm doanh nghiệp liên thông kế toán. Sao phải để agent dựng lại đăng nhập, viết lại một function đã có, hay nghiên cứu lại một quy tắc nghiệp vụ người khác đã chốt? **Open Neuralese**, chuẩn ngữ nghĩa mở của chúng tôi (hiện là bản nháp), giúp agent tìm thứ đã có, đọc nó là gì, tin được tới đâu, và chỉ nạp phần cần. Dùng lại cả ba, dành thời gian và token cho phần chỉ doanh nghiệp mình mới có, và giữ trọn mã nguồn, dữ liệu, tri thức.
 
 <!-- [2026-12-14 08:32 PM Johnny Chu - Chu Hoàng Anh] BIZ-SPEC-CORE — assistants that only get the repo link must see where to start -->
 **Bắt đầu từ đâu:**
