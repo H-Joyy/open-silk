@@ -1,0 +1,216 @@
+// Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-15 11:58 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-02a — `bizcity upgrade plan` chạy thật qua bin trên app dựng tạm (có git):
+//   UIU-AT-01 không ghi một byte nào (kể cả .git) và kiểm kê đủ mọi workspace; ghim trộn / trôi / không bất biến ⇒ DRIFT có mã; cùng đầu vào ⇒ cùng băm,
+//   đổi nơi đặt app không đổi băm, cây bẩn đổi băm; khối chỉ dẫn so với mẫu Platform (CRLF = LF); Silk index rỗng hợp lệ / lệch; --to chỉ đề xuất,
+//   chiều tương thích không bao giờ quá UNKNOWN và không chiều nào VERIFIED; --out trong app bị từ chối (thoát 2).
+import { test, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { gzipSync } from 'node:zlib';
+import { classifySpec, expandWorkspaces, managedBlock, readPnpmWorkspace, STATES } from '../src/upgrade.mjs';
+import { RELEASE_PACKAGES, sha256, sha512Integrity, sumsText } from '../src/release-check.mjs';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const BIN = path.join(HERE, '..', 'bin', 'bizcity.mjs');
+const temps = [];
+after(() => { for (const d of temps) rmSync(d, { recursive: true, force: true }); });
+const tmp = () => { const d = mkdtempSync(path.join(tmpdir(), 'oc-upg-')); temps.push(d); return d; };
+const env = () => { const e = { ...process.env }; for (const k of ['BIZCITY_PLATFORM_DIR', 'CI']) delete e[k]; return e; };
+const cli = (args, cwd) => {
+  const r = spawnSync(process.execPath, [BIN, ...args, '--json'], { cwd, env: env(), encoding: 'utf8', timeout: 60_000 });
+  let res = null; try { res = JSON.parse(r.stdout.trim().split('\n').pop()); } catch { /* assert báo */ }
+  return { status: r.status, res, out: r.stdout + r.stderr };
+};
+const git = (dir, ...a) => { const r = spawnSync('git', ['-C', dir, ...a], { encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); return r.stdout; };
+const put = (dir, rel, body) => { mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true }); writeFileSync(path.join(dir, rel), typeof body === 'string' ? body : `${JSON.stringify(body, null, 2)}\n`); };
+const REL = (pkg, v) => `https://github.com/hoanganh8389/open-silk/releases/download/v${v}/bizcity-${pkg}-${v}.tgz`;
+const BLOCK = '<!-- bizcity:loi-truoc@1 — khối chung -->\nDùng `silk.mjs project <id>`, `dupes`, `reconcile`.\n<!-- /bizcity:loi-truoc -->';
+
+/** App mẫu: gốc ghim cli; apps/api ghim 3 gói lõi; modules/ban/domain là gói nội bộ @bizcity/ban-domain; một module dùng "*". */
+function makeApp({ block = BLOCK, silk = 'empty', apiVersion = '0.8.1' } = {}) {
+  const d = tmp();
+  put(d, 'package.json', { name: 'demo-app', version: '1.0.0', private: true, scripts: { test: 'node --test' }, dependencies: { '@bizcity/cli': REL('cli', '0.8.1'), '@bizcity/platform': REL('platform', '0.8.1') } });
+  put(d, 'pnpm-workspace.yaml', 'packages:\n  - "apps/*"\n  - "modules/*/domain"\n  - "modules/*"\n  - "!modules/skip"\ncatalog:\n  "@bizcity/contracts": 0.8.1\n');
+  put(d, 'pnpm-lock.yaml', 'lockfileVersion: 9.0\n');
+  put(d, 'apps/api/package.json', { name: 'api', dependencies: { '@bizcity/server': REL('server', apiVersion), '@bizcity/contracts': 'catalog:', '@bizcity/ban-domain': 'workspace:*' } });
+  put(d, 'modules/ban/package.json', { name: 'mod-ban', dependencies: { '@bizcity/platform': '*' } });
+  put(d, 'modules/ban/domain/package.json', { name: '@bizcity/ban-domain', version: '0.1.0' });
+  put(d, 'modules/skip/package.json', { name: 'skip', dependencies: { '@bizcity/platform': '^0.7.0' } });
+  put(d, 'bizcity.lint.json', { rules: {} });
+  if (block !== null) put(d, 'AGENTS.md', `# AGENTS\n\nRiêng của app.\n\n${block}\n\nCuối.\n`);
+  if (silk === 'empty') put(d, 'docs/silk/index.json', { schema_version: 'bizcity_silk_index@1', items: [] });
+  if (silk === 'stale') { put(d, 'docs/silk/index.json', { schema_version: 'bizcity_silk_index@1', items: [{ id: 'old-rule' }] }); put(d, 'docs/silk/new-rule.silk.md', '---\nid: new-rule\n---\n'); }
+  git(d, 'init', '-q'); git(d, 'config', 'user.email', 't@example.invalid'); git(d, 'config', 'user.name', 't'); git(d, 'config', 'core.autocrlf', 'false');
+  git(d, 'add', '-A'); git(d, 'commit', '-q', '-m', 'init');
+  return d;
+}
+function makePlatform(block = BLOCK) { const p = tmp(); put(p, 'templates/loi-truoc/AGENTS-khoi.md', `# Mẫu\n\n${block}\n`); return p; }
+/** Băm + mtime của MỌI tệp, kể cả .git. */
+function snapshot(dir) {
+  const out = {};
+  const walk = (rel) => { for (const e of readdirSync(path.join(dir, rel), { withFileTypes: true })) { const r = path.join(rel, e.name); if (e.isDirectory()) walk(r); else { const f = path.join(dir, r); out[r] = `${createHash('sha256').update(readFileSync(f)).digest('hex')}:${statSync(f).mtimeMs}`; } } };
+  walk('.');
+  return out;
+}
+
+test('UIU-AT-01: plan is read-only (no byte changes, .git included) and inventories every workspace', () => {
+  const app = makeApp(); const before = snapshot(app);
+  const r = cli(['upgrade', 'plan', '--to', '0.9.0', '--platform', makePlatform()], app);
+  assert.equal(r.status, 0, r.out);
+  assert.deepEqual(snapshot(app), before);
+  const p = r.res.data;
+  assert.equal(p.format, 'opensilk-upgrade-plan/0');
+  assert.deepEqual(p.workspaces.dirs, ['.', 'apps/api', 'modules/ban', 'modules/ban/domain']); // !modules/skip loại trừ
+  const pin = (ws, name) => p.pins.find((x) => x.workspace === ws && x.name === name);
+  assert.equal(pin('.', '@bizcity/cli').kind, 'release');
+  assert.equal(pin('apps/api', '@bizcity/contracts').via, 'catalog');
+  assert.equal(pin('apps/api', '@bizcity/contracts').version, '0.8.1');
+  assert.equal(pin('apps/api', '@bizcity/ban-domain').core, false); // gói nội bộ, không phải lõi
+  assert.equal(pin('modules/ban', '@bizcity/platform').kind, 'inherit');
+  assert.equal(p.dimensions.software_runtime.state, 'CONFIGURED', JSON.stringify(p.dimensions.software_runtime));
+  assert.equal(p.packageManager.name, 'pnpm');
+  assert.equal(p.git.clean, true);
+  for (const d of Object.values(p.dimensions)) { assert.ok(STATES.includes(d.state)); assert.notEqual(d.state, 'VERIFIED'); }
+  assert.equal(p.dimensions.compatibility.state, 'UNKNOWN');
+  assert.ok(p.dimensions.compatibility.findings.some((f) => f.code === 'UIU_TARGET_UNVERIFIED'));
+  assert.equal(p.apply.allowed, false);
+});
+
+test('mixed, floating and non-immutable pins are DRIFT with codes', () => {
+  const app = makeApp({ apiVersion: '0.9.0' });
+  put(app, 'modules/ban/package.json', { name: 'mod-ban', dependencies: { '@bizcity/web-shell': '*', '@bizcity/module-sdk': '^0.8.0' } });
+  const r = cli(['upgrade', 'plan'], app);
+  assert.equal(r.status, 0, r.out);
+  const sw = r.res.data.dimensions.software_runtime;
+  assert.equal(sw.state, 'DRIFT');
+  assert.deepEqual(sw.versions, ['0.8.1', '0.9.0']);
+  assert.deepEqual(sw.findings.map((f) => f.code).sort(), ['UIU_PIN_FLOATING', 'UIU_PIN_MIXED', 'UIU_PIN_NOT_IMMUTABLE']);
+});
+
+test('deterministic digest: same inputs same digest, another location same digest, dirty tree changes it', () => {
+  const app = makeApp(); const plat = makePlatform();
+  const a = cli(['upgrade', 'plan', '--to', '0.9.0', '--platform', plat], app).res.data;
+  const b = cli(['upgrade', 'plan', '--to', '0.9.0', '--platform', plat], app).res.data;
+  assert.equal(a.digest, b.digest);
+  const moved = path.join(tmp(), 'elsewhere'); cpSync(app, moved, { recursive: true });
+  assert.equal(cli(['upgrade', 'plan', '--to', '0.9.0', '--platform', plat], moved).res.data.digest, a.digest);
+  put(app, 'apps/api/note.txt', 'local work');
+  const c = cli(['upgrade', 'plan', '--to', '0.9.0', '--platform', plat], app).res.data;
+  assert.notEqual(c.digest, a.digest);
+  assert.equal(c.git.clean, false);
+  assert.ok(c.apply.reasons.some((x) => /uncommitted/.test(x)));
+});
+
+test('managed block: missing, unknown without Platform, configured when equal (CRLF = LF), drift when different', () => {
+  const none = cli(['upgrade', 'plan'], makeApp({ block: null })).res.data.dimensions.agent_runtime;
+  assert.equal(none.state, 'DRIFT'); assert.equal(none.findings[0].code, 'UIU_AGENTS_MISSING');
+  const app = makeApp();
+  assert.equal(cli(['upgrade', 'plan'], app).res.data.dimensions.agent_runtime.state, 'UNKNOWN');
+  assert.equal(cli(['upgrade', 'plan', '--platform', makePlatform(BLOCK.replace(/\n/g, '\r\n'))], app).res.data.dimensions.agent_runtime.state, 'CONFIGURED');
+  const drift = cli(['upgrade', 'plan', '--platform', makePlatform(BLOCK.replace('reconcile', 'reconcile, impact'))], app).res.data.dimensions.agent_runtime;
+  assert.equal(drift.state, 'DRIFT'); assert.equal(drift.findings[0].code, 'UIU_BLOCK_DRIFT');
+  const n = cli(['upgrade', 'plan'], makeApp({ block: '<!-- bizcity:loi-truoc@1 -->\nchỉ có find\n<!-- /bizcity:loi-truoc -->' })).res.data.dimensions.neuralese;
+  assert.equal(n.state, 'DRIFT'); assert.match(n.findings[0].message, /project, dupes, reconcile/);
+});
+
+test('Silk ledger: empty valid index is CONFIGURED; stale index names the gap; missing ledger is DRIFT', () => {
+  assert.equal(cli(['upgrade', 'plan'], makeApp()).res.data.dimensions.knowledge.state, 'CONFIGURED');
+  const st = cli(['upgrade', 'plan'], makeApp({ silk: 'stale' })).res.data.dimensions.knowledge;
+  assert.equal(st.state, 'DRIFT'); assert.deepEqual(st.findings[0].where, ['+new-rule', '-old-rule']);
+  assert.equal(cli(['upgrade', 'plan'], makeApp({ silk: null })).res.data.dimensions.knowledge.findings[0].code, 'UIU_SILK_MISSING');
+});
+
+test('--to proposes exact release URLs; non-rewritable specs are reported, not guessed', () => {
+  const app = makeApp();
+  put(app, 'modules/ban/package.json', { name: 'mod-ban', dependencies: { '@bizcity/web-shell': 'github:hoanganh8389/open-silk' } });
+  const c = cli(['upgrade', 'plan', '--to', 'v0.9.0'], app).res.data.dimensions.compatibility;
+  const api = c.changes.find((x) => x.name === '@bizcity/server');
+  assert.equal(api.spec, REL('server', '0.9.0'));
+  assert.ok(c.findings.some((f) => f.code === 'UIU_PIN_NOT_REWRITABLE'));
+  assert.equal(c.state, 'UNKNOWN');
+});
+
+test('--out inside the app is refused (exit 2); outside writes the plan; bad --to is a usage error; non-OpenSilk app is BLOCKED', () => {
+  const app = makeApp(); const before = snapshot(app);
+  const inside = cli(['upgrade', 'plan', '--out', 'plan.json'], app);
+  assert.equal(inside.status, 2, inside.out); assert.equal(existsSync(path.join(app, 'plan.json')), false);
+  const out = path.join(tmp(), 'plan.json');
+  const r = cli(['upgrade', 'plan', '--out', out], app);
+  assert.equal(r.status, 0, r.out); assert.equal(JSON.parse(readFileSync(out, 'utf8')).digest, r.res.data.digest);
+  assert.deepEqual(snapshot(app), before);
+  assert.equal(cli(['upgrade', 'plan', '--to', 'latest'], app).status, 2);
+  const plain = tmp(); put(plain, 'package.json', { name: 'x' });
+  assert.equal(cli(['upgrade', 'plan'], plain).res.data.dimensions.software_runtime.state, 'BLOCKED');
+});
+
+test('helpers: spec classes, pnpm workspace reader, glob segments, block markers', () => {
+  assert.deepEqual(classifySpec(REL('web-shell', '0.9.0')), { kind: 'release', version: '0.9.0', artifactPackage: 'web-shell', consistent: true });
+  assert.equal(classifySpec('*').kind, 'inherit');
+  assert.equal(classifySpec('workspace:*').kind, 'workspace');
+  assert.equal(classifySpec('0.9.0').kind, 'exact');
+  assert.equal(classifySpec('^0.9.0').kind, 'range');
+  assert.equal(classifySpec('file:../x.tgz').kind, 'local');
+  assert.deepEqual(readPnpmWorkspace("packages:\n  - 'a/*' # c\n  - b\ncatalog:\n  '@bizcity/x': 1.0.0\n"), { packages: ['a/*', 'b'], catalog: { '@bizcity/x': '1.0.0' }, unsupported: [] });
+  const d = tmp(); put(d, 'x/y/z/package.json', {}); put(d, 'x/w/package.json', {});
+  assert.deepEqual(expandWorkspaces(d, ['x/**']).dirs, ['x/w', 'x/y/z']);
+  assert.deepEqual(expandWorkspaces(d, ['x/*/z', 'x/{a,b}']), { dirs: ['x/y/z'], unsupported: ['x/{a,b}'] });
+  assert.equal(managedBlock('<!-- bizcity:loi-truoc@1 a').broken, 'opening marker without closing marker');
+});
+
+// [2026-12-16 12:30 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-02b — bộ phát hành dựng tạm đúng khuôn UAR-AT-33 (tar tối thiểu, 8 gói, SHA256SUMS, SBOM)
+function tgz(pj) {
+  const body = Buffer.from(JSON.stringify(pj)); const h = Buffer.alloc(512);
+  h.write('package/package.json', 0); h.write('0000644\0', 100); h.write(`${body.length.toString(8).padStart(11, '0')}\0`, 124); h.write('0', 156); h.write('ustar\0', 257);
+  return gzipSync(Buffer.concat([h, body, Buffer.alloc((512 - (body.length % 512)) % 512), Buffer.alloc(1024)]));
+}
+function makeRelease(version, { extra = [] } = {}) {
+  const d = tmp(); const pkgs = [...RELEASE_PACKAGES, ...extra];
+  const packages = pkgs.map((p) => { const file = `bizcity-${p}-${version}.tgz`; const buf = tgz({ name: `@bizcity/${p}`, version }); writeFileSync(path.join(d, file), buf); return { name: `@bizcity/${p}`, file, sha256: sha256(buf), integrity: sha512Integrity(buf) }; });
+  const sbom = Buffer.from(JSON.stringify({ bomFormat: 'CycloneDX', components: pkgs.map((p) => ({ name: `@bizcity/${p}`, version })) }));
+  writeFileSync(path.join(d, 'sbom.cdx.json'), sbom);
+  const manifest = Buffer.from(JSON.stringify({ schema: 'bizcity_release_manifest@1', version, source: { commit: 'a'.repeat(40) }, packages, sbom: { sha256: sha256(sbom) } }));
+  writeFileSync(path.join(d, 'release-manifest.json'), manifest);
+  writeFileSync(path.join(d, 'SHA256SUMS'), sumsText([...packages.map((p) => ({ file: p.file, sha256: p.sha256 })), { file: 'sbom.cdx.json', sha256: sha256(sbom) }, { file: 'release-manifest.json', sha256: sha256(manifest) }]));
+  return d;
+}
+
+test('UIU-02b: verified release ⇒ AVAILABLE with digests per change; version taken from the manifest; never VERIFIED', () => {
+  const app = makeApp(); const rel = makeRelease('0.9.0'); const before = snapshot(app);
+  const r = cli(['upgrade', 'plan', '--release', rel], app);
+  assert.equal(r.status, 0, r.out);
+  assert.deepEqual(snapshot(app), before);
+  const p = r.res.data; const c = p.dimensions.compatibility;
+  assert.equal(p.target, '0.9.0');
+  assert.equal(c.state, 'AVAILABLE', JSON.stringify(c.findings));
+  const server = c.changes.find((x) => x.name === '@bizcity/server');
+  assert.equal(server.spec, REL('server', '0.9.0'));
+  assert.equal(server.sha256, sha256(readFileSync(path.join(rel, 'bizcity-server-0.9.0.tgz'))));
+  assert.ok(p.apply.reasons.some((x) => /integrity verified; publisher authenticity not established/.test(x)));
+  assert.equal(p.apply.allowed, false);
+});
+
+test('UIU-AT-02: a tampered, incomplete or mismatched release is BLOCKED before anything is written', () => {
+  const app = makeApp(); const before = snapshot(app);
+  const bad = makeRelease('0.9.0'); const f = path.join(bad, 'bizcity-platform-0.9.0.tgz'); const buf = readFileSync(f); buf[buf.length - 1] ^= 1; writeFileSync(f, buf);
+  const t = cli(['upgrade', 'plan', '--release', bad], app).res.data.dimensions.compatibility;
+  assert.equal(t.state, 'BLOCKED'); assert.ok(t.findings.every((x) => x.code === 'UIU_RELEASE_INVALID')); assert.match(t.findings.map((x) => x.message).join('\n'), /bizcity-platform-0\.9\.0\.tgz/);
+  const empty = cli(['upgrade', 'plan', '--release', tmp()], app).res.data.dimensions.compatibility;
+  assert.equal(empty.state, 'BLOCKED');
+  const other = cli(['upgrade', 'plan', '--to', '0.9.1', '--release', makeRelease('0.9.0')], app).res.data.dimensions.compatibility;
+  assert.equal(other.state, 'BLOCKED'); assert.match(other.findings.at(-1).message, /not --to 0\.9\.1/);
+  assert.deepEqual(snapshot(app), before);
+});
+
+test('UIU-AT-04: a package the app uses but the target release lacks ⇒ BLOCKED naming the package and where it is pinned', () => {
+  const app = makeApp();
+  put(app, 'modules/ban/package.json', { name: 'mod-ban', dependencies: { '@bizcity/reporting': REL('reporting', '0.8.1') } });
+  const c = cli(['upgrade', 'plan', '--release', makeRelease('0.9.0')], app).res.data.dimensions.compatibility;
+  assert.equal(c.state, 'BLOCKED');
+  const miss = c.findings.find((x) => x.code === 'UIU_PACKAGE_NOT_IN_RELEASE');
+  assert.match(miss.message, /@bizcity\/reporting/); assert.deepEqual(miss.where, ['modules/ban/package.json dependencies']);
+});

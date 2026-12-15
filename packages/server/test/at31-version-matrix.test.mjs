@@ -24,6 +24,11 @@ const FIX = path.join(HERE, 'fixtures', 'at31');
 const VER = JSON.parse(readFileSync(path.join(REPO, 'packages', 'server', 'package.json'), 'utf8')).version;
 // [2026-12-14 01:05 AM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.8.1 — bản nâng giả lập = bản vá kế tiếp của VER (trước ghi cứng 0.8.1, trùng VER khi lõi lên 0.8.1 ⇒ không còn lệch để bắt).
 const NEXT = VER.replace(/^(\d+)\.(\d+)\.(\d+).*$/, (_, a, b, c) => `${a}.${b}.${Number(c) + 1}`);
+// [2026-12-15 03:25 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.9.0 — khoảng lõi của extension và bản "ngoài khoảng" đi theo VER (trước ghi cứng <0.9.0 / 0.9.0, nên lõi lên 0.9.0 thì extension không nạp ngay ở bước ①).
+//   Extension khai minor hiện tại: >=a.b.0-0 <a.(b+1).0; bản ngoài khoảng = a.(b+1).0. Tệp mẫu giữ chữ cũ; test thay lúc chép sang app (trước khi lấy vân extension).
+const [MA, MI] = VER.split('.').map(Number);
+const OUT = `${MA}.${MI + 1}.0`;
+const RANGE = `>=${MA}.${MI}.0-0 <${OUT}`;
 const { tgzEntries } = await import(new URL('../../../tools/ban-phat-hanh.mjs', import.meta.url).href);
 const win = process.platform === 'win32';
 const within = (p, base) => { const r = path.relative(base, p); return r === '' || (!r.startsWith('..') && !path.isAbsolute(r)); };
@@ -97,15 +102,19 @@ test('AT-31 lõi · Distribution · extension: ba phiên bản độc lập tron
   const pack = spawnSync(process.execPath, [path.join(REPO, 'tools', 'dong-goi.mjs'), VER, c7, '--goc', goc7], { cwd: REPO, encoding: 'utf8', timeout: 400_000 });
   assert.equal(pack.status, 0, `đóng gói lõi hỏng: ${(pack.stdout + pack.stderr).slice(-1500)}`);
   const goc81 = relabelCore(c7, path.join(tmp, `core-${NEXT}`), VER, NEXT);
-  const goc90 = relabelCore(c7, path.join(tmp, 'core-0.9.0'), VER, '0.9.0');
+  const goc90 = relabelCore(c7, path.join(tmp, `core-${OUT}`), VER, OUT);
   const distDir = path.join(tmp, 'dist'); mkdirSync(distDir);
   const D = { '1.0.0': packDist(distDir, '1.0.0'), '1.1.0': packDist(distDir, '1.1.0'), '2.0.0': packDist(distDir, '2.0.0') };
 
   const app = path.join(tmp, 'app');
   cpSync(path.join(FIX, 'ext'), app, { recursive: true });
+  const extMod = path.join(app, 'modules', 'shop-ext', 'module.mjs');
+  const extSrc = readFileSync(extMod, 'utf8');
+  assert.ok(extSrc.includes("'>=0.8.0-beta.7 <0.9.0'"), 'tệp mẫu shop-ext đổi chữ khoảng lõi — sửa test');
+  writeFileSync(extMod, extSrc.replace("'>=0.8.0-beta.7 <0.9.0'", `'${RANGE}'`));
   const setDeps = (goc, dist) => {
     const pj = JSON.parse(readFileSync(path.join(app, 'package.json'), 'utf8'));
-    for (const k of ['@bizcity/server', '@bizcity/module-sdk']) pj.dependencies[k] = `${goc}${k.replace('@bizcity/', 'bizcity-')}-${goc === goc7 ? VER : goc === goc81 ? NEXT : '0.9.0'}.tgz`;
+    for (const k of ['@bizcity/server', '@bizcity/module-sdk']) pj.dependencies[k] = `${goc}${k.replace('@bizcity/', 'bizcity-')}-${goc === goc7 ? VER : goc === goc81 ? NEXT : OUT}.tgz`;
     pj.dependencies['opensilk-demo-distribution'] = dist;
     writeFileSync(path.join(app, 'package.json'), JSON.stringify(pj, null, 2) + '\n');
     const r = spawnSync('pnpm', ['install', '--offline', '--ignore-workspace', '--reporter=append-only'], { cwd: app, encoding: 'utf8', timeout: 400_000, shell: win });
@@ -206,7 +215,7 @@ test('AT-31 lõi · Distribution · extension: ba phiên bản độc lập tron
   const s4 = await start();
   assert.deepEqual([s4.dist.version, s4.ext.version], ['1.1.0', '1.0.1']);
 
-  // ⑤ ngoài khoảng extension khai: Distribution 2.0.0, lõi 0.9.0
+  // ⑤ ngoài khoảng extension khai: Distribution 2.0.0, lõi minor kế tiếp (OUT)
   setDeps(goc81, D['2.0.0']);
   const i5 = op('install');
   assert.notEqual(i5.status, 0, 'Distribution 2.0.0 ngoài ^1.0.0 ⇒ không cài');
@@ -214,7 +223,7 @@ test('AT-31 lõi · Distribution · extension: ba phiên bản độc lập tron
   assert.match(i5.stdout + i5.stderr, /\^1\.0\.0/);
   setDeps(goc90, D['1.1.0']);
   const i6 = op('install');
-  assert.notEqual(i6.status, 0, 'lõi 0.9.0 ngoài <0.9.0 ⇒ module không nạp');
-  assert.match(i6.stdout + i6.stderr, /requires\.core ">=0\.8\.0-beta\.7 <0\.9\.0" không khớp bản lõi đang chạy 0\.9\.0/);
+  assert.notEqual(i6.status, 0, `lõi ${OUT} ngoài <${OUT} ⇒ module không nạp`);
+  assert.ok((i6.stdout + i6.stderr).includes(`requires.core "${RANGE}" không khớp bản lõi đang chạy ${OUT}`), (i6.stdout + i6.stderr).slice(-800));
   assert.equal(extFingerprint(app) !== fpExt, true, 'chỉ bước ④ (chủ ý nâng extension) đổi tệp extension');
 });

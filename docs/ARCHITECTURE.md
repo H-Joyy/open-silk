@@ -82,3 +82,30 @@ trình duyệt ── web-shell (ListScreen / FormSheet) ── action-client �
 <!-- [2026-11-29 03:11 PM Johnny Chu - Chu Hoàng Anh] FOUNDATION — ARCHITECTURE dẫn về tuyên ngôn, không chép lại -->
 
 Phạm vi ngành / module, năm lớp L1–L5, thang quyết định lưu trữ, sợi chỉ xuyên suốt (định danh · danh mục có chủ · chứng từ · sự kiện), chính sách định danh, chủ dữ liệu theo trục, cache và quan sát: **[FOUNDATION.md](FOUNDATION.md)** (định hướng của chủ, chưa phải canon; §11 đối chiếu từng khẳng định với mã và giao việc theo lane).
+
+## 7. Lớp tri thức: Open Neuralese và Open Library
+
+<!-- [2026-12-15 05:46 PM Johnny Chu - Chu Hoàng Anh] ON-POS — chủ chốt 2026-12-15: Open Neuralese là điểm khác biệt kiến trúc của OpenSilk -->
+
+Ba Less ứng với ba lớp tài sản; Open Neuralese là cách agent tới được chúng. Mã và chuẩn của Neuralese ở bizcity-platform ([ADR-0007](https://github.com/hoanganh8389/bizcity-platform/blob/main/docs/adr/ADR-0007-open-neuralese-o-platform.md)); repo này không có bản sao.
+
+```text
+nguồn có thẩm quyền (repo chủ)          sổ cái chuẩn + chỉ mục dẫn xuất (bizcity-platform library/)      phục vụ
+  open-silk: mã đã phát hành  ───────▶   library/<lib>/<ver>.json · _agent/                        ─┐
+  repo nghiệp vụ: docs/silk/*.silk.md ─▶  library/_silk/<repo>.json · _neuralese-<repo>.json        ─┼─▶ Open Library (bizcity.vn)
+  evidence, Failure Ledger  ───────────▶  library/_impact/evidence/ (chưa chiếu Neuralese)           ─┘    JSON · Markdown · llms.txt
+                                          library/manifest.json: thế hệ, digest, chữ ký
+agent: find ở repo → search ở Open Library → project đúng mức trong ngân sách → mới nghiên cứu phần thiếu → ghi lại ở repo nguồn
+```
+
+| Loại tài sản | Trạng thái (theo `open_neuralese@1` §3, §3b) |
+| --- | --- |
+| Business Silk | có |
+| Function | có |
+| Contract | một phần |
+| Framework | kế hoạch |
+| Workflow | kế hoạch |
+| Evidence | kế hoạch |
+| Failure Knowledge | kế hoạch |
+
+Luật: chỉ mục không giữ bản có thẩm quyền (R-ON-8); một loại chỉ được gọi là "có" khi có adapter khớp schema, chỉ mục trong manifest và ca kiểm (R-ON-9). Không tuyên bố tiết kiệm token, chi phí hay độ đúng trước benchmark có đối chứng (R-ON-7).
