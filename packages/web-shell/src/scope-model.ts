@@ -8,11 +8,23 @@
  */
 export interface ScopeNode { id: string; code: string; name: string; parentId?: string | null; kind: 'branch' | 'warehouse'; active: boolean }
 
+// [2026-12-15 03:12 PM Võ Hoàng] PHASE-008 SUC-03 G5 — "không chọn" tường minh: rỗng = mọi chi nhánh được phép, `none` = không chi nhánh nào; phạm vi không bao giờ tự nới (đóng góp)
 /**
- * What Apply commits.
+ * What Apply commits. Empty `branchIds` means every allowed branch; `none: true` means nothing is selected
+ * (`branchIds` / `warehouseIds` are then empty) — the two must never be confused, or a cleared filter widens the scope.
  * @bizcity-role CTR UIX
  */
-export interface ScopeValue { branchIds: string[]; warehouseIds: string[]; includeInactive: boolean }
+export interface ScopeValue { branchIds: string[]; warehouseIds: string[]; includeInactive: boolean; none?: boolean }
+
+/**
+ * The value Apply commits from a draft. Nothing ticked: `none: true` when the caller allows it, otherwise `null`
+ * (Apply must stay disabled — committing an empty draft would read as "every allowed branch").
+ * @bizcity-role UIX GRD
+ */
+export function scopeFromDraft(branchIds: readonly string[], warehouseIds: readonly string[], includeInactive: boolean, allowNone: boolean): ScopeValue | null {
+  if (branchIds.length || warehouseIds.length) return { branchIds: [...branchIds], warehouseIds: [...warehouseIds], includeInactive };
+  return allowNone ? { branchIds: [], warehouseIds: [], includeInactive, none: true } : null;
+}
 
 /**
  * Tri-state of a node.
@@ -161,7 +173,8 @@ export function selectAll(tree: ScopeTree, selected: ReadonlySet<string>, ids: r
  * Trigger label parts: `all` when every eligible branch is selected (name of the single root when there is one), else counts.
  * @bizcity-role UIX
  */
-export function scopeSummary(tree: ScopeTree, v: ScopeValue): { all: boolean; root?: string; branches: number; warehouses: number } {
+export function scopeSummary(tree: ScopeTree, v: ScopeValue): { all: boolean; none?: true; root?: string; branches: number; warehouses: number } {
+  if (v.none) return { all: false, none: true, branches: 0, warehouses: 0 }; // chỉ có khoá none khi không chọn — kết quả cũ giữ nguyên hình
   const ids = [...tree.byId.values()].filter((n) => eligible(n, v.includeInactive)).map((n) => n.id);
   const picked = new Set(v.branchIds);
   const roots = tree.children.get(null) ?? [];

@@ -8,6 +8,12 @@
   - It records a baseline: 0 imports of `data-grid`, `list-actions`, `form-kit`, `filter-kit` or `document-kit` in open-ketoan, which keeps its own copies.
   - It splits the scope with open-ketoan PHASE-047.
   - No code changed.
+<!-- [2026-12-15 03:12 PM Võ Hoàng] PHASE-008 SUC-03 G5 (đóng góp) -->
+- **Added (`@bizcity/web-shell` scope / filter; K1, optional parameters only):** a cleared branch / warehouse scope no longer widens on its own.
+  - `ScopeValue.none`: `true` means nothing is selected; an empty `branchIds` still means every allowed branch. `scopeFromDraft()` builds the committed value; `scopeSummary()` adds `none: true` only for that case, so existing results keep their shape.
+  - `ScopePanel` / `ScopeSelector` take `allowNone`. Without it, Apply is disabled while nothing is ticked (before, it committed an empty list, read as "all"). With it, Apply commits `{ none: true }`; the trigger shows "0 branches".
+  - `FilterSheet` takes `resetDraftOnly`: "Clear all" empties the draft rows and applies nothing until the primary button. Default unchanged.
+  - Tests: `packages/web-shell/test/suc-03-g5.test.mjs` (5). open-ketoan uses it in S047-47.
 <!-- [2026-12-15 01:40 PM Johnny Chu - Chu Hoàng Anh] LINT-13 -->
 - **Changed (dev tooling):** `pnpm test`, and so CI, now runs OpenSilk Lint on the whole repo (`node tools/kiem-lint.mjs --in-test`). Rule warnings still never block. A failed, blocked or unmeasured Lint run fails the chain. Without a bizcity-platform checkout next to the repo, the step prints SKIP and the chain goes on on your machine, but fails in CI. No package or runtime change.
 

@@ -948,7 +948,9 @@ export function ColumnFilterPop({ meta, st, field, onApply, onClose, today }: { 
  * Filter sheet for a list with one operator / value row per filterable field; can be pinned as a side panel via `pinned` / `onPin`.
  * @bizcity-role UIX
  */
-export function FilterSheet({ meta, st, onApply, onClose, today, pinned, onPin }: { meta: ScreenMeta; st: ListState; onApply: (next: ListState) => void; onClose: () => void; today?: Date; pinned?: boolean; onPin?: (pinned: boolean) => void }): ReactElement {
+// [2026-12-15 03:12 PM Võ Hoàng] PHASE-008 SUC-03 G5 — `resetDraftOnly`: nút Bỏ lọc chỉ đặt lại bản nháp, chưa áp dụng (khớp ngăn lọc của open-ketoan) (đóng góp)
+export function FilterSheet({ meta, st, onApply, onClose, today, pinned, onPin, resetDraftOnly }: { meta: ScreenMeta; st: ListState; onApply: (next: ListState) => void; onClose: () => void; today?: Date; pinned?: boolean; onPin?: (pinned: boolean) => void;
+  /** Clear resets the draft rows only; nothing is applied until the primary button. */ resetDraftOnly?: boolean }): ReactElement {
   const { t } = useT();
   const [now] = useState<Date>(() => today ?? new Date());
   const [rows, setRows] = useState<FilterDraftRow[]>(() => filterDraft(meta, st));
@@ -967,7 +969,7 @@ export function FilterSheet({ meta, st, onApply, onClose, today, pinned, onPin }
         </div>
       ))}</div>
       {/* [2026-12-09 09:46 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-5 bước 2b — nút đầu / chân sheet lọc là ui-kit Btn */}
-      <footer><Btn onClick={() => onApply(applyFilterDraft(st, rows.map((r) => ({ ...r, value: '' }))))}>{t('filter.clear_all')}</Btn>{!pinned && <Btn onClick={onClose}>{t('common.cancel')}</Btn>}<Btn tone="primary" className="bz-primary" onClick={() => onApply(applyFilterDraft(st, rows))}>{t('filter.apply')}</Btn></footer>
+      <footer><Btn onClick={() => (resetDraftOnly ? setRows((rs) => rs.map((r) => ({ ...r, value: '' }))) : onApply(applyFilterDraft(st, rows.map((r) => ({ ...r, value: '' })))))}>{t('filter.clear_all')}</Btn>{!pinned && <Btn onClick={onClose}>{t('common.cancel')}</Btn>}<Btn tone="primary" className="bz-primary" onClick={() => onApply(applyFilterDraft(st, rows))}>{t('filter.apply')}</Btn></footer>
     </aside>
   );
   return (

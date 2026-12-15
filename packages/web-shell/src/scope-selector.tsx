@@ -6,9 +6,9 @@ import { useT } from './i18n.js';
 import { styleEl } from './style-el.js';
 import { Btn, ErrorBox, Tabs } from './ui-kit.js';
 import { useDialogFocus } from './dialog-host.js';
-import { buildScopeTree, checkState, matchesQuery, scopeSummary, selectAll, subtreeIds, toggleNode, visibleRows, type CheckState, type ScopeNode, type ScopeRow, type ScopeTree, type ScopeValue } from './scope-model.js';
+import { buildScopeTree, checkState, matchesQuery, scopeFromDraft, scopeSummary, selectAll, subtreeIds, toggleNode, visibleRows, type CheckState, type ScopeNode, type ScopeRow, type ScopeTree, type ScopeValue } from './scope-model.js';
 
-export { buildScopeTree, checkState, matchesQuery, scopeSummary, selectAll, subtreeIds, toggleNode, visibleRows, type CheckState, type ScopeNode, type ScopeRow, type ScopeTree, type ScopeValue } from './scope-model.js';
+export { buildScopeTree, checkState, matchesQuery, scopeFromDraft, scopeSummary, selectAll, subtreeIds, toggleNode, visibleRows, type CheckState, type ScopeNode, type ScopeRow, type ScopeTree, type ScopeValue } from './scope-model.js';
 
 /**
  * How the app supplies the tree. Permission filtering stays on the server.
@@ -28,7 +28,12 @@ const WINDOW = 40;
  * Props of `ScopePanel`.
  * @bizcity-role CTR UIX
  */
-export interface ScopePanelProps { adapter: ScopeAdapter; value: ScopeValue; onApply: (v: ScopeValue) => void; onCancel: () => void; initialNodes?: ScopeNode[] }
+// [2026-12-15 03:12 PM Võ Hoàng] PHASE-008 SUC-03 G5 — `allowNone`: Áp dụng khi không tích gì ⇒ `none: true`; không có thì nút Áp dụng khoá (đóng góp)
+export interface ScopePanelProps {
+  adapter: ScopeAdapter; value: ScopeValue; onApply: (v: ScopeValue) => void; onCancel: () => void; initialNodes?: ScopeNode[];
+  /** Applying with nothing ticked commits `{ none: true }`. Without it Apply is disabled while nothing is ticked, so the scope never widens. */
+  allowNone?: boolean;
+}
 
 const Box = ({ state }: { state: CheckState }) => <span className={`bz-scope-box bz-scope-${state}`} aria-hidden="true">{state === 'on' ? '✓' : state === 'mixed' ? '–' : ''}</span>;
 
@@ -83,7 +88,7 @@ function useScopeDraft(value: ScopeValue) {
     const gone = new Set(subtreeIds(tree, id).filter((x) => picked.has(x) && !next.has(x)));
     if (gone.size && houses) setWh((s) => new Set([...s].filter((w) => !gone.has(houses.find((h) => h.id === w)?.parentId ?? ''))));
   };
-  const result = (): ScopeValue => ({ branchIds: [...picked], warehouseIds: [...wh], includeInactive: inactive });
+  const result = (allowNone: boolean): ScopeValue | null => scopeFromDraft([...picked], [...wh], inactive, allowNone);
   return { picked, setPicked, wh, setWh, inactive, setInactive, toggleBranch, result };
 }
 type Draft = ReturnType<typeof useScopeDraft>;
@@ -182,7 +187,7 @@ function ScopeTools({ q, setQ, d, hits, onPick, expand }: {
  * The popup body. Everything edited here is a draft until Apply.
  * @bizcity-role UIX
  */
-export function ScopePanel({ adapter, value, onApply, onCancel, initialNodes }: ScopePanelProps): ReactElement {
+export function ScopePanel({ adapter, value, onApply, onCancel, initialNodes, allowNone = false }: ScopePanelProps): ReactElement {
   const { t } = useT();
   const d = useScopeDraft(value);
   const [tab, setTab] = useState<Tab>('tree');
@@ -211,12 +216,13 @@ export function ScopePanel({ adapter, value, onApply, onCancel, initialNodes }: 
       : waiting ? <p className="bz-scope-hint" role="status">{t('state.loading')}</p>
         : <ScopeTreeView key={tab} a={{ rows, cursor: Math.min(at, Math.max(0, rows.length - 1)), toggle, expand }} stateOf={stateOf} setAt={setAt} />}
     <footer><span className="bz-scope-count">{t('scope.picked', { branches: d.picked.size, warehouses: d.wh.size })}</span>
-      <Btn onClick={onCancel}>{t('common.cancel')}</Btn><Btn tone="primary" data-act="apply" disabled={data.nodes === null} onClick={() => onApply(d.result())}>{t('scope.apply')}</Btn></footer>
+      <Btn onClick={onCancel}>{t('common.cancel')}</Btn><Btn tone="primary" data-act="apply" disabled={data.nodes === null || d.result(allowNone) === null} onClick={() => { const v = d.result(allowNone); if (v) onApply(v); }}>{t('scope.apply')}</Btn></footer>
   </div>;
 }
 
 /** Summary shown on the trigger button. */
 function triggerLabel(t: (k: string, p?: Record<string, string | number>) => string, sum: ReturnType<typeof scopeSummary>): string {
+  if (sum.none) return t('scope.picked_branches', { branches: 0 });
   if (sum.all) return sum.root ? t('scope.all_in', { root: sum.root }) : t('scope.all');
   if (!sum.branches && !sum.warehouses) return t('scope.title');
   return sum.warehouses ? t('scope.picked', { branches: sum.branches, warehouses: sum.warehouses }) : t('scope.picked_branches', { branches: sum.branches });
@@ -226,8 +232,9 @@ function triggerLabel(t: (k: string, p?: Record<string, string | number>) => str
  * Trigger button plus popup. Only Apply calls `onChange`; Cancel, Escape and an outside click drop the draft.
  * @bizcity-role UIX
  */
-export function ScopeSelector({ adapter, value, onChange, nodes, disabled }: {
+export function ScopeSelector({ adapter, value, onChange, nodes, disabled, allowNone }: {
   adapter: ScopeAdapter; value: ScopeValue; onChange: (v: ScopeValue) => void; /** Already loaded tree, used for the summary label. */ nodes?: ScopeNode[]; disabled?: boolean;
+  /** See `ScopePanelProps.allowNone`. */ allowNone?: boolean;
 }): ReactElement {
   const { t } = useT();
   const [open, setOpen] = useState(false);
@@ -244,7 +251,7 @@ export function ScopeSelector({ adapter, value, onChange, nodes, disabled }: {
   const cached: ScopeAdapter = { ...adapter, loadTree: () => adapter.loadTree().then((n) => { setKnown(n); return n; }) };
   return <span className="bz-scope-sel" ref={box}>
     <Btn aria-haspopup="dialog" aria-expanded={open} disabled={disabled} onClick={() => setOpen((v) => !v)}>{label} ▾</Btn>
-    {open && <ScopePanel adapter={cached} value={value} onCancel={() => setOpen(false)} onApply={(v) => { setOpen(false); onChange(v); }} />}
+    {open && <ScopePanel adapter={cached} value={value} allowNone={allowNone} onCancel={() => setOpen(false)} onApply={(v) => { setOpen(false); onChange(v); }} />}
   </span>;
 }
 
