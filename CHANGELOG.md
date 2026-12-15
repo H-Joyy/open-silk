@@ -2,6 +2,12 @@
 
 ## [Chưa phát hành]
 
+## [0.9.0] — 2026-12-15
+
+<!-- [2026-12-15 02:58 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.9.0 — chủ dự án quyết 15/12: "release để open-ketoan nhận và làm tiếp" -->
+
+**Upgrading from 0.8.x:** one breaking change. `ingestDocumentSchema`, `APPROVABLE_DOC_TYPES`, `postingModesSchema` and `DOC_TYPES` gain `payroll`; code that switches over every docType must handle it. No new core migration.
+
 <!-- [2026-12-15 02:54 PM Johnny Chu - Chu Hoàng Anh] PHASE-008 SUC-00 -->
 - **Docs (K0):** [PHASE-008 Silk UI Consolidation](docs/phases/PHASE-008-SILK-UI-CONSOLIDATION/README.md) opened.
   - SUC-00 maps eight shared UI capabilities, behaviour by behaviour, between open-ketoan and web-shell 0.8.2, with file:line evidence.
