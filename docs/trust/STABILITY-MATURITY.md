@@ -2,15 +2,15 @@
 
 <!-- SINH TỰ ĐỘNG bởi tools/stability-maturity.mjs — không sửa tay; sửa catalog ở docs/trust/stability-properties.json rồi chạy lại -->
 
-Catalog **0.3-draft** · thước đo **M0-M5 0.1-draft** (**chưa duyệt**) · cổng **NOT_CONFIGURED**.
-Đích: `main@ca591406ba` · node v24.15.0 · CSDL thử có · đo lúc 2026-12-16T15:19:16.887Z. Bản phát hành: **chưa đo** (chưa có lượt nào trên artifact phát hành) ⇒ UNKNOWN.
+Catalog **0.4-draft** · thước đo **M0-M5 0.1-draft** (**chưa duyệt**) · cổng **NOT_CONFIGURED**.
+Đích: `main@221670cc2e` · node v24.15.0 · CSDL thử có · đo lúc 2026-12-16T15:31:48.874Z. Bản phát hành: **chưa đo** (chưa có lượt nào trên artifact phát hành) ⇒ UNKNOWN.
 Mức bằng chứng: **LOCAL_REPORTED** — run_id trỏ sổ bằng chứng cục bộ của máy đo (`.bizcity/evidence`, không công khai); CI GitHub không chạy. Không phải CI_VERIFIED.
 
 Stability Maturity KHÔNG phải Trust Score và không đổi trọng số T01–T09. Mức phản ánh độ kiểm chứng, không phải xác suất không có lỗi.
 
-**Maturity 0.0 / 100 · Ready 0.0 / 100 · có kết quả hợp lệ 18 / 30 · cổng NOT_CONFIGURED**
+**Maturity 0.0 / 100 · Ready 0.0 / 100 · có kết quả hợp lệ 23 / 30 · cổng NOT_CONFIGURED**
 
-Health: PASS 18 · FAIL 0 · UNKNOWN 11 · BLOCKED 1 · N/A 0 · mức bằng chứng chờ duyệt: DI-01 (M3), DI-02 (M3), DI-03 (M3), TS-01 (M3), TS-02 (M3), TS-03 (M3), BC-01 (M3), BC-02 (M3), SM-01 (M3), SM-02 (M3), SM-03 (M3), RC-01 (M3), RC-02 (M3), RC-03 (M3), SI-01 (M3), SI-02 (M3), SI-03 (M3), FP-02 (M3)
+Health: PASS 23 · FAIL 0 · UNKNOWN 6 · BLOCKED 1 · N/A 0 · mức bằng chứng chờ duyệt: DI-01 (M3), DI-02 (M3), DI-03 (M3), TS-01 (M3), TS-02 (M3), TS-03 (M3), BC-01 (M3), BC-02 (M3), SM-01 (M3), SM-02 (M3), SM-03 (M3), RC-01 (M3), RC-02 (M3), RC-03 (M3), SI-01 (M3), SI-02 (M3), SI-03 (M3), RL-01 (M3), RL-02 (M3), RL-03 (M3), FP-01 (M3), FP-02 (M3), FP-03 (M3)
 
 ## 10 nhóm
 
@@ -24,8 +24,8 @@ Health: PASS 18 · FAIL 0 · UNKNOWN 11 · BLOCKED 1 · N/A 0 · mức bằng ch
 | RC Recovery | T05, T06 | 0.0 | 0.0 | 3 / 3 | RC-01 M0 PASS · RC-02 M0 PASS · RC-03 M0 PASS |
 | SI Security & Isolation | T03 | 0.0 | 0.0 | 3 / 3 | SI-01 M0 PASS · SI-02 M0 PASS · SI-03 M0 PASS |
 | PS Performance Stability | T02, T07 | 0.0 | 0.0 | 0 / 3 | PS-01 M0 UNKNOWN · PS-02 M0 UNKNOWN · PS-03 M0 UNKNOWN |
-| RL Release Stability | T04, T09 | 0.0 | 0.0 | 0 / 3 | RL-01 M0 UNKNOWN · RL-02 M0 UNKNOWN · RL-03 M0 UNKNOWN |
-| FP Failure Prevention | T07, T08, T09 | 0.0 | 0.0 | 1 / 3 | FP-01 M0 UNKNOWN · FP-02 M0 PASS · FP-03 M0 UNKNOWN |
+| RL Release Stability | T04, T09 | 0.0 | 0.0 | 3 / 3 | RL-01 M0 PASS · RL-02 M0 PASS · RL-03 M0 PASS |
+| FP Failure Prevention | T07, T08, T09 | 0.0 | 0.0 | 3 / 3 | FP-01 M0 PASS · FP-02 M0 PASS · FP-03 M0 PASS |
 
 ## 30 thuộc tính
 
@@ -40,27 +40,27 @@ Health: PASS 18 · FAIL 0 · UNKNOWN 11 · BLOCKED 1 · N/A 0 · mức bằng ch
 | `RS-01` Heap / RSS không tăng ngoài ngân sách đã duyệt trong tải và thời lượng xác định | M0 | M0 | UNKNOWN | chưa | NEW | = | cần verifier positive + oracle độc lập + phạm vi |
 | `RS-02` Kết nối / cursor / handle trở về mức đã định sau khi lặng; không cạn pool | M0 | M0 | UNKNOWN | chưa | NEW | = | cần verifier positive + oracle độc lập + phạm vi |
 | `RS-03` Worker sập được cô lập; việc bền vững xử lý theo chính sách sau khởi động lại | M0 | M0 | UNKNOWN | chưa | EXTEND | = | cần verifier positive + oracle độc lập + phạm vi |
-| `BC-01` Hành vi API công khai tương thích với cặp phiên bản đã tuyên bố, trừ thay đổi đã duyệt | M0 | M3 | PASS | chưa | EXTEND | 0/UNKNOWN → 0/PASS | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
-| `BC-02` Payload sự kiện phiên bản được hỗ trợ cho kết quả đúng; phiên bản không hỗ trợ bị từ chối rõ | M0 | M3 | PASS | chưa | EXTEND | 0/UNKNOWN → 0/PASS | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
+| `BC-01` Hành vi API công khai tương thích với cặp phiên bản đã tuyên bố, trừ thay đổi đã duyệt | M0 | M3 | PASS | chưa | EXTEND | = | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
+| `BC-02` Payload sự kiện phiên bản được hỗ trợ cho kết quả đúng; phiên bản không hỗ trợ bị từ chối rõ | M0 | M3 | PASS | chưa | EXTEND | = | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
 | `BC-03` App đã chứng nhận qua smoke runtime / nghiệp vụ khi dùng artifact lõi tương thích | M0 | M0 | BLOCKED | chưa | EXTEND | = | BLOCKED: chứng nhận app cần chạy smoke nghiệp vụ của app thật (open-ketoan, open-cake) trên CSDL có dữ liệu, ghim đúng artifact lõi; repo app thuộc lane khác và chưa có bộ smoke dữ liệu được chủ duyệt — cần: chủ duyệt danh sách app được chứng nhận + bộ smoke dữ liệu; môi trường có repo app (OPENSILK_KETOAN_DIR, OPENSILK_CAKE_DIR) + CSDL dữ liệu mẫu; T04.matrix-* chạy --strict trên cùng artifact |
 | `SM-01` Migration chỉ đổi phần được duyệt, giữ nguyên dữ liệu cần bảo toàn | M0 | M3 | PASS | chưa | REUSE | = | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
-| `SM-02` Chạy lại migration đã áp không lặp hiệu ứng và không đổi checksum trái phép | M0 | M3 | PASS | chưa | REUSE | 0/UNKNOWN → 0/PASS | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
-| `SM-03` Migration lỗi dừng an toàn và có đường khôi phục / tiến tiếp đã kiểm chứng | M0 | M3 | PASS | chưa | EXTEND | 0/UNKNOWN → 0/PASS | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
-| `RC-01` Khôi phục giữ bất biến tại điểm khôi phục | M0 | M3 | PASS | chưa | REUSE | 0/UNKNOWN → 0/PASS | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
+| `SM-02` Chạy lại migration đã áp không lặp hiệu ứng và không đổi checksum trái phép | M0 | M3 | PASS | chưa | REUSE | = | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
+| `SM-03` Migration lỗi dừng an toàn và có đường khôi phục / tiến tiếp đã kiểm chứng | M0 | M3 | PASS | chưa | EXTEND | = | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
+| `RC-01` Khôi phục giữ bất biến tại điểm khôi phục | M0 | M3 | PASS | chưa | REUSE | = | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
 | `RC-02` Khởi động lại không mất việc bền vững trong failure model đã khai | M0 | M3 | PASS | chưa | REUSE | = | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
-| `RC-03` Đồng bộ sau phục hồi hội tụ đúng hợp đồng, không nhân đôi hiệu ứng | M0 | M3 | PASS | chưa | EXTEND | 0/UNKNOWN → 0/PASS | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
+| `RC-03` Đồng bộ sau phục hồi hội tụ đúng hợp đồng, không nhân đôi hiệu ứng | M0 | M3 | PASS | chưa | EXTEND | = | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
 | `SI-01` Đơn vị không đọc / ghi được đối tượng của đơn vị khác ngoài quyền chia sẻ tường minh | M0 | M3 | PASS | chưa | REUSE | = | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
 | `SI-02` Action không được cấp quyền bị từ chối và không có hiệu ứng | M0 | M3 | PASS | chưa | REUSE | = | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
 | `SI-03` Quyền bị thu hồi không dùng được sau hạn thu hồi đã duyệt | M0 | M3 | PASS | chưa | EXTEND | = | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
 | `PS-01` Độ trễ / tỉ lệ lỗi trong SLO cho tải, máy và cỡ dữ liệu đã khai | M0 | M0 | UNKNOWN | chưa | NEW | = | cần verifier positive + oracle độc lập + phạm vi |
 | `PS-02` Số câu / chi phí truy vấn tăng theo ngân sách đã duyệt, không N+1 ngoài dự kiến | M0 | M0 | UNKNOWN | chưa | EXTEND | = | cần verifier positive + oracle độc lập + phạm vi |
 | `PS-03` Độ sâu hàng đợi, tỉ lệ thử lại, tài nguyên trong ngân sách; tồn đọng xả trong hạn sau phục hồi | M0 | M0 | UNKNOWN | chưa | EXTEND | = | cần verifier positive + oracle độc lập + phạm vi |
-| `RL-01` Artifact phát hành trùng digest với artifact đã chạy kiểm bắt buộc, chữ ký hợp lệ | M0 | M0 | UNKNOWN | chưa | EXTEND | = | cần verifier positive + oracle độc lập + phạm vi |
-| `RL-02` Mọi phép kiểm bắt buộc được chạy và có bằng chứng hợp lệ; bỏ qua / một phần / rỗng không thành PASS đủ | M0 | M0 | UNKNOWN | chưa | REUSE | = | cần verifier positive + oracle độc lập + phạm vi |
-| `RL-03` Hồi quy nghiêm trọng đã biết không tái xuất hiện trong ứng viên thuộc phạm vi chứng nhận | M0 | M0 | UNKNOWN | chưa | REUSE | = | cần verifier positive + oracle độc lập + phạm vi |
-| `FP-01` Lỗi nghiêm trọng đã đóng có nguyên nhân gốc, test hồi quy và bằng chứng phân biệt trước / sau sửa | M0 | M0 | UNKNOWN | chưa | EXTEND | = | cần verifier positive + oracle độc lập + phạm vi |
+| `RL-01` Artifact phát hành trùng digest với artifact đã chạy kiểm bắt buộc, chữ ký hợp lệ | M0 | M3 | PASS | chưa | EXTEND | 0/UNKNOWN → 0/PASS | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
+| `RL-02` Mọi phép kiểm bắt buộc được chạy và có bằng chứng hợp lệ; bỏ qua / một phần / rỗng không thành PASS đủ | M0 | M3 | PASS | chưa | REUSE | 0/UNKNOWN → 0/PASS | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
+| `RL-03` Hồi quy nghiêm trọng đã biết không tái xuất hiện trong ứng viên thuộc phạm vi chứng nhận | M0 | M3 | PASS | chưa | REUSE | 0/UNKNOWN → 0/PASS | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
+| `FP-01` Lỗi nghiêm trọng đã đóng có nguyên nhân gốc, test hồi quy và bằng chứng phân biệt trước / sau sửa | M0 | M3 | PASS | chưa | EXTEND | 0/UNKNOWN → 0/PASS | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
 | `FP-02` Bằng chứng thiếu / hỏng / bị sửa không được nhận là PASS | M0 | M3 | PASS | chưa | REUSE | = | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
-| `FP-03` SelfFix chỉ sửa phạm vi được phép, kiểm lại độc lập; kế hoạch cũ / trái phép không gây hiệu ứng | M0 | M0 | UNKNOWN | chưa | REUSE | = | cần verifier positive + oracle độc lập + phạm vi |
+| `FP-03` SelfFix chỉ sửa phạm vi được phép, kiểm lại độc lập; kế hoạch cũ / trái phép không gây hiệu ứng | M0 | M3 | PASS | chưa | REUSE | 0/UNKNOWN → 0/PASS | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
 
 ## Verifier đã chạy
 
@@ -120,29 +120,49 @@ Health: PASS 18 · FAIL 0 · UNKNOWN 11 · BLOCKED 1 · N/A 0 · mức bằng ch
 | SI-03 | systematic | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | SI-03 | negative | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | SI-03 | limit | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
+| RL-01 | positive | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
+| RL-01 | systematic | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
+| RL-01 | negative | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
+| RL-02 | positive | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
+| RL-02 | systematic | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
+| RL-02 | negative | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
+| RL-03 | positive | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
+| RL-03 | systematic | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
+| RL-03 | negative | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
+| FP-01 | positive | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
+| FP-01 | systematic | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
+| FP-01 | negative | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | FP-02 | positive | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | FP-02 | systematic | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | FP-02 | negative | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | FP-02 | limit | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
+| FP-03 | positive | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
+| FP-03 | systematic | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
+| FP-03 | negative | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
+| FP-03 | limit | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 
 ## Lượt trong sổ bằng chứng
 
 | Tệp | run_id | Trạng thái lượt | Ca qua / tổng | sha256 tệp |
 |---|---|---|---:|---|
-| `packages/platform/test/stab-bc01-public-surface.test.mjs` | `20261216T151916948Z-e35bf3bcd54e10af` | PASS | 3 / 3 | `255e32af4bf8` |
-| `packages/platform/test/stab-crash-durability.test.mjs` | `20261216T151921503Z-4a0ef33beeac01f1` | PASS | 6 / 6 | `755e68e4a371` |
-| `packages/platform/test/stab-di02-idempotency.test.mjs` | `20261216T151953093Z-3c7f085dc6f0160a` | PASS | 3 / 3 | `bfb8cc4ff3be` |
-| `packages/platform/test/stab-di03-data-invariants.test.mjs` | `20261216T151958589Z-6d63ac058b1629c1` | PASS | 3 / 3 | `15c03eaf1152` |
-| `packages/platform/test/stab-rc01-restore.test.mjs` | `20261216T152002567Z-a85a59457ed8a473` | PASS | 3 / 3 | `0e83b448ed34` |
-| `packages/platform/test/stab-si01-tenant-isolation.test.mjs` | `20261216T152032991Z-4e2612278baf29f9` | PASS | 4 / 4 | `0d557ae38a61` |
-| `packages/platform/test/stab-si02-authorization.test.mjs` | `20261216T152040150Z-b78b8ccf0b6125f2` | PASS | 3 / 3 | `a5048138ff22` |
-| `packages/platform/test/stab-si03-revocation.test.mjs` | `20261216T152046161Z-5ec481bd19cca482` | PASS | 4 / 4 | `de9412a9febc` |
-| `packages/platform/test/stab-sm01-migration-integrity.test.mjs` | `20261216T152049833Z-4da5cc1b1e2b9c3f` | PASS | 3 / 3 | `3a0fadb92a14` |
-| `packages/platform/test/stab-sm02-sm03-migration-runner.test.mjs` | `20261216T152054739Z-a9bf441a556b0663` | PASS | 6 / 6 | `8e0456c1871e` |
-| `packages/platform/test/stab-sync-recovery-contract.test.mjs` | `20261216T152107843Z-24c2f26b1cb34ba7` | PASS | 7 / 7 | `148f49bbfe3d` |
-| `packages/platform/test/stab-ts-transaction.test.mjs` | `20261216T152113618Z-eda1bfa454bd5947` | PASS | 6 / 6 | `f26f43f29da9` |
-| `packages/platform/test/stab-ts02-concurrent-transition.test.mjs` | `20261216T152118669Z-22bd3734ea7e8852` | PASS | 3 / 3 | `de674143cf1d` |
-| `packages/testing/test/stab-fp02-evidence-integrity.test.mjs` | `20261216T152122714Z-5b1f4b9c509c2a6b` | PASS | 4 / 4 | `436e65b3af59` |
+| `packages/cli/test/stab-rl01-rl02-release.test.mjs` | `20261216T153148946Z-7b7949fce49b43d9` | PASS | 6 / 6 | `908a2dc42278` |
+| `packages/platform/test/stab-bc01-public-surface.test.mjs` | `20261216T153157974Z-a29fcbe4b697a0ab` | PASS | 3 / 3 | `255e32af4bf8` |
+| `packages/platform/test/stab-crash-durability.test.mjs` | `20261216T153202663Z-d0805a20a10e4940` | PASS | 6 / 6 | `755e68e4a371` |
+| `packages/platform/test/stab-di02-idempotency.test.mjs` | `20261216T153235082Z-62840829ababe208` | PASS | 3 / 3 | `bfb8cc4ff3be` |
+| `packages/platform/test/stab-di03-data-invariants.test.mjs` | `20261216T153240084Z-379949953927df15` | PASS | 3 / 3 | `15c03eaf1152` |
+| `packages/platform/test/stab-fp01-failure-ledger.test.mjs` | `20261216T153244686Z-8ac22c9dadbb445e` | PASS | 3 / 3 | `d628947b3af3` |
+| `packages/platform/test/stab-fp03-selffix-scope.test.mjs` | `20261216T153245070Z-ca8939a7ff7b6a1e` | PASS | 4 / 4 | `8d4c420af412` |
+| `packages/platform/test/stab-rc01-restore.test.mjs` | `20261216T153248401Z-88f2572a54834799` | PASS | 3 / 3 | `0e83b448ed34` |
+| `packages/platform/test/stab-si01-tenant-isolation.test.mjs` | `20261216T153321704Z-2221fdca90d2165b` | PASS | 4 / 4 | `0d557ae38a61` |
+| `packages/platform/test/stab-si02-authorization.test.mjs` | `20261216T153329213Z-8bbc0835e0dae31d` | PASS | 3 / 3 | `a5048138ff22` |
+| `packages/platform/test/stab-si03-revocation.test.mjs` | `20261216T153335420Z-7e1cdb3ee09ed8ed` | PASS | 4 / 4 | `de9412a9febc` |
+| `packages/platform/test/stab-sm01-migration-integrity.test.mjs` | `20261216T153339357Z-a6f23db582227fed` | PASS | 3 / 3 | `3a0fadb92a14` |
+| `packages/platform/test/stab-sm02-sm03-migration-runner.test.mjs` | `20261216T153344224Z-457f15b461017968` | PASS | 6 / 6 | `8e0456c1871e` |
+| `packages/platform/test/stab-sync-recovery-contract.test.mjs` | `20261216T153358903Z-bd42dca897817f75` | PASS | 7 / 7 | `148f49bbfe3d` |
+| `packages/platform/test/stab-ts-transaction.test.mjs` | `20261216T153405320Z-f11ae842acda4ac4` | PASS | 6 / 6 | `f26f43f29da9` |
+| `packages/platform/test/stab-ts02-concurrent-transition.test.mjs` | `20261216T153411260Z-2410dbbc6e6d02c8` | PASS | 3 / 3 | `de674143cf1d` |
+| `packages/testing/test/stab-fp02-evidence-integrity.test.mjs` | `20261216T153415877Z-c5cabfad19a90f92` | PASS | 4 / 4 | `436e65b3af59` |
+| `packages/testing/test/stab-rl03-regression-gate.test.mjs` | `20261216T153419274Z-1002a05e840c6a77` | PASS | 3 / 3 | `10f6d46aeb53` |
 
 ## BLOCKED có lý do (chưa kiểm được trong môi trường hiện có — không tính PASS)
 
@@ -169,10 +189,19 @@ Health: PASS 18 · FAIL 0 · UNKNOWN 11 · BLOCKED 1 · N/A 0 · mức bằng ch
 - `SI-01` action-negative.test.mjs chạy bằng superuser (không DB_SET_ROLE) ⇒ ca "vượt đơn vị" ở đó chỉ chứng minh lớp repo, không chứng minh RLS
 - `SI-03` Đường không phiên bản (extraAuthz không truyền version) giữ vai cũ tới 15 giây — hạn chưa được chủ duyệt (ca known-limit)
 - `SI-03` Chưa kiểm phiên SSO mang perms trong vé (thu hồi có hiệu lực khi vé hết hạn)
+- `RL-01` Khoá ký tạm của test, không phải khoá phát hành thật
+- `RL-01` Chưa cài gói tgz đã nhận rồi so hành vi (chỉ băm + chữ ký)
+- `RL-02` exec giả lập biên nhận — không chạy lệnh thật của từng bước (đã có ở release-gate.test)
+- `RL-03` Chưa so lượt trên hai commit khác nhau (cùng cây tạm)
+- `FP-01` Chưa chạy đối chứng đỏ/xanh (đưa lỗi trở lại) cho dòng sổ — dùng fl-doi-chung.json đã có
+- `FP-01` Nguyên nhân gốc xác nhận bởi người duyệt, không kiểm được bằng máy
 - `FP-02` Sổ cục bộ không ký: sửa manifest rồi ghi lại băm ở history.jsonl không bị phát hiện (ca known-limit). Ảnh chụp công khai cần chữ ký / CI độc lập trước khi tính mức evidence cao hơn LOCAL_REPORTED
+- `FP-03` Kế hoạch không dùng-một-lần: chỗ lệch giống hệt quay lại trong hạn ⇒ áp lại được (known-gap, bàn giao lõi)
+- `FP-03` Chưa có recipe F1 thật thứ hai; recipe thử thay recipe lõi
 
 ## Thay đổi catalog
 
 - 0.1-draft (2026-12-16): Bản đầu: 30 ID, 5 pilot P1 (TS-01, TS-03, SI-01, SM-01, FP-02) có verifier ba vai; 25 thuộc tính còn lại chỉ có test nền (related).
 - 0.2-draft (2026-12-16): P2 lát 1: verifier ba vai cho DI-01, DI-02, DI-03, TS-02, SI-02, SI-03 (+ known-limit), RC-02 — sập thật (SIGKILL) cho DI-01 / RC-02.
 - 0.3-draft (2026-12-16): P2 lát 2: verifier SM-02, SM-03, RC-01, RC-03, BC-01, BC-02 (+ known-gap version); BC-03 BLOCKED có lý do; công cụ nhận khai blocked { reason, needs[], since }.
+- 0.4-draft (2026-12-16): P2 lát 3: verifier RL-01 (chữ ký + băm, khoá tạm), RL-02 (judgeRuns + releaseCheck đầu-cuối), RL-03 (compareRuns trên lượt thật), FP-01 (sổ lỗi + trạng thái học), FP-03 (SelfFix thật + known-gap kế hoạch không dùng-một-lần).

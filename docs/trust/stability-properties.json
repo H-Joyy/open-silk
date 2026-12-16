@@ -1,6 +1,6 @@
 {
   "_note": "[2026-12-16 09:24 PM Johnny Chu - Chu Hoàng Anh] STAB-P0 (lane I) — catalog 30 thuộc tính ổn định (10 nhóm × 3). Bổ sung cho Trust Engine, KHÔNG phải 10 trụ cột Trust mới; không đổi trọng số T01–T09. Chỉ khai thuộc tính, verifier, oracle, phạm vi — KHÔNG ghi PASS / FAIL ở đây: kết quả do tools/stability-maturity.mjs --run sinh vào stability-evidence-latest.json. `related` = test nền tái dùng được (chưa phải verifier, không tính mức). `review` = chủ duyệt phạm vi + oracle; null ⇒ mức tính M0 dù có bằng chứng (hiện \"chờ duyệt\").",
-  "version": "0.3-draft",
+  "version": "0.4-draft",
   "rubric": {
     "version": "M0-M5 0.1-draft",
     "approved": false,
@@ -29,6 +29,11 @@
       "version": "0.3-draft",
       "date": "2026-12-16",
       "change": "P2 lát 2: verifier SM-02, SM-03, RC-01, RC-03, BC-01, BC-02 (+ known-gap version); BC-03 BLOCKED có lý do; công cụ nhận khai blocked { reason, needs[], since }."
+    },
+    {
+      "version": "0.4-draft",
+      "date": "2026-12-16",
+      "change": "P2 lát 3: verifier RL-01 (chữ ký + băm, khoá tạm), RL-02 (judgeRuns + releaseCheck đầu-cuối), RL-03 (compareRuns trên lượt thật), FP-01 (sổ lỗi + trạng thái học), FP-03 (SelfFix thật + known-gap kế hoạch không dùng-một-lần)."
     }
   ],
   "pillars": [
@@ -1393,11 +1398,44 @@
       "reuse": "EXTEND",
       "mandatory": false,
       "review": null,
-      "scope": null,
-      "oracle": null,
-      "methods": [],
-      "required_variants": [],
-      "verifiers": [],
+      "scope": "bộ phát hành dựng tạm (_release-fixture) ≥ 0.9.1, ký bằng khoá ssh-keygen TẠM; cổng nhận = checkRelease (SC-UC-1/2) + verifyReleaseSignature",
+      "oracle": "nhận ⇔ bộ không bị sửa và chữ ký của người ký trong tệp signers khớp manifest",
+      "methods": [
+        "generated",
+        "targeted-mutation"
+      ],
+      "required_variants": [
+        "none",
+        "flipTgz",
+        "swapTgz",
+        "editSums",
+        "forgeConsistent",
+        "removeSig",
+        "otherKey"
+      ],
+      "verifiers": [
+        {
+          "role": "positive",
+          "file": "packages/cli/test/stab-rl01-rl02-release.test.mjs",
+          "names": [
+            "STAB RL-01 positive"
+          ]
+        },
+        {
+          "role": "systematic",
+          "file": "packages/cli/test/stab-rl01-rl02-release.test.mjs",
+          "names": [
+            "STAB RL-01 systematic"
+          ]
+        },
+        {
+          "role": "negative",
+          "file": "packages/cli/test/stab-rl01-rl02-release.test.mjs",
+          "names": [
+            "STAB RL-01 negative"
+          ]
+        }
+      ],
       "related": [
         {
           "file": "packages/cli/test/release-signature.test.mjs"
@@ -1409,7 +1447,11 @@
           ]
         }
       ],
-      "plan": "Tarball thật, tráo / sửa artifact, kiểm manifest / chuỗi băm"
+      "plan": "P2 lát 3: đột biến cổng nhận bỏ bước chữ ký",
+      "known_gaps": [
+        "Khoá ký tạm của test, không phải khoá phát hành thật",
+        "Chưa cài gói tgz đã nhận rồi so hành vi (chỉ băm + chữ ký)"
+      ]
     },
     {
       "id": "RL-02",
@@ -1425,11 +1467,45 @@
       "reuse": "REUSE",
       "mandatory": false,
       "review": null,
-      "scope": null,
-      "oracle": null,
-      "methods": [],
-      "required_variants": [],
-      "verifiers": [],
+      "scope": "judgeRuns trên biên nhận sinh từ seed (PASS / FAIL / SKIPPED / UNKNOWN / ERROR / TIMEOUT / không biên nhận, ca bỏ qua / todo) + releaseCheck đầu-cuối (bản lõi git tạm, bộ phát hành tạm, CSDL thử cục bộ / từ xa / không có, app, commit lượt chạy)",
+      "oracle": "bước pass ⇔ có lượt, mọi lượt PASS, Σ bỏ qua + todo = 0; ĐẠT ⇔ mọi bước pass + bộ phát hành khớp commit + CSDL thử cục bộ + có app + lượt trên đúng commit",
+      "methods": [
+        "generated",
+        "targeted-mutation"
+      ],
+      "required_variants": [
+        "pass",
+        "fail",
+        "skip",
+        "pass-with-skipped",
+        "no-tests",
+        "no-receipt",
+        "ĐẠT",
+        "KHÔNG ĐẠT"
+      ],
+      "verifiers": [
+        {
+          "role": "positive",
+          "file": "packages/cli/test/stab-rl01-rl02-release.test.mjs",
+          "names": [
+            "STAB RL-02 positive"
+          ]
+        },
+        {
+          "role": "systematic",
+          "file": "packages/cli/test/stab-rl01-rl02-release.test.mjs",
+          "names": [
+            "STAB RL-02 systematic"
+          ]
+        },
+        {
+          "role": "negative",
+          "file": "packages/cli/test/stab-rl01-rl02-release.test.mjs",
+          "names": [
+            "STAB RL-02 negative"
+          ]
+        }
+      ],
       "related": [
         {
           "file": "packages/cli/test/release-gate.test.mjs",
@@ -1438,7 +1514,10 @@
           ]
         }
       ],
-      "plan": "Sinh báo cáo thiếu / bỏ qua / hết giờ / hỏng; đối chiếu kế hoạch với biên nhận thật"
+      "plan": "P2 lát 3: đột biến bộ phán bỏ qua số ca bỏ qua",
+      "known_gaps": [
+        "exec giả lập biên nhận — không chạy lệnh thật của từng bước (đã có ở release-gate.test)"
+      ]
     },
     {
       "id": "RL-03",
@@ -1454,11 +1533,42 @@
       "reuse": "REUSE",
       "mandatory": false,
       "review": null,
-      "scope": null,
-      "oracle": null,
-      "methods": [],
-      "required_variants": [],
-      "verifiers": [],
+      "scope": "compareRuns trên lượt THẬT của sổ bằng chứng (recordCommand chạy một bộ node:test 6 ca sinh từ seed vào sổ tạm)",
+      "oracle": "ngữ nghĩa tập: mới = C\\B, còn = C∩B, đã sửa = B\\C; REGRESSION ⇔ C\\B khác rỗng",
+      "methods": [
+        "generated",
+        "targeted-mutation"
+      ],
+      "required_variants": [
+        "same",
+        "fixOne",
+        "breakOne",
+        "swap",
+        "random"
+      ],
+      "verifiers": [
+        {
+          "role": "positive",
+          "file": "packages/testing/test/stab-rl03-regression-gate.test.mjs",
+          "names": [
+            "STAB RL-03 positive"
+          ]
+        },
+        {
+          "role": "systematic",
+          "file": "packages/testing/test/stab-rl03-regression-gate.test.mjs",
+          "names": [
+            "STAB RL-03 systematic"
+          ]
+        },
+        {
+          "role": "negative",
+          "file": "packages/testing/test/stab-rl03-regression-gate.test.mjs",
+          "names": [
+            "STAB RL-03 negative"
+          ]
+        }
+      ],
       "related": [
         {
           "file": "packages/testing/test/el-gate.test.mjs"
@@ -1470,7 +1580,10 @@
           ]
         }
       ],
-      "plan": "Phát lại kho hồi quy, so nền cùng công thức; tiêm hồi quy phải bị bắt"
+      "plan": "P2 lát 3: đột biến kết luận theo số đếm (giữ đúng tập)",
+      "known_gaps": [
+        "Chưa so lượt trên hai commit khác nhau (cùng cây tạm)"
+      ]
     },
     {
       "id": "FP-01",
@@ -1487,13 +1600,57 @@
       "reuse": "EXTEND",
       "mandatory": false,
       "review": null,
-      "scope": null,
-      "oracle": null,
-      "methods": [],
-      "required_variants": [],
-      "verifiers": [],
+      "scope": "tools/kiem-loi-da-gap.mjs: parse + check trên sổ lỗi sinh từ seed; learningStateOf trên bản ghi + biên nhận sinh từ seed",
+      "oracle": "luật chữ của sổ (trạng thái, GỐC, P ≤ bằng chứng, mở ⇒ P0, đường vòng ≤ P1, đã sửa / luật ≥ P1, đã sửa < P2 ⇒ nợ); verified ⇔ mọi test tra ra một tệp và có biên nhận PASS sạch của chính lỗi",
+      "methods": [
+        "generated",
+        "targeted-mutation"
+      ],
+      "required_variants": [
+        "P0",
+        "P1",
+        "P2",
+        "P3",
+        "P4",
+        "over-evidence",
+        "duplicate",
+        "bad-goc",
+        "bad-status",
+        "verified",
+        "dirty",
+        "stale",
+        "foreign",
+        "unresolved-test"
+      ],
+      "verifiers": [
+        {
+          "role": "positive",
+          "file": "packages/platform/test/stab-fp01-failure-ledger.test.mjs",
+          "names": [
+            "STAB FP-01 positive"
+          ]
+        },
+        {
+          "role": "systematic",
+          "file": "packages/platform/test/stab-fp01-failure-ledger.test.mjs",
+          "names": [
+            "STAB FP-01 systematic"
+          ]
+        },
+        {
+          "role": "negative",
+          "file": "packages/platform/test/stab-fp01-failure-ledger.test.mjs",
+          "names": [
+            "STAB FP-01 negative"
+          ]
+        }
+      ],
       "related": [],
-      "plan": "Kiểm liên kết sổ lỗi ↔ test; chạy fixture lỗi / đột biến đã duyệt"
+      "plan": "P2 lát 3: hai đột biến — bỏ luật P vượt bằng chứng; nhận biên nhận dirty / stale",
+      "known_gaps": [
+        "Chưa chạy đối chứng đỏ/xanh (đưa lỗi trở lại) cho dòng sổ — dùng fl-doi-chung.json đã có",
+        "Nguyên nhân gốc xác nhận bởi người duyệt, không kiểm được bằng máy"
+      ]
     },
     {
       "id": "FP-02",
@@ -1587,17 +1744,66 @@
       "reuse": "REUSE",
       "mandatory": false,
       "review": null,
-      "scope": null,
-      "oracle": null,
-      "methods": [],
-      "required_variants": [],
-      "verifiers": [],
+      "scope": "planRepair / applyRepair thật với hai phép kiểm thử (chỉ đọc thế giới bộ nhớ) + recipe F1 (dữ liệu sinh ra) và F2; runDiagnostics trên CSDL thử cách ly",
+      "oracle": "bảng trạng thái theo biến thể (ADR-0015 D1–D3); recipe chạy 0 / 1 lần đúng oracle; chỉ đơn vị trong kế hoạch gốc bị đổi; bảng bảo vệ không đổi; VERIFIED ⇔ kiểm lại sạch",
+      "methods": [
+        "generated",
+        "concurrency",
+        "targeted-mutation"
+      ],
+      "required_variants": [
+        "none",
+        "tamperTenant",
+        "tamperSample",
+        "tamperExpiry",
+        "expired",
+        "noPermission",
+        "flawGone",
+        "flawChanged",
+        "f2",
+        "replay",
+        "concurrent"
+      ],
+      "verifiers": [
+        {
+          "role": "positive",
+          "file": "packages/platform/test/stab-fp03-selffix-scope.test.mjs",
+          "names": [
+            "STAB FP-03 positive"
+          ]
+        },
+        {
+          "role": "systematic",
+          "file": "packages/platform/test/stab-fp03-selffix-scope.test.mjs",
+          "names": [
+            "STAB FP-03 systematic"
+          ]
+        },
+        {
+          "role": "negative",
+          "file": "packages/platform/test/stab-fp03-selffix-scope.test.mjs",
+          "names": [
+            "STAB FP-03 negative"
+          ]
+        },
+        {
+          "role": "limit",
+          "file": "packages/platform/test/stab-fp03-selffix-scope.test.mjs",
+          "names": [
+            "STAB FP-03 known-gap"
+          ]
+        }
+      ],
       "related": [
         {
           "file": "packages/platform/test/inspect-repair.test.mjs"
         }
       ],
-      "plan": "Sinh kế hoạch sửa / hết hạn / đồng thời / đơn vị; ảnh chụp bảng được bảo vệ"
+      "plan": "P2 lát 3: đột biến áp lỏng (bỏ băm + chạy lại phép kiểm)",
+      "known_gaps": [
+        "Kế hoạch không dùng-một-lần: chỗ lệch giống hệt quay lại trong hạn ⇒ áp lại được (known-gap, bàn giao lõi)",
+        "Chưa có recipe F1 thật thứ hai; recipe thử thay recipe lõi"
+      ]
     }
   ]
 }
