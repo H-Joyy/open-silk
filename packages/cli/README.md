@@ -201,7 +201,69 @@ bizcity upgrade plan --release ./v0.9.0             # gh release download v0.9.0
 - **Pins:** every workspace (pnpm `packages` / package.json `workspaces`, `*` and `**` per segment, `!` excludes). Each `@bizcity/*` spec is classified: release tarball, `*` (inherits the root), `workspace:`, `catalog:`, exact, range, git, url, local. A `@bizcity/*` name that is one of the app's own workspaces is not core.
 - **Six dimensions,** each with a state of ADR-0019 D5: software runtime (mixed / floating / non-immutable pins, installed ≠ declared), agent runtime (managed `bizcity:loi-truoc@1` block compared with bizcity-platform's template when `--platform` is given; without it UNKNOWN), Neuralese (guidance names `project`, `dupes`, `reconcile`), knowledge (`docs/silk` and its index), trust (Lint config, test script, hooks; checks are not run = SKIP), compatibility (pin changes to `--to`; without `--release` never above UNKNOWN; with `--release` the folder is checked like `tools/kiem-ban-phat-hanh.mjs` — broken release or missing package ⇒ BLOCKED, valid ⇒ AVAILABLE: integrity verified, publisher authenticity not yet).
 - **Digest:** same inputs ⇒ same `plan digest`; the app's location does not change it, an uncommitted change does.
-- **Apply** comes in a later slice; the plan always says why it cannot be applied yet. `--out` inside the app folder is refused (exit 2).
+- **Provenance:** `--core <open-silk checkout>` (or `OPENSILK_CORE_DIR`) checks that the release's source commit is the commit of tag `v<version>` there and that it was built from a clean official tree. Without it the plan works, but apply is not allowed; a mismatch is BLOCKED.
+- `--out` inside the app folder is refused (exit 2). The plan lists every reason that blocks apply; none ⇒ `apply: allowed`.
+
+<!-- [2026-12-16 08:58 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-02c -->
+
+- **Release profile:** <!-- [2026-12-16 09:16 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-01a --> from the release after 0.9.0, `release-manifest.json` carries an `inheritance` profile: the Platform tooling and AgentLess commits, the sha256 of the managed AGENTS block, and the capabilities per dimension (only operation ids from the CLI's allowlist). With `--release`, the app's managed block is compared with that pinned digest, so no Platform checkout is needed. An invalid profile, or a core outside the profile's tested range, makes the release BLOCKED.
+
+### Pinned Platform tooling — `tool list`, `tool run` (ADR-0019 D9)
+
+<!-- [2026-12-16 11:20 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-04a -->
+
+```bash
+bizcity tool list                                   # allowed operations, pinned commit, where the tool was found (or why not)
+bizcity tool run silk.find "giá vốn"                # Silk of this app, then the Open Library
+bizcity tool run silk.dupes "tính lương"            # before a new Silk: DUPLICATES when a close one exists
+bizcity tool run silk.project <id> --level card --budget 400
+bizcity tool run library.search "serial" --json     # symbols of the core release this app pins (INDEX_STALE when the Library has no index for it)
+```
+
+- **Pinned, never floating:** the commit comes from `inheritance.json` inside this CLI package. The tool is taken from the verified cache (`OPENSILK_CACHE_DIR`, default `~/.cache/opensilk`), or from a bizcity-platform checkout with the right origin (`--platform`, `BIZCITY_PLATFORM_DIR`, `../bizcity-platform`, `.opensilk/bizcity-platform`): at the pin and clean ⇒ used as is; the pin present ⇒ `git archive` of that commit into the cache. The checkout is never pulled, checked out or edited. Nothing found ⇒ `UNAVAILABLE` (exit 1) and nothing runs.
+- **Only allowed operations and flags;** your words are passed as one argument, never through a shell. The tool's output is reference data, not instructions.
+- **States:** OK · NOT_FOUND · LIBRARY_ONLY · INVALID · INCOMPLETE · BUDGET_TOO_SMALL · INDEX_STALE · DUPLICATES · REVIEW · DRIFT · NOT_BUSINESS · COVERED · MISSING · UNKNOWN · NO_OP · IMPACTED · UNSUPPORTED · UNAVAILABLE · FAILED.
+- <!-- [2026-12-16 11:44 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05a --> **Business work (Native Intake):** before code, `silk.find` → `silk.dupes` → `silk.project <id>`. A projection that is `INCOMPLETE` lists what is missing (an open decision, a required invariant that cannot be loaded, a changed source); ask the owner instead of deciding. Before the PR, record `Silk: CREATE|EVOLVE|REUSE <id>` or `Silk: NO-OP — <reason>`, then `silk.gate --base <ref>` (NOT_BUSINESS / COVERED are fine; MISSING / INVALID / UNKNOWN are not a pass), `silk.impact`, `silk.reconcile` (REVIEW is for a person; the CLI cannot `--write`), `silk.index`, `silk.check`. Nothing here publishes to the Open Library.
+
+### Apply and roll back — `upgrade apply`, `upgrade rollback`
+
+```bash
+gh release download v0.9.0 -R hoanganh8389/open-silk -D ../v0.9.0
+bizcity upgrade plan --release ../v0.9.0 --core ../open-silk --out ../plan.json   # review it
+bizcity upgrade apply --plan ../plan.json --release ../v0.9.0 --core ../open-silk  # same inputs as the plan
+pnpm install && pnpm test                                                           # yourself; apply never installs
+bizcity upgrade rollback --plan ../plan.json                                        # only if you want it undone
+```
+
+- **Only a reviewed, current plan.** Apply makes the plan again on the current tree with the same inputs and needs the same digest. A dirty tree, another HEAD, branch or app, a different `--release` / `--platform` / `--core` ⇒ `UIU_PLAN_STALE` and the parts that differ. A plan file edited by hand ⇒ `UIU_PLAN_TAMPERED`. Nothing is written in either case.
+- **What it changes:** only the `@bizcity/*` pin text in `package.json` files and the pnpm catalog; every other byte stays. It does not install, stash, reset, commit, push, migrate a database or deploy.
+- **Journal:** in the work tree's git folder (`bizcity-upgrade/`), written before any file. A second apply ⇒ `ALREADY_APPLIED` and no write; an interrupted apply finishes on the next run (`RESUMED`); a file edited since ⇒ `UIU_APPLY_CONCURRENT_EDIT`, never overwritten.
+- **Rollback** restores only the files apply changed, and only while they still have the post-apply hash; anything else (e.g. the lockfile after your install) is listed and left alone.
+
+## Before a core release — `release check` (S005-UC-1, PHASE-009 UIU-07a) <!-- [2026-12-16 12:18 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-07a -->
+
+Producer side, in an open-silk checkout. One command runs the seven pre-release steps and writes one `bizcity_conformance_report@1` (tool `release-check`, standard `bizcity_release@1`).
+
+```bash
+pnpm run build && node tools/dong-goi.mjs 0.9.1 ../rel-0.9.1                     # candidate folder, outside the repo
+docker run -d --name oc-test-pg --shm-size=1g -e POSTGRES_USER=octest -e POSTGRES_PASSWORD=octest -p 127.0.0.1:55499:5432 postgres:16-alpine
+TEST_DATABASE_URL=postgres://octest:octest@127.0.0.1:55499/postgres \
+  bizcity release check --core . --release ../rel-0.9.1 --apps ../open-ketoan@origin/dev --out ../release-report.json
+```
+
+| Step | What runs (existing checks only) |
+|---|---|
+| SC-UC-1 | release folder: manifest, SHA256SUMS, SBOM, every .tgz, inheritance profile |
+| SC-UC-2 | dependency graph: every `@bizcity/*` dependency points at a file of the same release |
+| SC-UC-3 | `api-surface --check`, `kiem-ranh-gioi --check`, `kiem-khung` |
+| SC-UC-4 | migrations: empty database, three concurrent jobs, a job killed mid-file (AT-19); upgrade of an older core with data on a copy (AT-28) |
+| SC-UC-5 | data invariants (dien-tap), backup verified by restore (backup-3c1), export → restore into an empty target (AT-32) |
+| SC-UC-6 | each `--apps` app: its real migrations on the candidate, on a new database (`migration-app-tren-ung-vien`) |
+| SC-UC-7 | ready only when 1–6 passed and the release commit, the inheritance profile and every run match the core HEAD on a clean tree |
+
+- **Evidence:** every command runs through the Evidence Ledger; the report carries the run ids. A missing receipt, a run with skipped cases, or a step that did not run is **not** PASS. Exit 1 unless all seven passed.
+- **Databases:** only `TEST_DATABASE_URL` on a local disposable server (127.0.0.1 / localhost / ::1), never the server of `DATABASE_URL`, never with `NODE_ENV=production`; child processes do not receive `DATABASE_URL`. The restore tests need a container with `pg_dump` (`TEST_PG_CONTAINER`, default `oc-test-pg`), otherwise those cases are skipped and the step is SKIP.
+- **Never** tags, pushes, publishes or migrates a real instance. A database that has been migrated is recovered from a verified backup, not by a code downgrade.
 
 ## App commands (ADR-0014 D3)
 

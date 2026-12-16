@@ -2,6 +2,57 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-16 12:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-06b -->
+- **@bizcity/testing/evidence (additive):** reads standard JUnit (vitest, jest-junit) ([PHASE-009](docs/phases/PHASE-009-UNIVERSAL-INHERITANCE-UPGRADE/README.md) UIU-06b, found in the open-cake pilot).
+  - The ledger used to read only the count comments of node:test, so a vitest run of open-cake with 221/221 passing was recorded as UNKNOWN.
+  - It now counts every `<testcase>` and cross-checks the root totals; a mismatch, a missing total or a truncated file is still UNKNOWN.
+  - `runner` says `vitest`; `compare` names a vitest case by the file in `classname` and treats `<error>` as a failure.
+  - New exports: `parseJunit`, `junitRunner`. `parseNodeJunit` is unchanged.
+
+<!-- [2026-12-16 12:18 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-07a -->
+- **CLI (K1, additive):** `bizcity release check` ([PHASE-009](docs/phases/PHASE-009-UNIVERSAL-INHERITANCE-UPGRADE/README.md) UIU-07a, S005-UC-1).
+  - Seven pre-release steps, one `bizcity_conformance_report@1` (tool `release-check`, standard `bizcity_release@1`; schema extended in bizcity-platform #272). Reuses `checkRelease`, `api-surface`, `kiem-ranh-gioi`, `kiem-khung`, the AT-19 / AT-28 / AT-32 / backup / dien-tap suites and `migration-app-tren-ung-vien`.
+  - Every command runs through the Evidence Ledger; the report carries run ids, the core commit, the release commit and both inheritance-profile digests, and fails when they do not match.
+  - SKIP, a missing receipt or a run with skipped cases is never PASS. Database steps run only on a local disposable server that is not the `DATABASE_URL` server; children never get `DATABASE_URL`. Nothing is tagged, pushed or published.
+  - First full run: ĐẠT 7/7 on a local candidate from `b44d651c` (not published), including open-ketoan origin/dev migrations on the candidate.
+
+<!-- [2026-12-16 11:53 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-06a -->
+- **@bizcity/testing/evidence (additive):** `bizcity-evidence compare <baseline> <candidate>` and `compareRuns` / `failedCases` ([PHASE-009](docs/phases/PHASE-009-UNIVERSAL-INHERITANCE-UPGRADE/README.md) UIU-06a).
+  - Compares failed cases from each run's JUnit report and reports NEW / EXISTING / FIXED.
+  - Exit codes: CLEAR 0, REGRESSION 1, UNKNOWN 3. A fix plus a new break with the same counts is still a REGRESSION.
+  - UNKNOWN, never CLEAR, when a run has only counts, the commands differ, a receipt fails `verify`, or a run is missing.
+  - `run --compare <run_id>` records `relations.comparison_run_id` (field already in `bizcity_verification_run@1`). No new store, no schema change.
+
+<!-- [2026-12-16 11:44 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05a -->
+- **CLI (K1, additive):** Native Intake through `bizcity tool` ([PHASE-009](docs/phases/PHASE-009-UNIVERSAL-INHERITANCE-UPGRADE/README.md) UIU-05a):
+  - `silk.gate` now always runs with `--json` and reports NOT_BUSINESS / COVERED / MISSING / INVALID / UNKNOWN. The text mode of the tool exits 0, so a MISSING decision used to show as OK.
+  - New operations `silk.show`, `silk.impact` (NO_OP · IMPACTED) and `silk.readme` (writes the README block).
+  - `silk.find` with hits only in the Open Library ⇒ LIBRARY_ONLY.
+  - `silk.project` / `neuralese.project` ⇒ INCOMPLETE, with each gap named, when the projection carries open decisions, required invariants that could not be loaded, unresolved conflicts or changed sources. The tool alone said OK.
+  - `upgrade plan` states that it compares Silk ids only and names the commands that check content.
+  - New acceptance `silk-intake.test.mjs` runs the real pinned Silk tooling on a sample app (UIU-AT-09, 10, 12, 13). Without the tooling it is SKIPPED with the reason, never passed.
+
+<!-- [2026-12-16 11:20 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-04a -->
+- **CLI (K1, additive):** `bizcity tool list` and `bizcity tool run <operation> …` ([PHASE-009](docs/phases/PHASE-009-UNIVERSAL-INHERITANCE-UPGRADE/README.md) UIU-04a, ADR-0019 D9). Runs Silk / Neuralese / Library tooling of bizcity-platform at the commit pinned by this CLI's own `inheritance.json` (now shipped in the package, moved from `tools/`). The tool comes from a verified cache, or a checkout at the pin, or a `git archive` of the pin. It never pulls or picks another version: if none is found ⇒ UNAVAILABLE. Only allowlisted operations and flags; input is passed as argv, output is data. Explicit states: NOT_FOUND, BUDGET_TOO_SMALL, INDEX_STALE, DUPLICATES, UNSUPPORTED…
+  - The tar reader of `release-check.mjs` is now `tarEntries` (also reads pax `x` headers); `tgzEntries` is unchanged for callers.
+  - Live on copies: open-ketoan `silk.project` budget 40 ⇒ BUDGET_TOO_SMALL, card at 400 ⇒ OK; `library.search` for open-cake (core 0.8.1) ⇒ INDEX_STALE: the Open Library has no index for 0.8.1 / 0.9.0 yet.
+
+<!-- [2026-12-16 11:01 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-03b -->
+- **Docs:** PHASE-009 UIU-03b — open-ketoan #1916, open-cake #54 and open-kiot #48 carry the managed block of bizcity-platform `07fa723b` (dupes, reconcile). open-ketoan's own LINT-14 note, previously inside the block, now sits just after it. Q009-13 recorded.
+
+<!-- [2026-12-16 09:33 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-03a -->
+- **Inheritance profile:** Platform tooling pin moved to `07fa723b` (bizcity-platform #265: the managed block now names `silk.mjs dupes` before a new Silk and `silk.mjs reconcile` when its sources change); block digest `71040cc020ba…`. `tools/kiem-ke-thua.mjs` ĐẠT against real Platform and AgentLess checkouts. open-silk's own `AGENTS.md` block synced with `agents-block.mjs --write` (nothing outside the block changed).
+
+<!-- [2026-12-16 09:16 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-01a -->
+- **Release (additive):** `release-manifest.json` gains an optional `inheritance` profile (`bizcity_inheritance_profile@0`, [PHASE-009](docs/phases/PHASE-009-UNIVERSAL-INHERITANCE-UPGRADE/README.md) UIU-01a, ADR-0019 D2 / Q009-11). It pins Platform tooling (`a87a16c1`, tested core [0.9.0, 0.10.0)), AgentLess `v0.1.1` (`94f4d4b8`) and the managed AGENTS block digest, and lists capabilities for all six dimensions by operation ids of a CLI allowlist. `dong-goi` embeds it from `tools/inheritance.json`; `checkRelease` validates it when present; a release without it stays valid (v0.9.0's own checker passes a release that carries it; Platform's Neuralese reader returns OK for both).
+  - `tools/kiem-ke-thua.mjs` checks the profile against real checkouts (origin repo, commit, block digest at that commit, AgentLess tag); a missing checkout is reported as not checked, never as passed.
+  - `upgrade plan --release`: the managed block is compared with the profile's pinned digest without a Platform checkout.
+
+<!-- [2026-12-16 08:58 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-02c -->
+- **CLI (K1, additive):** `bizcity upgrade apply --plan <file>` and `bizcity upgrade rollback --plan <file>` ([PHASE-009](docs/phases/PHASE-009-UNIVERSAL-INHERITANCE-UPGRADE/README.md) UIU-02c, ADR-0019 D8). Apply re-plans with the same inputs and refuses a stale or edited plan, a dirty tree or a release without provenance; it then rewrites only the `@bizcity/*` pins, journalled in the git folder. Second apply changes nothing; an interrupted apply resumes; rollback restores only unchanged owned files. No install, commit, push or database step.
+  - `upgrade plan --core <open-silk>`: release provenance = source commit equals tag `v<version>` (Q009-9); `apply.allowed` is now computed from the blocking reasons; plan changes name the file they edit (`pnpm-workspace.yaml` for catalog pins).
+  - Pilot copies with real v0.9.0 assets: open-cake 3 files / 6 pins, open-kiot 5 files / 9 pins applied, re-applied (0 bytes) and rolled back to a clean tree; open-ketoan already at 0.9.0 ⇒ nothing to apply.
+
 <!-- [2026-12-15 04:15 PM Võ Hoàng] PHASE-008 SUC-01a (đóng góp) -->
 - **Added (`@bizcity/web-shell` `DataGrid`; K1, patch):** what open-ketoan's grid has and Silk lacked, before the open-ketoan swap (SUC-01b = S047-45).
   - `sortable`: in client mode a header button sorts ascending → descending → off; `noSort` columns excluded; `aria-sort` set. `defaultSort` opens the grid sorted. Off by default, so existing grids keep their markup. Server mode is unchanged.

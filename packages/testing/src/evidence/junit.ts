@@ -21,6 +21,8 @@ export interface CaseCounts {
   cancelled: number;
 }
 
+// [2026-12-16 12:27 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-06b — app chạy vitest (open-cake, open-kiot, open-ketoan): JUnit CHUẨN không có chú thích đếm của node:test ⇒ đếm từng <testcase>
+//   rồi đối chiếu với tổng ở thẻ gốc (tests, failures + errors); thiếu tổng hay lệch ⇒ null (UNKNOWN), không bao giờ đoán.
 const KEYS = ['tests', 'pass', 'fail', 'cancelled', 'skipped', 'todo'] as const;
 type Raw = Partial<Record<(typeof KEYS)[number], number>>;
 
@@ -40,6 +42,50 @@ export function parseNodeJunit(xml: string): CaseCounts | null {
   const r: Raw = {};
   for (const k of KEYS) { const m = new RegExp(`<!-- ${k} (\\d+) -->`).exec(xml); if (m?.[1] !== undefined) r[k] = Number(m[1]); }
   return toCounts(r);
+}
+
+const rootNumber = (root: string, k: string): number | null => { const m = new RegExp(`\\s${k}="(\\d+)"`).exec(root); return m ? Number(m[1]) : null; };
+
+/** Tổng khai ở thẻ gốc: số ca và số ca hỏng (failures + errors); thiếu `tests` hoặc báo cáo cụt ⇒ null. */
+function rootTotals(xml: string): { tests: number; failed: number } | null {
+  const root = /<testsuites\b((?:[^>"]|"[^"]*")*)>/.exec(xml)?.[1];
+  if (root === undefined || !/<\/testsuites>\s*$/.test(xml)) return null;
+  const tests = rootNumber(root, 'tests');
+  return tests === null ? null : { tests, failed: (rootNumber(root, 'failures') ?? 0) + (rootNumber(root, 'errors') ?? 0) };
+}
+/** Đếm từng <testcase>: hỏng (<failure> / <error>), bỏ qua (<skipped>). */
+function tally(xml: string): { total: number; failed: number; skipped: number } {
+  const t = { total: 0, failed: 0, skipped: 0 };
+  for (const m of xml.matchAll(/<testcase\b(?:[^>"]|"[^"]*")*?(?:\/>|>([\s\S]*?)<\/testcase>)/g)) {
+    const body = m[1] ?? ''; t.total += 1;
+    if (/<(failure|error)\b/.test(body)) t.failed += 1; else if (/<skipped\b/.test(body)) t.skipped += 1;
+  }
+  return t;
+}
+/** JUnit chuẩn (vitest, jest-junit…): đếm ca; số ca và số ca hỏng phải khớp tổng ở thẻ gốc. */
+function parseStandardJunit(xml: string): CaseCounts | null {
+  const root = rootTotals(xml);
+  if (!root) return null;
+  const { total, failed, skipped } = tally(xml);
+  if (total !== root.tests || failed !== root.failed) return null;
+  return { level: 'case', total, passed: total - failed - skipped, failed, skipped, todo: 0, cancelled: 0 };
+}
+
+/**
+ * Case counts from a JUnit report: node:test (count comments) or a standard one (vitest, jest-junit), cross-checked against its root totals. null = unreadable.
+ * @bizcity-role TST
+ */
+export function parseJunit(xml: string): CaseCounts | null {
+  return parseNodeJunit(xml) ?? parseStandardJunit(xml);
+}
+
+/**
+ * Which runner wrote a JUnit report: `node:test`, `vitest` or `junit` (another standard writer).
+ * @bizcity-role TST
+ */
+export function junitRunner(xml: string): string {
+  if (/<!-- tests \d+ -->/.test(xml)) return 'node:test';
+  return /<testsuites\b[^>]*\bname="vitest tests"/.test(xml) ? 'vitest' : 'junit';
 }
 
 /**
