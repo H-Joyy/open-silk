@@ -8,8 +8,8 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { locatePlatform, runOperation } from '../src/toolchain.mjs';
-import { OPERATIONS } from '../src/inheritance.mjs';
+import { locatePlatform, profileDigestOf, runOperation } from '../src/toolchain.mjs';
+import { loadInheritanceSource, OPERATIONS } from '../src/inheritance.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PLATFORM = process.env.BIZCITY_PLATFORM_DIR ?? path.resolve(HERE, '../../../../bizcity-platform');
@@ -28,6 +28,9 @@ test('allowlist: intake.start writes (receipt in the app), intake.report and int
   assert.equal(OPERATIONS['intake.gate'].writes, false);
   assert.ok(!OPERATIONS['intake.report'].options.includes('--out'), 'the report goes to stdout, never to a file outside the app');
   assert.deepEqual(OPERATIONS['intake.report'].fileOptions, ['--review']);
+  // [2026-12-16 02:15 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05b — commit Platform + băm hồ sơ do CLI điền (bizcity-platform #283), người dùng không khai
+  assert.equal(OPERATIONS['intake.report'].stamp, true);
+  for (const k of ['--profile', '--platform-commit']) assert.ok(!OPERATIONS['intake.report'].options.includes(k), `${k} is filled by the CLI`);
 });
 
 test('start before code ⇒ receipt; report proves "before code" by Git ancestry; files outside the app refused', { skip }, () => {
@@ -50,6 +53,12 @@ test('start before code ⇒ receipt; report proves "before code" by Git ancestry
   assert.equal(rep.initial_decision.decision, 'CREATE');
   assert.equal(rep.initial_decision.ancestor_of_code, true, 'receipt commit is an ancestor of the first code commit');
   assert.equal(JSON.parse(readFileSync(receipt, 'utf8')).task_id ?? rep.task.task_id, 'NT-1');
+  const profile = loadInheritanceSource();
+  assert.equal(rep.environment.platform_commit, profile.platform_tooling.commit, 'the pinned commit, not "unknown" from the cache');
+  assert.equal(rep.environment.profile_digest, profileDigestOf(profile));
+  assert.equal(r.stderr, '', 'no git noise from the cache');
+  assert.throws(() => run('intake.report', { task: 'NT-1', 'platform-commit': 'a'.repeat(40) }), /--platform-commit is not allowed/);
+  assert.throws(() => run('intake.report', { task: 'NT-1', profile: 'sha256:x' }), /--profile is not allowed/);
 
   assert.throws(() => run('intake.report', { task: 'NT-1', review: '../outside.json' }), /outside the app/);
   const otherDrive = process.platform === 'win32' ? `${app[0] === 'Z' ? 'Y' : 'Z'}:\\review.json` : '/etc/review.json';

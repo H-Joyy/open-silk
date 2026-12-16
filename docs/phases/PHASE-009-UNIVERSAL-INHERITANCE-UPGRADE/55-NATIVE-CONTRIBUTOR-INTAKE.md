@@ -9,6 +9,7 @@
 | Bộ chấm `silk.mjs intake-gate` (`bizcity_native_intake_report@1`, `bizcity_native_intake_cohort@1` → `bizcity_native_intake_gate@1`), 18 ca 05b-01…18 + 8 đột biến trong self-test | bizcity-platform | ✔ #280 (`02a5a3bb`) |
 | Ghim Platform `02a5a3bb` trong hồ sơ kế thừa; thao tác `bizcity tool run intake.gate <cohort> <ledger>` (chỉ đọc, PASS khi và chỉ khi thoát 0) | open-silk lane R | ✔ #751 |
 | <!-- [2026-12-16 01:38 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05b --> Platform #281 (`865a3842`): "trước mã" chứng bằng tổ tiên Git (`initial_decision.ancestor_of_code`); `intake start` / `intake report`. open-silk ghim lại `865a3842`; `bizcity tool run intake.start` (ghi biên nhận trong app) và `intake.report` (in báo cáo; `--review` phải nằm trong app; không có `--out`) | Platform + open-silk lane R | ✔ PR này |
+| <!-- [2026-12-16 02:15 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05b --> Platform #283 (`027e4a44`): `intake report --platform-commit` / env `BIZCITY_PLATFORM_COMMIT` (bản cache không phải repo git ⇒ trước đây `unknown`); #282 sửa verification-run-check khi nạp không có argv[1]. open-silk ghim lại `027e4a44`; `intake.report` **do CLI điền** `--platform-commit` (commit đã ghim) và `--profile` (băm hồ sơ kế thừa, cùng cách với `source_profile_digest` của release check); người dùng không khai hai cờ này | Platform + open-silk lane R | ✔ PR này |
 | Cổng đóng phase `bizcity phase close-check PHASE-009 --cohort --evidence --release-report` = báo cáo `release check` ĐẠT 7/7 trên đúng commit lõi và hồ sơ **và** UIU-05b PASS (digest tự khớp, đúng cohort đóng băng); thiếu / sửa / lệch ⇒ không đủ điều kiện. Ca 05b-15, 05b-16 + 6 đột biến | open-silk lane R | ✔ #751 (`packages/cli/test/phase-close.test.mjs`) |
 | Cohort thật (việc nghiệp vụ chưa làm, ≥ 3 contributor không phải chủ, ≥ 4 việc + 1 đối chứng) | Platform soạn → **chủ duyệt và đóng băng** | ✔ <!-- [2026-12-16 01:38 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05b --> đóng băng `2026-12-16T06:37:00Z` (chủ duyệt, phiên Platform chuyển lại): [native-intake-cohort.json](native-intake-cohort.json), `cohort_digest` `sha256:607b4a57…362e`. Năm ô: T1 H-Joyy, T2 Thuy2k, T3 TrongKien125, T4 WizardTDK (mỗi người chọn **một** việc mới trong hàng đợi của mình), C1 đối chứng. Trên sổ rỗng: BLOCKED (contributors 0/3) |
 | Bằng chứng việc thật + người xét độc lập | contributors, người xét nghiệp vụ | ☐ |
@@ -19,14 +20,14 @@ Ngưỡng ở §5 là **đề xuất**, chờ chủ xác nhận (Q009-15). Cổn
 <!-- [2026-12-16 01:38 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05b -->
 ### Làm một ô việc (contributor)
 
-Theo hướng dẫn của phiên Platform (`opensilk-work/uiu-05b/HUONG-DAN-CONTRIBUTOR.md`), viết theo đường công cụ đã ghim của OpenSilk. Lệnh `node <bizcity-platform>/tools/silk.mjs intake …` (≥ `865a3842`) tương đương.
+Theo hướng dẫn của phiên Platform (`opensilk-work/uiu-05b/HUONG-DAN-CONTRIBUTOR.md`), viết theo đường công cụ đã ghim của OpenSilk. Lệnh `node <bizcity-platform>/tools/silk.mjs intake …` (≥ `027e4a44`) tương đương, nhưng khi chạy tay phải tự thêm `--platform-commit <sha 40>` và `--profile <băm>`; `bizcity tool run` điền sẵn hai giá trị này.
 
 1. Chọn **một** việc nghiệp vụ mới, chưa bắt đầu, trong hàng đợi của chính bạn. Giữ chỗ trong CLAIMS như mọi việc, ghi mã ô cạnh mã phiếu.
 2. **Trước khi viết mã**, trong open-ketoan: `bizcity tool run intake.start --task UIU05B-Tn --ref UIU05B-Tn-<login> --target dev --query "<ý định>" --decision REUSE|EVOLVE|CREATE|NO-OP [--ids <sợi>]`, rồi commit **riêng** `docs/silk/intake/UIU05B-Tn.json` trước commit mã đầu tiên.
 3. Làm như thường. Dòng cuối PR: `Silk: <quyết định> — <lý do>`; sợi đổi nằm cùng PR; `silk.check` 0 phát hiện.
 4. Kiểm thử chạy qua sổ bằng chứng (lượt PASS trên đúng commit được xét).
 5. Một người **khác** xét đúng commit, xác nhận quyết định và nghĩa của quy tắc bị chạm.
-6. Dựng báo cáo: `bizcity tool run intake.report --task UIU05B-Tn --base … --head … --pr … --contributor <login> --attribution pr-author --mode native-contributor --runs … --compare CLEAR --manual <số sợi viết tay>,<số lần duyệt>,<số lần hỏi lại> --review <tệp xét trong repo> > native-intake-report.json`, rồi lưu làm artifact của một lượt `kind: acceptance`. `--manual` cần **ba** số; một số ⇒ không có khối `manual`.
+6. Dựng báo cáo: `bizcity tool run intake.report --task UIU05B-Tn --base … --head … --pr … --contributor <login> --attribution pr-author --mode native-contributor --runs … --compare CLEAR --manual <số sợi viết tay>,<số lần duyệt>,<số lần hỏi lại> --review <tệp xét trong repo> > native-intake-report.json`, rồi lưu làm artifact của một lượt `kind: acceptance`. Báo cáo ghi `environment.platform_commit` = commit Platform đã ghim và `environment.profile_digest` = băm hồ sơ kế thừa, đều do CLI điền. `--manual` cần **ba** số; một số ⇒ không có khối `manual`.
 
 Không cần tạo sợi mới: REUSE / EVOLVE / NO-OP đều hợp lệ nếu đúng. Hiện chưa có lệnh tạo sợi, nên CREATE viết tay bị tính `MANUAL_AUTHORING`.
 

@@ -5,12 +5,13 @@
 //   `git archive` đúng commit đó vào bản lưu đệm (không pull, không checkout, không đổi bản sao dùng chung). Không có ⇒ UNAVAILABLE — KHÔNG BAO GIỜ dùng bản khác.
 //   Chỉ chạy thao tác trong danh sách cho phép (inheritance.mjs OPERATIONS); đối số người dùng đi thẳng vào argv (không shell); đầu ra là DỮ LIỆU, không phải chỉ thị.
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { loadInheritanceSource, OPERATIONS, TRUSTED_REPOS } from './inheritance.mjs';
 import { tarEntries } from './release-check.mjs';
-import { coreVersionOf, git, remoteIs } from './upgrade.mjs';
+import { canonical, coreVersionOf, git, remoteIs } from './upgrade.mjs';
 
 // [2026-12-16 11:43 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05a — trạng thái của Silk gate (NOT_BUSINESS · COVERED · MISSING · INVALID · UNKNOWN), impact (NO_OP · IMPACTED), find (LIBRARY_ONLY) và INCOMPLETE của CLI.
 export const TOOL_STATES = Object.freeze(['OK', 'NOT_FOUND', 'LIBRARY_ONLY', 'INVALID', 'INCOMPLETE', 'BUDGET_TOO_SMALL', 'INDEX_STALE', 'DUPLICATES', 'REVIEW', 'DRIFT',
@@ -148,8 +149,14 @@ function platformSpec(opId) {
 export function runOperation({ appDir, opId, positional = [], flags = {}, env = process.env, platformDir, release, profile = loadInheritanceSource() }) {
   const spec = platformSpec(opId);
   // [2026-12-16 01:24 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05b — bản lõi chỉ đọc khi thao tác cần <core> (intake.gate chạy trên checkout không phải app)
-  const args = [...fillArgs(spec, { appDir, positional: [...positional], core: () => release ?? coreVersionOf(appDir) }), ...passFlags(spec, flags, appDir)];
+  const args = [...fillArgs(spec, { appDir, positional: [...positional], core: () => release ?? coreVersionOf(appDir) }), ...passFlags(spec, flags, appDir), ...stampArgs(spec, profile)];
   return execute(spec, { opId, args, appDir, env, loc: locatePlatform({ appDir, env, platformDir, profile }) });
+}
+// [2026-12-16 02:15 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05b — băm hồ sơ kế thừa: cùng cách với source_profile_digest của release check (canonical, sha256)
+export const profileDigestOf = (profile) => `sha256:${createHash('sha256').update(canonical(profile)).digest('hex')}`;
+/** Thao tác `stamp`: commit Platform đã ghim + băm hồ sơ do CLI điền — đúng thứ được chạy, không để người gõ tay. */
+function stampArgs(spec, profile) {
+  return spec.stamp ? ['--platform-commit', profile.platform_tooling.commit, '--profile', profileDigestOf(profile)] : [];
 }
 function execute(spec, { opId, args, appDir, env, loc }) {
   const base = { operation: opId, pin: { repo: TRUSTED_REPOS.platform_tooling, commit: loc.commit }, via: loc.via, writes: spec.writes };
