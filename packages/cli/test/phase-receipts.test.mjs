@@ -5,12 +5,12 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { planDigest, upgradePlan } from '../src/upgrade.mjs';
-import { planMetrics, planReceipts } from '../src/phase-receipts.mjs';
+import { planMetrics, planReceipts, toolMetrics, toolReceipt, toolReceipts } from '../src/phase-receipts.mjs';
 import { phaseScoreboard, renderScoreboard } from '../src/phase-scoreboard.mjs';
 import { phaseClosure } from '../src/phase-close.mjs';
 
@@ -95,4 +95,52 @@ test('UIU-09b CLI: --plan repeats for the scoreboard; upgrade apply still takes 
   const app = makeApp('cake');
   const r = spawnSync(process.execPath, [BIN, 'upgrade', 'apply', '--plan', 'a.json', '--plan', 'b.json', '--json'], { cwd: app, encoding: 'utf8' });
   assert.equal(r.status, 2, r.stdout + r.stderr); assert.match(r.stdout + r.stderr, /needs one --plan/);
+});
+
+// ── biên nhận công cụ (silk.check) — [2026-12-16 11:53 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-09b ──
+const PIN = { repo: 'hoanganh8389/bizcity-platform', commit: '0'.repeat(40) };
+const silkRun = (findings, status = findings ? 'INVALID' : 'OK') => ({ operation: 'silk.check', pin: PIN, status, exit: findings ? 1 : 0, output: `SILK: 3 tệp, ${findings} phát hiện — ${findings ? 'KHÔNG ĐẠT' : 'ĐẠT'}\n` });
+const rcpt = (dir, name, result) => toolReceipt({ appDir: dir, appName: name, result });
+
+test('UIU-09b silk.check receipts ⇒ Knowledge Integrity = findings of the pinned checker, per app; untrustworthy receipts rejected', () => {
+  const ok = rcpt(makeApp('cake'), 'cake', silkRun(0)); const bad = rcpt(makeApp('kiot'), 'kiot', silkRun(2));
+  const dirtyDir = makeApp('dirty'); put(dirtyDir, 'x.txt', 'uncommitted');
+  const rc = toolReceipts([{ file: 'cake.json', receipt: ok }, { file: 'kiot.json', receipt: bad },
+    { file: 'edited.json', receipt: { ...bad, output: 'SILK: 3 tệp, 0 phát hiện — ĐẠT\n' } }, { file: 'dirty.json', receipt: rcpt(dirtyDir, 'dirty', silkRun(0)) },
+    { file: 'nopin.json', receipt: rcpt(makeApp('np'), 'np', { ...silkRun(0), pin: null }) }]);
+  const why = Object.fromEntries(rc.rejected.map((x) => [x.file, x.reason]));
+  assert.match(why['edited.json'], /digest does not match/); assert.match(why['dirty.json'], /dirty tree/); assert.match(why['nopin.json'], /pinned commit/);
+  assert.deepEqual(rc.accepted.map((a) => a.app), ['cake', 'kiot']);
+  const k = toolMetrics(rc).knowledge_integrity;
+  assert.equal(k.status, 'MEASURED'); assert.equal(k.value, 2); assert.deepEqual(k.apps.map((a) => [a.app, a.files, a.findings]), [['cake', 3, 0], ['kiot', 3, 2]]);
+  const r = phaseScoreboard({ closure: closure(), intake: null, cohort: null, tools: rc });
+  assert.equal(byId(r).knowledge_integrity.value, 2);
+  assert.match(renderScoreboard(r), /tool receipt {2}cake silk\.check @ /); assert.match(renderScoreboard(r), /REJECTED edited\.json: digest/);
+});
+
+test('UIU-09b silk.check that did not report (tool failed, unreadable output) ⇒ UNKNOWN, never 0; a second receipt for the same app is rejected; none ⇒ UNKNOWN as before', () => {
+  const app = makeApp('cake');
+  const failed = toolReceipts([{ file: 'f.json', receipt: rcpt(app, 'cake', { ...silkRun(0), status: 'FAILED', output: 'boom' }) }]);
+  assert.match(toolMetrics(failed).knowledge_integrity.reason, /did not report a result for cake/);
+  const same = rcpt(app, 'cake', silkRun(0));
+  assert.match(toolReceipts([{ file: 'a.json', receipt: same }, { file: 'b.json', receipt: same }]).rejected[0].reason, /more than one silk\.check receipt/);
+  assert.equal(toolMetrics(toolReceipts([])), null);
+  const empty = rcpt(makeApp('bare'), 'bare', { ...silkRun(0), output: 'SILK: 0 tệp, 0 phát hiện — KHÔNG CÓ GÌ ĐỂ KIỂM\n' });
+  assert.match(toolMetrics(toolReceipts([{ file: 'e.json', receipt: empty }])).knowledge_integrity.reason, /no Silk file to check in bare/, 'nothing to check is not 0 findings');
+  const mixed = toolMetrics(toolReceipts([{ file: 'e.json', receipt: empty }, { file: 'c.json', receipt: rcpt(app, 'cake', silkRun(1)) }])).knowledge_integrity;
+  assert.equal(mixed.value, 1); assert.deepEqual(mixed.not_checked, ['bare']); assert.deepEqual(mixed.apps.map((a) => a.app), ['cake']);
+  assert.match(byId(phaseScoreboard({ closure: closure(), intake: null, cohort: null })).knowledge_integrity.reason, /--tool-receipt/);
+});
+
+const PLATFORM = process.env.BIZCITY_PLATFORM_DIR;
+test('UIU-09b CLI: tool run silk.check --receipt writes a receipt outside the app with the pinned tool commit; inside the app is refused', { skip: PLATFORM ? false : 'BIZCITY_PLATFORM_DIR not set — the pinned tool cannot run — SKIP, not PASS' }, () => {
+  const app = makeApp('cake'); const out = path.join(tmp(), 'silk.json');
+  const run = (receipt) => spawnSync(process.execPath, [BIN, 'tool', 'run', 'silk.check', '--platform', PLATFORM, '--receipt', receipt, '--json'], { cwd: app, encoding: 'utf8', env: { ...process.env, OPENSILK_CACHE_DIR: path.join(tmp(), 'cache') }, timeout: 300_000 });
+  const r = run(out);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const rc = toolReceipts([{ file: out, receipt: JSON.parse(readFileSync(out, 'utf8')) }]);
+  assert.equal(rc.rejected.length, 0, JSON.stringify(rc.rejected)); assert.match(rc.accepted[0].pin, /^[0-9a-f]{40}$/);
+  assert.match(toolMetrics(rc).knowledge_integrity.reason, /no Silk file to check in cake/, 'the real checker on an app with no Silk: not counted as 0');
+  const inside = run(path.join(app, 'r.json'));
+  assert.equal(inside.status, 2, inside.stdout + inside.stderr); assert.match(inside.stdout + inside.stderr, /inside the app folder/);
 });

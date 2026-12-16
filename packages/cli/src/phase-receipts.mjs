@@ -2,7 +2,8 @@
 // [2026-12-16 11:31 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-09b — biên nhận theo app cho bảng chỉ số: kế hoạch `bizcity upgrade plan --out`.
 //   Chỉ nhận kế hoạch tin được: đúng khuôn, digest tính lại khớp (sửa tay ⇒ loại), cây git sạch ở một commit, một kế hoạch cho mỗi app.
 //   Kế hoạch bị loại không bao giờ thành số đo; lý do loại được in ra. Không có biên nhận nào ⇒ chỉ số vẫn UNKNOWN có lý do.
-import { PLAN_FORMAT, planDigest } from './upgrade.mjs';
+import { canonical, gitState, PLAN_FORMAT, planDigest } from './upgrade.mjs';
+import { sha256 } from './release-check.mjs';
 
 export const PLAN_SOURCE = '`bizcity upgrade plan --out` receipts (digest re-checked)';
 const INSTRUCTION_CODES = new Set(['UIU_AGENTS_MISSING', 'UIU_BLOCK_MISSING', 'UIU_BLOCK_BROKEN', 'UIU_BLOCK_DRIFT']);
@@ -72,4 +73,51 @@ function coverage(acc) {
 export function planMetrics(receipts) {
   if (!receipts.accepted.length) return null;
   return { verified_inheritance_coverage: coverage(receipts.accepted), pin_drift: pinDrift(receipts.accepted), managed_instruction_drift: instructionDrift(receipts.accepted) };
+}
+
+// ── biên nhận công cụ — [2026-12-16 11:53 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-09b ──
+//   `bizcity tool run <op> --receipt <file>` ghi: app, commit (cây sạch hay không), thao tác, commit công cụ đã ghim, trạng thái, đầu ra, digest.
+//   Bảng chỉ số đọc silk.check ⇒ Knowledge Integrity (số phát hiện của bộ kiểm Silk ghim). Luật nhận giống kế hoạch.
+export const TOOL_RECEIPT_FORMAT = 'opensilk-tool-receipt/0';
+export const TOOL_SOURCE = '`bizcity tool run silk.check --receipt` receipts (digest re-checked)';
+const receiptDigest = (r) => { const { digest, file, ...body } = r; return `sha256:${sha256(canonical(body))}`; }; // eslint-disable-line no-unused-vars
+
+/** Biên nhận một lượt `tool run` (không chứa đường dẫn máy, không giờ). */
+export function toolReceipt({ appDir, appName, result }) {
+  const body = { format: TOOL_RECEIPT_FORMAT, app: { name: appName ?? null }, git: gitState(appDir), operation: result.operation, pin: result.pin ?? null, status: result.status, exit: result.exit ?? null, output: result.output ?? '' };
+  return { ...body, digest: receiptDigest(body) };
+}
+const TOOL_REJECT_RULES = [
+  [(r) => !r || typeof r !== 'object', () => 'not a JSON object'],
+  [(r) => r.format !== TOOL_RECEIPT_FORMAT, (r) => `format ${JSON.stringify(r.format)} ≠ ${TOOL_RECEIPT_FORMAT}`],
+  [(r) => r.digest !== receiptDigest(r), () => 'digest does not match the content (edited after it was written)'],
+  [(r) => !r.git?.available || !r.git.head, () => 'not run in a git work tree'],
+  [(r) => !r.git.clean, (r) => `run on a dirty tree (${r.git.changed} uncommitted) — not a commit`],
+  [(r) => !r.pin?.commit, () => 'tool not run at a pinned commit'],
+];
+/** `items` = [{ file, receipt }] ⇒ { accepted, rejected }; một biên nhận cho mỗi (app, thao tác). */
+export function toolReceipts(items = []) {
+  const accepted = []; const rejected = [];
+  for (const { file, receipt: r } of items) {
+    const hit = TOOL_REJECT_RULES.find(([bad]) => bad(r));
+    if (hit) rejected.push({ file, reason: hit[1](r) });
+    else accepted.push({ file, app: appKey(r), operation: r.operation, head: r.git.head, pin: r.pin.commit, receipt: r });
+  }
+  const key = (a) => `${a.app} ${a.operation}`;
+  const n = new Map(); for (const a of accepted) n.set(key(a), (n.get(key(a)) ?? 0) + 1);
+  for (const a of accepted.filter((x) => n.get(key(x)) > 1)) rejected.push({ file: a.file, reason: `more than one ${a.operation} receipt for app ${a.app}` });
+  return { accepted: accepted.filter((a) => n.get(key(a)) === 1), rejected };
+}
+const SILK_LINE = /SILK: (\d+) tệp, (\d+) phát hiện/;
+/** Knowledge Integrity từ silk.check: tổng phát hiện; đầu ra không đọc được hoặc trạng thái khác OK / INVALID ⇒ UNKNOWN. */
+export function toolMetrics(receipts) {
+  const silk = receipts.accepted.filter((a) => a.operation === 'silk.check');
+  if (!silk.length) return null;
+  const apps = silk.map((a) => { const m = SILK_LINE.exec(a.receipt.output); return { app: a.app, head: a.head.slice(0, 12), ok: ['OK', 'INVALID'].includes(a.receipt.status) && Boolean(m), files: m ? Number(m[1]) : null, findings: m ? Number(m[2]) : null }; });
+  const bad = apps.filter((a) => !a.ok);
+  if (bad.length) return { knowledge_integrity: { status: 'UNKNOWN', value: null, source: TOOL_SOURCE, reason: `silk.check did not report a result for ${bad.map((a) => a.app).join(', ')}` } };
+  // 0 tệp Silk = "không có gì để kiểm": không phải 0 phát hiện — loại khỏi số đo, nêu tên
+  const checked = apps.filter((a) => a.files > 0); const empty = apps.filter((a) => a.files === 0).map((a) => a.app);
+  if (!checked.length) return { knowledge_integrity: { status: 'UNKNOWN', value: null, source: TOOL_SOURCE, reason: `no Silk file to check in ${empty.join(', ')}` } };
+  return { knowledge_integrity: { status: 'MEASURED', value: checked.reduce((n, a) => n + a.findings, 0), source: TOOL_SOURCE, apps: checked.map(({ ok, ...a }) => a), not_checked: empty, note: `findings of the pinned Silk checker; cycles and lost inherited invariants only as far as it checks them${empty.length ? `; no Silk to check (not counted): ${empty.join(', ')}` : ''}` } }; // eslint-disable-line no-unused-vars
 }
