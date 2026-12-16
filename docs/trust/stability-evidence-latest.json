@@ -1,0 +1,238 @@
+{
+  "tool": "tools/stability-maturity.mjs",
+  "catalog": "0.1-draft",
+  "rubric": "M0-M5 0.1-draft",
+  "commit": "ef11dd92b60cafafafa2ad4142dd01c568553d41",
+  "dirty": false,
+  "node": "v24.15.0",
+  "db": true,
+  "at": "2026-12-16T14:56:10.624Z",
+  "files": {
+    "packages/platform/test/stab-si01-tenant-isolation.test.mjs": {
+      "sha": "0d557ae38a612c5bf32dccd1da288c806fdebe63666b00e022b1e47946221109",
+      "exit": 0,
+      "run_id": "20261216T145610678Z-3ef14a2e2ba4df4d",
+      "run_status": "PASS",
+      "tests": [
+        {
+          "name": "STAB SI-01 positive: cùng đơn vị thì đọc / ghi chú / chuyển trạng thái được (đầu dò không chặn nhầm)",
+          "status": "pass"
+        },
+        {
+          "name": "STAB SI-01 systematic: 48 thao tác chéo đơn vị sinh từ seed 20261216 (3 đơn vị × 4 loại thao tác) ⇒ không thao tác nào vượt đơn vị",
+          "status": "pass"
+        },
+        {
+          "name": "STAB SI-01 negative: tắt RLS của business_documents (CSDL thử) ⇒ đầu đọc quên lọc lộ dữ liệu, thuộc tính bắt được; bật lại thì sạch",
+          "status": "pass"
+        },
+        {
+          "name": "STAB SI-01 known-gap: gọi action NGOÀI yêu cầu (việc nền / CLI) ⇒ RLS không gắn đơn vị, đầu đọc quên lọc thấy chứng từ đơn vị khác",
+          "status": "pass"
+        }
+      ]
+    },
+    "packages/platform/test/stab-sm01-migration-integrity.test.mjs": {
+      "sha": "3a0fadb92a143787c11c805b2fc22c9b604b780cafb3674d0fab50a5119f488e",
+      "exit": 0,
+      "run_id": "20261216T145655970Z-893008fb616ea43e",
+      "run_status": "PASS",
+      "tests": [
+        {
+          "name": "STAB SM-01 positive: một lô migration được duyệt trên dữ liệu biên ⇒ dữ liệu cũ đọc lại y hệt",
+          "status": "pass"
+        },
+        {
+          "name": "STAB SM-01 systematic: 12 lô migration được duyệt sinh từ seed 20261216 trên dữ liệu biên ⇒ dấu vân dữ liệu cần bảo toàn không đổi",
+          "status": "pass"
+        },
+        {
+          "name": "STAB SM-01 negative: ba đột biến \"chuẩn hoá lặng lẽ\" (trim, làm tròn tiền, NULL → rỗng) ⇒ mỗi đột biến đều bị bắt",
+          "status": "pass"
+        }
+      ]
+    },
+    "packages/platform/test/stab-ts-transaction.test.mjs": {
+      "sha": "f26f43f29da99c7454971fce8024463d06180826197b03d811c0305cb4b3d3df",
+      "exit": 0,
+      "run_id": "20261216T145659911Z-5f0ed679eaa51b4e",
+      "run_status": "PASS",
+      "tests": [
+        {
+          "name": "STAB TS-01 positive: giao dịch không hỏng ⇒ đủ hiệu ứng; hỏng ⇒ không hiệu ứng nào (một ca mỗi loại)",
+          "status": "pass"
+        },
+        {
+          "name": "STAB TS-01 systematic: 60 kế hoạch sinh từ seed 20261216 khớp mô hình (huỷ ở đầu / giữa / cuối + commit)",
+          "status": "pass"
+        },
+        {
+          "name": "STAB TS-01 negative: đột biến ghi ngoài giao dịch ⇒ thuộc tính tìm ra phản ví dụ, seed chạy lại ra cùng ca",
+          "status": "pass"
+        },
+        {
+          "name": "STAB TS-03 positive: một sự kiện hỏng một lần sau khi ghi ⇒ thử lại xong đúng một hiệu ứng",
+          "status": "pass"
+        },
+        {
+          "name": "STAB TS-03 systematic: 24 sự kiện, lịch hỏng sinh từ seed 20261216 (0…3 lần × trước ghi / sau ghi / sau phát), dispatcher song song ⇒ mỗi sự kiện đúng một hiệu ứng",
+          "status": "pass"
+        },
+        {
+          "name": "STAB TS-03 negative: đột biến ghi hiệu ứng ngoài ctx.tx ⇒ thử lại nhân đôi, thuộc tính bắt được",
+          "status": "pass"
+        }
+      ]
+    },
+    "packages/testing/test/stab-fp02-evidence-integrity.test.mjs": {
+      "sha": "436e65b3af59704f6d50890a31812ef575ddc133716343e2831d23a1b2f56171",
+      "exit": 0,
+      "run_id": "20261216T145704277Z-ac0f44451f61fe22",
+      "run_status": "PASS",
+      "tests": [
+        {
+          "name": "STAB FP-02 positive: lượt thật không bị sửa ⇒ được nhận là PASS (bộ kiểm không chặn nhầm)",
+          "status": "pass"
+        },
+        {
+          "name": "STAB FP-02 systematic: 140 phép sửa sinh từ seed 20261216 ⇒ không phép nào được nhận là PASS, đủ 10 loại phép sửa",
+          "status": "pass"
+        },
+        {
+          "name": "STAB FP-02 negative: đột biến bỏ kiểm băm artifact ⇒ thuộc tính tìm ra phản ví dụ có seed chạy lại được",
+          "status": "pass"
+        },
+        {
+          "name": "STAB FP-02 known-limit: sửa manifest RỒI ghi lại băm ở chỉ mục ⇒ sổ cục bộ KHÔNG phát hiện (sổ không ký) — giới hạn đã khai trong catalog",
+          "status": "pass"
+        }
+      ]
+    }
+  },
+  "previous": {
+    "at": "2026-12-16T14:25:38.407Z",
+    "commit": "1c4dc26a9b24cf636e13359b160d64bbfb819553",
+    "levels": {
+      "DI-01": {
+        "level": 0,
+        "health": "UNKNOWN"
+      },
+      "DI-02": {
+        "level": 0,
+        "health": "UNKNOWN"
+      },
+      "DI-03": {
+        "level": 0,
+        "health": "UNKNOWN"
+      },
+      "TS-01": {
+        "level": 0,
+        "health": "PASS"
+      },
+      "TS-02": {
+        "level": 0,
+        "health": "UNKNOWN"
+      },
+      "TS-03": {
+        "level": 0,
+        "health": "PASS"
+      },
+      "RS-01": {
+        "level": 0,
+        "health": "UNKNOWN"
+      },
+      "RS-02": {
+        "level": 0,
+        "health": "UNKNOWN"
+      },
+      "RS-03": {
+        "level": 0,
+        "health": "UNKNOWN"
+      },
+      "BC-01": {
+        "level": 0,
+        "health": "UNKNOWN"
+      },
+      "BC-02": {
+        "level": 0,
+        "health": "UNKNOWN"
+      },
+      "BC-03": {
+        "level": 0,
+        "health": "UNKNOWN"
+      },
+      "SM-01": {
+        "level": 0,
+        "health": "PASS"
+      },
+      "SM-02": {
+        "level": 0,
+        "health": "UNKNOWN"
+      },
+      "SM-03": {
+        "level": 0,
+        "health": "UNKNOWN"
+      },
+      "RC-01": {
+        "level": 0,
+        "health": "UNKNOWN"
+      },
+      "RC-02": {
+        "level": 0,
+        "health": "UNKNOWN"
+      },
+      "RC-03": {
+        "level": 0,
+        "health": "UNKNOWN"
+      },
+      "SI-01": {
+        "level": 0,
+        "health": "PASS"
+      },
+      "SI-02": {
+        "level": 0,
+        "health": "UNKNOWN"
+      },
+      "SI-03": {
+        "level": 0,
+        "health": "UNKNOWN"
+      },
+      "PS-01": {
+        "level": 0,
+        "health": "UNKNOWN"
+      },
+      "PS-02": {
+        "level": 0,
+        "health": "UNKNOWN"
+      },
+      "PS-03": {
+        "level": 0,
+        "health": "UNKNOWN"
+      },
+      "RL-01": {
+        "level": 0,
+        "health": "UNKNOWN"
+      },
+      "RL-02": {
+        "level": 0,
+        "health": "UNKNOWN"
+      },
+      "RL-03": {
+        "level": 0,
+        "health": "UNKNOWN"
+      },
+      "FP-01": {
+        "level": 0,
+        "health": "UNKNOWN"
+      },
+      "FP-02": {
+        "level": 0,
+        "health": "PASS"
+      },
+      "FP-03": {
+        "level": 0,
+        "health": "UNKNOWN"
+      }
+    }
+  }
+}
