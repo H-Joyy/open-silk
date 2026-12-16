@@ -2,6 +2,13 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-16 01:28 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05b -->
+- **CLI (K1, additive):** UIU-05b, Native Contributor Intake as the gate for closing PHASE-009 ([addendum](docs/phases/PHASE-009-UNIVERSAL-INHERITANCE-UPGRADE/55-NATIVE-CONTRIBUTOR-INTAKE.md), Q009-14).
+  - `bizcity phase close-check PHASE-009 --cohort <frozen cohort> --evidence <ledger> --release-report <release check report>` answers eligible only when the release check report of this core commit and profile is ĐẠT 7/7 and UIU-05b is PASS. A missing report, an edited result (digest), another cohort, SKIP or UNKNOWN is never eligible. Read-only: it closes, tags and publishes nothing.
+  - `bizcity tool run intake.gate <cohort> <ledger>`: the Platform scorer (bizcity-platform #280) at the pin; tool states PASS, FAIL, BLOCKED added.
+  - Inheritance profile: Platform tooling pin moved to `02a5a3bb` (managed block unchanged).
+  - `tool run` reads the app's core version only for operations that need it.
+
 <!-- [2026-12-16 01:06 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-08 -->
 - **Starter app fixes** (found in the [PHASE-009](docs/phases/PHASE-009-UNIVERSAL-INHERITANCE-UPGRADE/README.md) UIU-08 Starter pilot):
   - **@bizcity/catalog (fix):** `catalogModule()` now returns the module with `dir` (new export `CATALOG_PACKAGE_DIR`, the package root). Before, `installModules` refused it ("thiếu băm thư mục mã"), so an app on the Universal App Runner could not install `catalog`. Apps that mount the catalog actions inside their own module (open-kiot, open-cake) are unaffected.

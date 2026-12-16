@@ -265,6 +265,19 @@ TEST_DATABASE_URL=postgres://octest:octest@127.0.0.1:55499/postgres \
 - **Databases:** only `TEST_DATABASE_URL` on a local disposable server (127.0.0.1 / localhost / ::1), never the server of `DATABASE_URL`, never with `NODE_ENV=production`; child processes do not receive `DATABASE_URL`. The restore tests need a container with `pg_dump` (`TEST_PG_CONTAINER`, default `oc-test-pg`), otherwise those cases are skipped and the step is SKIP.
 - **Never** tags, pushes, publishes or migrates a real instance. A database that has been migrated is recovered from a verified backup, not by a code downgrade.
 
+## Closing PHASE-009 — `phase close-check` (UIU-05b) <!-- [2026-12-16 01:28 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05b -->
+
+The phase closes only when real contributor work proves Native Intake ([addendum](../../docs/phases/PHASE-009-UNIVERSAL-INHERITANCE-UPGRADE/55-NATIVE-CONTRIBUTOR-INTAKE.md)). In the open-silk checkout:
+
+```bash
+bizcity release check --core . --release ../rel --apps ../open-ketoan@origin/dev --out ../release-report.json
+bizcity phase close-check PHASE-009 --cohort docs/…/native-intake-cohort.json --evidence .bizcity/evidence --release-report ../release-report.json
+```
+
+- **required-gates**: the release check report must be ĐẠT 7/7 and made from this core commit and inheritance profile.
+- **UIU-05b**: the pinned Platform scorer (`bizcity tool run intake.gate <cohort> <ledger>`) must say PASS on the frozen cohort; its digest must match its content and the cohort.
+- Anything missing, edited or mismatched ⇒ NOT ELIGIBLE (exit 1). The cohort and the ledger must be inside the checkout. Eligible means "ready for the owner's decision": the command closes, tags and publishes nothing.
+
 ## App commands (ADR-0014 D3)
 
 ```json
