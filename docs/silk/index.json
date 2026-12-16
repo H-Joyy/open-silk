@@ -31,7 +31,1307 @@
       "requires": [],
       "repo": "hoanganh8389/open-silk",
       "commit": "663f935f249814028510d857c5067fe0128f02b1",
-      "path": "docs/silk/platform.i18n-locale-invariants.silk.md"
+      "path": "docs/silk/platform.i18n-locale-invariants.silk.md",
+      "relations": {
+        "requires": [],
+        "extends": [],
+        "related": [],
+        "supersedes": [],
+        "derived_from": [],
+        "composed_of": []
+      },
+      "inbound": {
+        "required_by": [],
+        "extended_by": [],
+        "related_by": [],
+        "superseded_by": [],
+        "derived_by": [],
+        "composed_into": []
+      }
+    },
+    {
+      "id": "trust.api-compatibility",
+      "title": "API công khai tương thích",
+      "intent": "hành vi API công khai tương thích trong phạm vi phiên bản đã cam kết",
+      "keywords": [
+        "BC-01",
+        "tương thích",
+        "api công khai",
+        "phá vỡ",
+        "semver",
+        "api compatibility",
+        "breaking change"
+      ],
+      "version": "0.1.0",
+      "spec": "proposed",
+      "implementation": "partial",
+      "verification": "reported",
+      "acceptance": "not-recorded",
+      "requires": [],
+      "repo": "hoanganh8389/open-silk",
+      "commit": "9ed0e6e9f2b93400c4a4e037927ca6c62193e5c5",
+      "path": "docs/silk/trust.api-compatibility.silk.md",
+      "kind": "trust",
+      "property_refs": [
+        "BC-01"
+      ],
+      "relations": {
+        "requires": [],
+        "extends": [],
+        "related": [],
+        "supersedes": [],
+        "derived_from": [],
+        "composed_of": []
+      },
+      "inbound": {
+        "required_by": [],
+        "extended_by": [],
+        "related_by": [],
+        "superseded_by": [],
+        "derived_by": [],
+        "composed_into": []
+      }
+    },
+    {
+      "id": "trust.app-compatibility",
+      "title": "App chạy trên artifact lõi",
+      "intent": "app đã chứng nhận chạy đúng trên artifact lõi phù hợp",
+      "keywords": [
+        "BC-03",
+        "app",
+        "chứng nhận app",
+        "artifact lõi",
+        "smoke",
+        "app compatibility",
+        "upgrade"
+      ],
+      "version": "0.1.0",
+      "spec": "proposed",
+      "implementation": "spec-only",
+      "verification": "none",
+      "acceptance": "not-recorded",
+      "requires": [],
+      "repo": "hoanganh8389/open-silk",
+      "commit": "9ed0e6e9f2b93400c4a4e037927ca6c62193e5c5",
+      "path": "docs/silk/trust.app-compatibility.silk.md",
+      "kind": "trust",
+      "property_refs": [
+        "BC-03"
+      ],
+      "relations": {
+        "requires": [],
+        "extends": [],
+        "related": [],
+        "supersedes": [],
+        "derived_from": [],
+        "composed_of": []
+      },
+      "inbound": {
+        "required_by": [],
+        "extended_by": [],
+        "related_by": [],
+        "superseded_by": [],
+        "derived_by": [],
+        "composed_into": []
+      }
+    },
+    {
+      "id": "trust.artifact-integrity",
+      "title": "Phát hành đúng artifact đã kiểm",
+      "intent": "artifact phát hành trùng digest với artifact đã kiểm và có chữ ký hợp lệ",
+      "keywords": [
+        "RL-01",
+        "phát hành",
+        "chữ ký",
+        "digest",
+        "artifact",
+        "release signature",
+        "tamper"
+      ],
+      "version": "0.1.0",
+      "spec": "proposed",
+      "implementation": "partial",
+      "verification": "reported",
+      "acceptance": "not-recorded",
+      "requires": [],
+      "repo": "hoanganh8389/open-silk",
+      "commit": "9ed0e6e9f2b93400c4a4e037927ca6c62193e5c5",
+      "path": "docs/silk/trust.artifact-integrity.silk.md",
+      "kind": "trust",
+      "property_refs": [
+        "RL-01"
+      ],
+      "relations": {
+        "requires": [],
+        "extends": [],
+        "related": [],
+        "supersedes": [],
+        "derived_from": [],
+        "composed_of": []
+      },
+      "inbound": {
+        "required_by": [],
+        "extended_by": [],
+        "related_by": [],
+        "superseded_by": [],
+        "derived_by": [],
+        "composed_into": []
+      }
+    },
+    {
+      "id": "trust.authorization",
+      "title": "Trái quyền không có hiệu ứng",
+      "intent": "action trái quyền bị từ chối và không có hiệu ứng",
+      "keywords": [
+        "SI-02",
+        "phân quyền",
+        "quyền",
+        "từ chối",
+        "authorization",
+        "permission"
+      ],
+      "version": "0.1.0",
+      "spec": "proposed",
+      "implementation": "partial",
+      "verification": "reported",
+      "acceptance": "not-recorded",
+      "requires": [],
+      "repo": "hoanganh8389/open-silk",
+      "commit": "9ed0e6e9f2b93400c4a4e037927ca6c62193e5c5",
+      "path": "docs/silk/trust.authorization.silk.md",
+      "kind": "trust",
+      "property_refs": [
+        "SI-02"
+      ],
+      "relations": {
+        "requires": [],
+        "extends": [],
+        "related": [],
+        "supersedes": [],
+        "derived_from": [],
+        "composed_of": []
+      },
+      "inbound": {
+        "required_by": [],
+        "extended_by": [],
+        "related_by": [],
+        "superseded_by": [],
+        "derived_by": [],
+        "composed_into": []
+      }
+    },
+    {
+      "id": "trust.concurrent-safety",
+      "title": "Đồng thời không phá bất biến",
+      "intent": "thao tác đồng thời giữ bất biến và chuyển trạng thái hợp lệ",
+      "keywords": [
+        "TS-02",
+        "đồng thời",
+        "tranh chấp",
+        "khoá dòng",
+        "chuyển trạng thái",
+        "concurrency",
+        "race condition",
+        "locking"
+      ],
+      "version": "0.1.0",
+      "spec": "proposed",
+      "implementation": "partial",
+      "verification": "reported",
+      "acceptance": "not-recorded",
+      "requires": [],
+      "repo": "hoanganh8389/open-silk",
+      "commit": "9ed0e6e9f2b93400c4a4e037927ca6c62193e5c5",
+      "path": "docs/silk/trust.concurrent-safety.silk.md",
+      "kind": "trust",
+      "property_refs": [
+        "TS-02"
+      ],
+      "relations": {
+        "requires": [],
+        "extends": [],
+        "related": [],
+        "supersedes": [],
+        "derived_from": [],
+        "composed_of": []
+      },
+      "inbound": {
+        "required_by": [],
+        "extended_by": [],
+        "related_by": [],
+        "superseded_by": [],
+        "derived_by": [],
+        "composed_into": []
+      }
+    },
+    {
+      "id": "trust.connection-lifecycle",
+      "title": "Kết nối được trả lại",
+      "intent": "kết nối, cursor, handle trở về mức nghỉ; không cạn pool",
+      "keywords": [
+        "RS-02",
+        "kết nối",
+        "pool",
+        "rò kết nối",
+        "cạn pool",
+        "connection leak",
+        "connection pool"
+      ],
+      "version": "0.1.0",
+      "spec": "proposed",
+      "implementation": "partial",
+      "verification": "reported",
+      "acceptance": "not-recorded",
+      "requires": [],
+      "repo": "hoanganh8389/open-silk",
+      "commit": "9ed0e6e9f2b93400c4a4e037927ca6c62193e5c5",
+      "path": "docs/silk/trust.connection-lifecycle.silk.md",
+      "kind": "trust",
+      "property_refs": [
+        "RS-02"
+      ],
+      "relations": {
+        "requires": [],
+        "extends": [],
+        "related": [],
+        "supersedes": [],
+        "derived_from": [],
+        "composed_of": []
+      },
+      "inbound": {
+        "required_by": [],
+        "extended_by": [],
+        "related_by": [],
+        "superseded_by": [],
+        "derived_by": [],
+        "composed_into": []
+      }
+    },
+    {
+      "id": "trust.data-durability",
+      "title": "Commit đã xác nhận không mất",
+      "intent": "durable commit còn tồn tại trong failure model đã khai",
+      "keywords": [
+        "DI-01",
+        "bền vững",
+        "mất dữ liệu",
+        "commit",
+        "sập",
+        "durability",
+        "crash",
+        "ack"
+      ],
+      "version": "0.1.0",
+      "spec": "proposed",
+      "implementation": "partial",
+      "verification": "reported",
+      "acceptance": "not-recorded",
+      "requires": [],
+      "repo": "hoanganh8389/open-silk",
+      "commit": "9ed0e6e9f2b93400c4a4e037927ca6c62193e5c5",
+      "path": "docs/silk/trust.data-durability.silk.md",
+      "kind": "trust",
+      "property_refs": [
+        "DI-01"
+      ],
+      "relations": {
+        "requires": [],
+        "extends": [],
+        "related": [],
+        "supersedes": [],
+        "derived_from": [],
+        "composed_of": []
+      },
+      "inbound": {
+        "required_by": [],
+        "extended_by": [],
+        "related_by": [],
+        "superseded_by": [],
+        "derived_by": [],
+        "composed_into": []
+      }
+    },
+    {
+      "id": "trust.data-invariants",
+      "title": "Dữ liệu thoả ràng buộc",
+      "intent": "dữ liệu nhận vào thoả ràng buộc, quan hệ và bất biến đã khai",
+      "keywords": [
+        "DI-03",
+        "ràng buộc",
+        "bất biến dữ liệu",
+        "tổng dòng",
+        "số chứng từ",
+        "constraint",
+        "invariant",
+        "data integrity"
+      ],
+      "version": "0.1.0",
+      "spec": "proposed",
+      "implementation": "partial",
+      "verification": "reported",
+      "acceptance": "not-recorded",
+      "requires": [],
+      "repo": "hoanganh8389/open-silk",
+      "commit": "9ed0e6e9f2b93400c4a4e037927ca6c62193e5c5",
+      "path": "docs/silk/trust.data-invariants.silk.md",
+      "kind": "trust",
+      "property_refs": [
+        "DI-03"
+      ],
+      "relations": {
+        "requires": [],
+        "extends": [],
+        "related": [],
+        "supersedes": [],
+        "derived_from": [],
+        "composed_of": []
+      },
+      "inbound": {
+        "required_by": [],
+        "extended_by": [],
+        "related_by": [],
+        "superseded_by": [],
+        "derived_by": [],
+        "composed_into": []
+      }
+    },
+    {
+      "id": "trust.effect-uniqueness",
+      "title": "Một thao tác, một hiệu ứng",
+      "intent": "một thao tác nghiệp vụ không có nhiều hiệu ứng đã commit",
+      "keywords": [
+        "DI-02",
+        "trùng",
+        "ghi trùng",
+        "nhân đôi",
+        "khoá idempotency",
+        "duplicate",
+        "uniqueness",
+        "idempotency key"
+      ],
+      "version": "0.1.0",
+      "spec": "proposed",
+      "implementation": "partial",
+      "verification": "reported",
+      "acceptance": "not-recorded",
+      "requires": [],
+      "repo": "hoanganh8389/open-silk",
+      "commit": "9ed0e6e9f2b93400c4a4e037927ca6c62193e5c5",
+      "path": "docs/silk/trust.effect-uniqueness.silk.md",
+      "kind": "trust",
+      "property_refs": [
+        "DI-02"
+      ],
+      "relations": {
+        "requires": [],
+        "extends": [],
+        "related": [],
+        "supersedes": [],
+        "derived_from": [],
+        "composed_of": []
+      },
+      "inbound": {
+        "required_by": [],
+        "extended_by": [],
+        "related_by": [],
+        "superseded_by": [],
+        "derived_by": [],
+        "composed_into": []
+      }
+    },
+    {
+      "id": "trust.event-compatibility",
+      "title": "Sự kiện theo phiên bản",
+      "intent": "event phiên bản hỗ trợ xử lý đúng, phiên bản không hỗ trợ bị từ chối rõ",
+      "keywords": [
+        "BC-02",
+        "sự kiện",
+        "phiên bản sự kiện",
+        "đồng bộ",
+        "event version",
+        "schema version",
+        "sync"
+      ],
+      "version": "0.1.0",
+      "spec": "proposed",
+      "implementation": "partial",
+      "verification": "reported",
+      "acceptance": "not-recorded",
+      "requires": [],
+      "repo": "hoanganh8389/open-silk",
+      "commit": "9ed0e6e9f2b93400c4a4e037927ca6c62193e5c5",
+      "path": "docs/silk/trust.event-compatibility.silk.md",
+      "kind": "trust",
+      "property_refs": [
+        "BC-02"
+      ],
+      "relations": {
+        "requires": [],
+        "extends": [],
+        "related": [],
+        "supersedes": [],
+        "derived_from": [],
+        "composed_of": []
+      },
+      "inbound": {
+        "required_by": [],
+        "extended_by": [],
+        "related_by": [],
+        "superseded_by": [],
+        "derived_by": [],
+        "composed_into": []
+      }
+    },
+    {
+      "id": "trust.evidence-integrity",
+      "title": "Bằng chứng hỏng không thành PASS",
+      "intent": "bằng chứng thiếu, hỏng hay bị sửa không được nhận là PASS",
+      "keywords": [
+        "FP-02",
+        "bằng chứng",
+        "sổ bằng chứng",
+        "giả mạo",
+        "evidence",
+        "evidence ledger",
+        "tamper"
+      ],
+      "version": "0.1.0",
+      "spec": "proposed",
+      "implementation": "partial",
+      "verification": "reported",
+      "acceptance": "not-recorded",
+      "requires": [],
+      "repo": "hoanganh8389/open-silk",
+      "commit": "9ed0e6e9f2b93400c4a4e037927ca6c62193e5c5",
+      "path": "docs/silk/trust.evidence-integrity.silk.md",
+      "kind": "trust",
+      "property_refs": [
+        "FP-02"
+      ],
+      "relations": {
+        "requires": [],
+        "extends": [],
+        "related": [],
+        "supersedes": [],
+        "derived_from": [],
+        "composed_of": []
+      },
+      "inbound": {
+        "required_by": [],
+        "extended_by": [],
+        "related_by": [],
+        "superseded_by": [],
+        "derived_by": [],
+        "composed_into": []
+      }
+    },
+    {
+      "id": "trust.failure-learning",
+      "title": "Lỗi đã đóng có bảo vệ",
+      "intent": "lỗi nghiêm trọng đã đóng có nguyên nhân gốc, test hồi quy và bằng chứng",
+      "keywords": [
+        "FP-01",
+        "sổ lỗi",
+        "bài học",
+        "test hồi quy",
+        "failure ledger",
+        "lesson learned"
+      ],
+      "version": "0.1.0",
+      "spec": "proposed",
+      "implementation": "partial",
+      "verification": "reported",
+      "acceptance": "not-recorded",
+      "requires": [],
+      "repo": "hoanganh8389/open-silk",
+      "commit": "9ed0e6e9f2b93400c4a4e037927ca6c62193e5c5",
+      "path": "docs/silk/trust.failure-learning.silk.md",
+      "kind": "trust",
+      "property_refs": [
+        "FP-01"
+      ],
+      "relations": {
+        "requires": [],
+        "extends": [],
+        "related": [],
+        "supersedes": [],
+        "derived_from": [],
+        "composed_of": []
+      },
+      "inbound": {
+        "required_by": [],
+        "extended_by": [],
+        "related_by": [],
+        "superseded_by": [],
+        "derived_by": [],
+        "composed_into": []
+      }
+    },
+    {
+      "id": "trust.idempotency",
+      "title": "Thử lại không nhân đôi",
+      "intent": "retry sau lỗi, hết giờ hay sập không nhân đôi hiệu ứng nghiệp vụ",
+      "keywords": [
+        "TS-03",
+        "thử lại",
+        "retry",
+        "ghi trùng giao dịch",
+        "idempotency",
+        "hết giờ",
+        "timeout",
+        "replay"
+      ],
+      "version": "0.1.0",
+      "spec": "proposed",
+      "implementation": "partial",
+      "verification": "reported",
+      "acceptance": "not-recorded",
+      "requires": [],
+      "repo": "hoanganh8389/open-silk",
+      "commit": "9ed0e6e9f2b93400c4a4e037927ca6c62193e5c5",
+      "path": "docs/silk/trust.idempotency.silk.md",
+      "kind": "trust",
+      "property_refs": [
+        "TS-03"
+      ],
+      "relations": {
+        "requires": [],
+        "extends": [],
+        "related": [],
+        "supersedes": [],
+        "derived_from": [],
+        "composed_of": []
+      },
+      "inbound": {
+        "required_by": [],
+        "extended_by": [],
+        "related_by": [],
+        "superseded_by": [],
+        "derived_by": [],
+        "composed_into": []
+      }
+    },
+    {
+      "id": "trust.latency-budget",
+      "title": "Độ trễ trong SLO",
+      "intent": "độ trễ và tỉ lệ lỗi trong SLO cho tải và cỡ dữ liệu đã khai",
+      "keywords": [
+        "PS-01",
+        "độ trễ",
+        "slo",
+        "chậm",
+        "p95",
+        "latency",
+        "performance"
+      ],
+      "version": "0.1.0",
+      "spec": "proposed",
+      "implementation": "spec-only",
+      "verification": "none",
+      "acceptance": "not-recorded",
+      "requires": [],
+      "repo": "hoanganh8389/open-silk",
+      "commit": "9ed0e6e9f2b93400c4a4e037927ca6c62193e5c5",
+      "path": "docs/silk/trust.latency-budget.silk.md",
+      "kind": "trust",
+      "property_refs": [
+        "PS-01"
+      ],
+      "relations": {
+        "requires": [],
+        "extends": [],
+        "related": [],
+        "supersedes": [],
+        "derived_from": [],
+        "composed_of": []
+      },
+      "inbound": {
+        "required_by": [],
+        "extended_by": [],
+        "related_by": [],
+        "superseded_by": [],
+        "derived_by": [],
+        "composed_into": []
+      }
+    },
+    {
+      "id": "trust.memory-stability",
+      "title": "Bộ nhớ trong ngân sách",
+      "intent": "heap và RSS không tăng ngoài ngân sách theo tải và thời lượng",
+      "keywords": [
+        "RS-01",
+        "bộ nhớ",
+        "rò bộ nhớ",
+        "heap",
+        "rss",
+        "memory leak",
+        "memory"
+      ],
+      "version": "0.1.0",
+      "spec": "proposed",
+      "implementation": "spec-only",
+      "verification": "none",
+      "acceptance": "not-recorded",
+      "requires": [],
+      "repo": "hoanganh8389/open-silk",
+      "commit": "9ed0e6e9f2b93400c4a4e037927ca6c62193e5c5",
+      "path": "docs/silk/trust.memory-stability.silk.md",
+      "kind": "trust",
+      "property_refs": [
+        "RS-01"
+      ],
+      "relations": {
+        "requires": [],
+        "extends": [],
+        "related": [],
+        "supersedes": [],
+        "derived_from": [],
+        "composed_of": []
+      },
+      "inbound": {
+        "required_by": [],
+        "extended_by": [],
+        "related_by": [],
+        "superseded_by": [],
+        "derived_by": [],
+        "composed_into": []
+      }
+    },
+    {
+      "id": "trust.migration-idempotency",
+      "title": "Chạy lại migration an toàn",
+      "intent": "chạy lại migration đã áp không lặp hiệu ứng, checksum đúng",
+      "keywords": [
+        "SM-02",
+        "chạy lại migration",
+        "checksum",
+        "migration idempotent",
+        "rerun"
+      ],
+      "version": "0.1.0",
+      "spec": "proposed",
+      "implementation": "partial",
+      "verification": "reported",
+      "acceptance": "not-recorded",
+      "requires": [],
+      "repo": "hoanganh8389/open-silk",
+      "commit": "9ed0e6e9f2b93400c4a4e037927ca6c62193e5c5",
+      "path": "docs/silk/trust.migration-idempotency.silk.md",
+      "kind": "trust",
+      "property_refs": [
+        "SM-02"
+      ],
+      "relations": {
+        "requires": [],
+        "extends": [],
+        "related": [],
+        "supersedes": [],
+        "derived_from": [],
+        "composed_of": []
+      },
+      "inbound": {
+        "required_by": [],
+        "extended_by": [],
+        "related_by": [],
+        "superseded_by": [],
+        "derived_by": [],
+        "composed_into": []
+      }
+    },
+    {
+      "id": "trust.migration-integrity",
+      "title": "Migration giữ dữ liệu",
+      "intent": "migration chỉ đổi phần được duyệt, giữ dữ liệu cần bảo toàn",
+      "keywords": [
+        "SM-01",
+        "migration",
+        "di trú",
+        "lược đồ",
+        "mất dữ liệu khi nâng",
+        "schema migration"
+      ],
+      "version": "0.1.0",
+      "spec": "proposed",
+      "implementation": "partial",
+      "verification": "reported",
+      "acceptance": "not-recorded",
+      "requires": [],
+      "repo": "hoanganh8389/open-silk",
+      "commit": "9ed0e6e9f2b93400c4a4e037927ca6c62193e5c5",
+      "path": "docs/silk/trust.migration-integrity.silk.md",
+      "kind": "trust",
+      "property_refs": [
+        "SM-01"
+      ],
+      "relations": {
+        "requires": [],
+        "extends": [],
+        "related": [],
+        "supersedes": [],
+        "derived_from": [],
+        "composed_of": []
+      },
+      "inbound": {
+        "required_by": [],
+        "extended_by": [],
+        "related_by": [],
+        "superseded_by": [],
+        "derived_by": [],
+        "composed_into": []
+      }
+    },
+    {
+      "id": "trust.migration-recovery",
+      "title": "Migration lỗi dừng an toàn",
+      "intent": "migration lỗi dừng an toàn và có đường khôi phục hoặc tiến tiếp",
+      "keywords": [
+        "SM-03",
+        "migration lỗi",
+        "khôi phục migration",
+        "tiến tiếp",
+        "migration failure",
+        "roll forward"
+      ],
+      "version": "0.1.0",
+      "spec": "proposed",
+      "implementation": "partial",
+      "verification": "reported",
+      "acceptance": "not-recorded",
+      "requires": [],
+      "repo": "hoanganh8389/open-silk",
+      "commit": "9ed0e6e9f2b93400c4a4e037927ca6c62193e5c5",
+      "path": "docs/silk/trust.migration-recovery.silk.md",
+      "kind": "trust",
+      "property_refs": [
+        "SM-03"
+      ],
+      "relations": {
+        "requires": [],
+        "extends": [],
+        "related": [],
+        "supersedes": [],
+        "derived_from": [],
+        "composed_of": []
+      },
+      "inbound": {
+        "required_by": [],
+        "extended_by": [],
+        "related_by": [],
+        "superseded_by": [],
+        "derived_by": [],
+        "composed_into": []
+      }
+    },
+    {
+      "id": "trust.permission-revocation",
+      "title": "Thu quyền có hiệu lực",
+      "intent": "quyền bị thu hồi không dùng được sau hạn đã duyệt",
+      "keywords": [
+        "SI-03",
+        "thu hồi quyền",
+        "gỡ vai",
+        "revocation",
+        "permission revoke",
+        "cache quyền"
+      ],
+      "version": "0.1.0",
+      "spec": "proposed",
+      "implementation": "partial",
+      "verification": "reported",
+      "acceptance": "not-recorded",
+      "requires": [],
+      "repo": "hoanganh8389/open-silk",
+      "commit": "9ed0e6e9f2b93400c4a4e037927ca6c62193e5c5",
+      "path": "docs/silk/trust.permission-revocation.silk.md",
+      "kind": "trust",
+      "property_refs": [
+        "SI-03"
+      ],
+      "relations": {
+        "requires": [],
+        "extends": [],
+        "related": [],
+        "supersedes": [],
+        "derived_from": [],
+        "composed_of": []
+      },
+      "inbound": {
+        "required_by": [],
+        "extended_by": [],
+        "related_by": [],
+        "superseded_by": [],
+        "derived_by": [],
+        "composed_into": []
+      }
+    },
+    {
+      "id": "trust.query-efficiency",
+      "title": "Số câu truy vấn trong ngân sách",
+      "intent": "số câu và chi phí truy vấn theo ngân sách, không N+1",
+      "keywords": [
+        "PS-02",
+        "truy vấn",
+        "n+1",
+        "số câu sql",
+        "query count",
+        "query efficiency"
+      ],
+      "version": "0.1.0",
+      "spec": "proposed",
+      "implementation": "partial",
+      "verification": "reported",
+      "acceptance": "not-recorded",
+      "requires": [],
+      "repo": "hoanganh8389/open-silk",
+      "commit": "9ed0e6e9f2b93400c4a4e037927ca6c62193e5c5",
+      "path": "docs/silk/trust.query-efficiency.silk.md",
+      "kind": "trust",
+      "property_refs": [
+        "PS-02"
+      ],
+      "relations": {
+        "requires": [],
+        "extends": [],
+        "related": [],
+        "supersedes": [],
+        "derived_from": [],
+        "composed_of": []
+      },
+      "inbound": {
+        "required_by": [],
+        "extended_by": [],
+        "related_by": [],
+        "superseded_by": [],
+        "derived_by": [],
+        "composed_into": []
+      }
+    },
+    {
+      "id": "trust.queue-stability",
+      "title": "Hàng đợi trong giới hạn",
+      "intent": "hàng đợi, thử lại và tài nguyên trong giới hạn; tồn đọng xả trong hạn",
+      "keywords": [
+        "PS-03",
+        "hàng đợi",
+        "tồn đọng",
+        "thử lại",
+        "backlog",
+        "queue depth"
+      ],
+      "version": "0.1.0",
+      "spec": "proposed",
+      "implementation": "spec-only",
+      "verification": "none",
+      "acceptance": "not-recorded",
+      "requires": [],
+      "repo": "hoanganh8389/open-silk",
+      "commit": "9ed0e6e9f2b93400c4a4e037927ca6c62193e5c5",
+      "path": "docs/silk/trust.queue-stability.silk.md",
+      "kind": "trust",
+      "property_refs": [
+        "PS-03"
+      ],
+      "relations": {
+        "requires": [],
+        "extends": [],
+        "related": [],
+        "supersedes": [],
+        "derived_from": [],
+        "composed_of": []
+      },
+      "inbound": {
+        "required_by": [],
+        "extended_by": [],
+        "related_by": [],
+        "superseded_by": [],
+        "derived_by": [],
+        "composed_into": []
+      }
+    },
+    {
+      "id": "trust.regression-protection",
+      "title": "Hồi quy đã biết không quay lại",
+      "intent": "hồi quy nghiêm trọng đã biết không tái xuất hiện trong ứng viên",
+      "keywords": [
+        "RL-03",
+        "hồi quy",
+        "regression",
+        "so lượt",
+        "baseline",
+        "regression gate"
+      ],
+      "version": "0.1.0",
+      "spec": "proposed",
+      "implementation": "partial",
+      "verification": "reported",
+      "acceptance": "not-recorded",
+      "requires": [],
+      "repo": "hoanganh8389/open-silk",
+      "commit": "9ed0e6e9f2b93400c4a4e037927ca6c62193e5c5",
+      "path": "docs/silk/trust.regression-protection.silk.md",
+      "kind": "trust",
+      "property_refs": [
+        "RL-03"
+      ],
+      "relations": {
+        "requires": [],
+        "extends": [],
+        "related": [],
+        "supersedes": [],
+        "derived_from": [],
+        "composed_of": []
+      },
+      "inbound": {
+        "required_by": [],
+        "extended_by": [],
+        "related_by": [],
+        "superseded_by": [],
+        "derived_by": [],
+        "composed_into": []
+      }
+    },
+    {
+      "id": "trust.restart-continuity",
+      "title": "Khởi động lại không mất việc",
+      "intent": "khởi động lại không mất việc bền vững trong failure model đã khai",
+      "keywords": [
+        "RC-02",
+        "khởi động lại",
+        "mất việc",
+        "outbox",
+        "restart",
+        "durable job"
+      ],
+      "version": "0.1.0",
+      "spec": "proposed",
+      "implementation": "partial",
+      "verification": "reported",
+      "acceptance": "not-recorded",
+      "requires": [],
+      "repo": "hoanganh8389/open-silk",
+      "commit": "9ed0e6e9f2b93400c4a4e037927ca6c62193e5c5",
+      "path": "docs/silk/trust.restart-continuity.silk.md",
+      "kind": "trust",
+      "property_refs": [
+        "RC-02"
+      ],
+      "relations": {
+        "requires": [],
+        "extends": [],
+        "related": [],
+        "supersedes": [],
+        "derived_from": [],
+        "composed_of": []
+      },
+      "inbound": {
+        "required_by": [],
+        "extended_by": [],
+        "related_by": [],
+        "superseded_by": [],
+        "derived_by": [],
+        "composed_into": []
+      }
+    },
+    {
+      "id": "trust.restore-integrity",
+      "title": "Khôi phục giữ bất biến",
+      "intent": "khôi phục từ sao lưu giữ bất biến tại điểm khôi phục",
+      "keywords": [
+        "RC-01",
+        "sao lưu",
+        "khôi phục",
+        "backup",
+        "restore",
+        "pg_dump",
+        "rpo"
+      ],
+      "version": "0.1.0",
+      "spec": "proposed",
+      "implementation": "partial",
+      "verification": "reported",
+      "acceptance": "not-recorded",
+      "requires": [],
+      "repo": "hoanganh8389/open-silk",
+      "commit": "9ed0e6e9f2b93400c4a4e037927ca6c62193e5c5",
+      "path": "docs/silk/trust.restore-integrity.silk.md",
+      "kind": "trust",
+      "property_refs": [
+        "RC-01"
+      ],
+      "relations": {
+        "requires": [],
+        "extends": [],
+        "related": [],
+        "supersedes": [],
+        "derived_from": [],
+        "composed_of": []
+      },
+      "inbound": {
+        "required_by": [],
+        "extended_by": [],
+        "related_by": [],
+        "superseded_by": [],
+        "derived_by": [],
+        "composed_into": []
+      }
+    },
+    {
+      "id": "trust.safe-repair",
+      "title": "Tự sửa trong phạm vi",
+      "intent": "SelfFix chỉ sửa phạm vi được phép và kiểm lại độc lập",
+      "keywords": [
+        "FP-03",
+        "tự sửa",
+        "selffix",
+        "kế hoạch sửa",
+        "repair",
+        "self repair"
+      ],
+      "version": "0.1.0",
+      "spec": "proposed",
+      "implementation": "partial",
+      "verification": "reported",
+      "acceptance": "not-recorded",
+      "requires": [],
+      "repo": "hoanganh8389/open-silk",
+      "commit": "9ed0e6e9f2b93400c4a4e037927ca6c62193e5c5",
+      "path": "docs/silk/trust.safe-repair.silk.md",
+      "kind": "trust",
+      "property_refs": [
+        "FP-03"
+      ],
+      "relations": {
+        "requires": [],
+        "extends": [],
+        "related": [],
+        "supersedes": [],
+        "derived_from": [],
+        "composed_of": []
+      },
+      "inbound": {
+        "required_by": [],
+        "extended_by": [],
+        "related_by": [],
+        "superseded_by": [],
+        "derived_by": [],
+        "composed_into": []
+      }
+    },
+    {
+      "id": "trust.sync-recovery",
+      "title": "Đồng bộ hội tụ sau phục hồi",
+      "intent": "phục hồi đồng bộ hội tụ đúng hợp đồng, không nhân đôi",
+      "keywords": [
+        "RC-03",
+        "đồng bộ",
+        "hội tụ",
+        "gửi trùng",
+        "inbox",
+        "sync recovery",
+        "convergence"
+      ],
+      "version": "0.1.0",
+      "spec": "proposed",
+      "implementation": "partial",
+      "verification": "reported",
+      "acceptance": "not-recorded",
+      "requires": [],
+      "repo": "hoanganh8389/open-silk",
+      "commit": "9ed0e6e9f2b93400c4a4e037927ca6c62193e5c5",
+      "path": "docs/silk/trust.sync-recovery.silk.md",
+      "kind": "trust",
+      "property_refs": [
+        "RC-03"
+      ],
+      "relations": {
+        "requires": [],
+        "extends": [],
+        "related": [],
+        "supersedes": [],
+        "derived_from": [],
+        "composed_of": []
+      },
+      "inbound": {
+        "required_by": [],
+        "extended_by": [],
+        "related_by": [],
+        "superseded_by": [],
+        "derived_by": [],
+        "composed_into": []
+      }
+    },
+    {
+      "id": "trust.tenant-isolation",
+      "title": "Cô lập đơn vị",
+      "intent": "không truy cập chéo đơn vị trái quyền",
+      "keywords": [
+        "SI-01",
+        "đơn vị",
+        "tenant",
+        "cô lập",
+        "rls",
+        "truy cập chéo",
+        "multi tenant",
+        "isolation"
+      ],
+      "version": "0.1.0",
+      "spec": "proposed",
+      "implementation": "partial",
+      "verification": "reported",
+      "acceptance": "not-recorded",
+      "requires": [],
+      "repo": "hoanganh8389/open-silk",
+      "commit": "9ed0e6e9f2b93400c4a4e037927ca6c62193e5c5",
+      "path": "docs/silk/trust.tenant-isolation.silk.md",
+      "kind": "trust",
+      "property_refs": [
+        "SI-01"
+      ],
+      "relations": {
+        "requires": [],
+        "extends": [],
+        "related": [],
+        "supersedes": [],
+        "derived_from": [],
+        "composed_of": []
+      },
+      "inbound": {
+        "required_by": [],
+        "extended_by": [],
+        "related_by": [],
+        "superseded_by": [],
+        "derived_by": [],
+        "composed_into": []
+      }
+    },
+    {
+      "id": "trust.transaction-atomicity",
+      "title": "Huỷ giao dịch không để lại dấu",
+      "intent": "rollback không để lại hiệu ứng nửa vời",
+      "keywords": [
+        "TS-01",
+        "giao dịch",
+        "rollback",
+        "huỷ",
+        "nửa vời",
+        "atomicity",
+        "transaction"
+      ],
+      "version": "0.1.0",
+      "spec": "proposed",
+      "implementation": "partial",
+      "verification": "reported",
+      "acceptance": "not-recorded",
+      "requires": [],
+      "repo": "hoanganh8389/open-silk",
+      "commit": "9ed0e6e9f2b93400c4a4e037927ca6c62193e5c5",
+      "path": "docs/silk/trust.transaction-atomicity.silk.md",
+      "kind": "trust",
+      "property_refs": [
+        "TS-01"
+      ],
+      "relations": {
+        "requires": [],
+        "extends": [],
+        "related": [],
+        "supersedes": [],
+        "derived_from": [],
+        "composed_of": []
+      },
+      "inbound": {
+        "required_by": [],
+        "extended_by": [],
+        "related_by": [],
+        "superseded_by": [],
+        "derived_by": [],
+        "composed_into": []
+      }
+    },
+    {
+      "id": "trust.verification-completeness",
+      "title": "Không bỏ qua phép kiểm bắt buộc",
+      "intent": "mọi phép kiểm bắt buộc được chạy; bỏ qua hay một phần không thành PASS",
+      "keywords": [
+        "RL-02",
+        "kiểm bắt buộc",
+        "bỏ qua test",
+        "release gate",
+        "skipped test",
+        "mandatory check"
+      ],
+      "version": "0.1.0",
+      "spec": "proposed",
+      "implementation": "partial",
+      "verification": "reported",
+      "acceptance": "not-recorded",
+      "requires": [],
+      "repo": "hoanganh8389/open-silk",
+      "commit": "9ed0e6e9f2b93400c4a4e037927ca6c62193e5c5",
+      "path": "docs/silk/trust.verification-completeness.silk.md",
+      "kind": "trust",
+      "property_refs": [
+        "RL-02"
+      ],
+      "relations": {
+        "requires": [],
+        "extends": [],
+        "related": [],
+        "supersedes": [],
+        "derived_from": [],
+        "composed_of": []
+      },
+      "inbound": {
+        "required_by": [],
+        "extended_by": [],
+        "related_by": [],
+        "superseded_by": [],
+        "derived_by": [],
+        "composed_into": []
+      }
+    },
+    {
+      "id": "trust.worker-isolation",
+      "title": "Worker sập được cô lập",
+      "intent": "worker sập được cô lập và việc bền vững tiếp tục theo chính sách",
+      "keywords": [
+        "RS-03",
+        "worker",
+        "sập worker",
+        "cô lập",
+        "outbox",
+        "dispatcher",
+        "worker crash",
+        "isolation"
+      ],
+      "version": "0.1.0",
+      "spec": "proposed",
+      "implementation": "partial",
+      "verification": "reported",
+      "acceptance": "not-recorded",
+      "requires": [],
+      "repo": "hoanganh8389/open-silk",
+      "commit": "9ed0e6e9f2b93400c4a4e037927ca6c62193e5c5",
+      "path": "docs/silk/trust.worker-isolation.silk.md",
+      "kind": "trust",
+      "property_refs": [
+        "RS-03"
+      ],
+      "relations": {
+        "requires": [],
+        "extends": [],
+        "related": [],
+        "supersedes": [],
+        "derived_from": [],
+        "composed_of": []
+      },
+      "inbound": {
+        "required_by": [],
+        "extended_by": [],
+        "related_by": [],
+        "superseded_by": [],
+        "derived_by": [],
+        "composed_into": []
+      }
     }
   ]
 }
