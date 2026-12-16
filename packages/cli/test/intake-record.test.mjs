@@ -3,7 +3,7 @@
 //   tệp do người dùng đưa (--review) phải nằm trong app. Không có checkout Platform ⇒ BỎ QUA có lý do, bỏ qua KHÔNG phải đạt.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -57,6 +57,11 @@ test('start before code ⇒ receipt; report proves "before code" by Git ancestry
   assert.equal(rep.environment.platform_commit, profile.platform_tooling.commit, 'the pinned commit, not "unknown" from the cache');
   assert.equal(rep.environment.profile_digest, profileDigestOf(profile));
   assert.equal(r.stderr, '', 'no git noise from the cache');
+  // đúng lệnh contributor gõ: `bizcity tool run intake.report … > native-intake-report.json` cho JSON hợp lệ (không dòng tiêu đề)
+  const BIN = path.join(HERE, '..', 'bin', 'bizcity.mjs');
+  const viaBin = spawnSync(process.execPath, [BIN, 'tool', 'run', 'intake.report', '--platform', PLATFORM, '--task', 'NT-1', '--base', 'HEAD~2', '--pr', '1', '--contributor', 'alice', '--mode', 'native-contributor', '--runs', 'x', '--compare', 'CLEAR', '--manual', '0,0,0'], { cwd: app, env, encoding: 'utf8' });
+  assert.equal(viaBin.status, 0, viaBin.stdout + viaBin.stderr);
+  assert.equal(JSON.parse(viaBin.stdout).environment.platform_commit, profile.platform_tooling.commit, 'stdout is the report itself');
   assert.throws(() => run('intake.report', { task: 'NT-1', 'platform-commit': 'a'.repeat(40) }), /--platform-commit is not allowed/);
   assert.throws(() => run('intake.report', { task: 'NT-1', profile: 'sha256:x' }), /--profile is not allowed/);
 

@@ -159,7 +159,7 @@ function stampArgs(spec, profile) {
   return spec.stamp ? ['--platform-commit', profile.platform_tooling.commit, '--profile', profileDigestOf(profile)] : [];
 }
 function execute(spec, { opId, args, appDir, env, loc }) {
-  const base = { operation: opId, pin: { repo: TRUSTED_REPOS.platform_tooling, commit: loc.commit }, via: loc.via, writes: spec.writes };
+  const base = { operation: opId, pin: { repo: TRUSTED_REPOS.platform_tooling, commit: loc.commit }, via: loc.via, writes: spec.writes, document: spec.document };
   if (loc.state !== 'READY') return { ...base, status: 'UNAVAILABLE', exit: null, output: '', stderr: '', tried: loc.tried, note: 'pinned Platform tooling not found — nothing was run' };
   const tool = path.join(loc.dir, spec.tool);
   if (!existsSync(tool)) return { ...base, status: 'UNSUPPORTED', exit: null, output: '', stderr: '', note: `${spec.tool} does not exist at the pinned commit` };
@@ -198,5 +198,6 @@ export function renderTool(r) {
       ...r.tooling.tried.map((t) => `  ✗ ${t}`),
       ...r.operations.map((o) => `  ${o.id.padEnd(20)} ${o.tool} ${o.args.filter((a) => a !== '--repo' && a !== '<app>').join(' ')}${o.writes ? '  (writes)' : ''}`)].join('\n');
   }
+  if (r.document && r.status === 'OK') return r.output.trimEnd(); // [2026-12-16 02:15 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05b — `> native-intake-report.json` phải là JSON hợp lệ
   return [`── ${r.operation} @ ${r.pin.commit.slice(0, 8)} (${r.via ?? 'not found'}) — ${r.status}; ${r.note}`, ...(r.tried ?? []).map((t) => `  ✗ ${t}`), ...(r.attention ?? []).map((t) => `  ! ${t}`), r.output.trimEnd(), r.stderr.trimEnd()].filter(Boolean).join('\n');
 }
