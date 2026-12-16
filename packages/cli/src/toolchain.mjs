@@ -14,7 +14,9 @@ import { coreVersionOf, git, remoteIs } from './upgrade.mjs';
 
 // [2026-12-16 11:43 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05a — trạng thái của Silk gate (NOT_BUSINESS · COVERED · MISSING · INVALID · UNKNOWN), impact (NO_OP · IMPACTED), find (LIBRARY_ONLY) và INCOMPLETE của CLI.
 export const TOOL_STATES = Object.freeze(['OK', 'NOT_FOUND', 'LIBRARY_ONLY', 'INVALID', 'INCOMPLETE', 'BUDGET_TOO_SMALL', 'INDEX_STALE', 'DUPLICATES', 'REVIEW', 'DRIFT',
-  'NOT_BUSINESS', 'COVERED', 'MISSING', 'UNKNOWN', 'NO_OP', 'IMPACTED', 'UNSUPPORTED', 'UNAVAILABLE', 'FAILED']);
+  'NOT_BUSINESS', 'COVERED', 'MISSING', 'UNKNOWN', 'NO_OP', 'IMPACTED', 'UNSUPPORTED', 'UNAVAILABLE', 'FAILED',
+  // [2026-12-16 01:24 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05b — trạng thái của intake.gate (bizcity_native_intake_gate@1)
+  'PASS', 'FAIL', 'BLOCKED']);
 const MARKER = '.opensilk-cache.json';
 const ID = /^[a-z0-9][a-z0-9.-]{0,99}$/;
 const fail = (code, message, { remedy, exit = 1, details } = {}) => Object.assign(new Error(message), { code, remedy, exit, details });
@@ -96,7 +98,7 @@ function fillArgs(spec, { appDir, positional, core }) {
     '<query>': () => { const q = positional.splice(0).join(' ').trim(); if (!q) throw fail('CLI_USAGE', 'missing <query>', { exit: 2 }); return q; }, // câu nhiều từ = một đối số
     '<id>': () => { const v = take('id'); if (!ID.test(v)) throw fail('CLI_USAGE', `"${v}" is not a Silk id`, { exit: 2 }); return v; },
     '<file>': () => { const v = path.resolve(appDir, take('file')); if (path.relative(appDir, v).startsWith('..')) throw fail('CLI_USAGE', `${v} is outside the app`, { exit: 2 }); return v; },
-    '<core>': () => core ?? (() => { throw fail('UIU_CORE_UNKNOWN', 'the app does not pin one core version; pass --release <version>', { exit: 2 }); })(),
+    '<core>': () => core() ?? (() => { throw fail('UIU_CORE_UNKNOWN', 'the app does not pin one core version; pass --release <version>', { exit: 2 }); })(),
   };
   const args = spec.args.map((a) => (fill[a] ? fill[a]() : a));
   if (positional.length) throw fail('CLI_USAGE', `unexpected argument(s): ${positional.join(' ')}`, { exit: 2 });
@@ -137,7 +139,8 @@ function platformSpec(opId) {
 }
 export function runOperation({ appDir, opId, positional = [], flags = {}, env = process.env, platformDir, release, profile = loadInheritanceSource() }) {
   const spec = platformSpec(opId);
-  const args = [...fillArgs(spec, { appDir, positional: [...positional], core: release ?? coreVersionOf(appDir) }), ...passFlags(spec, flags)];
+  // [2026-12-16 01:24 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05b — bản lõi chỉ đọc khi thao tác cần <core> (intake.gate chạy trên checkout không phải app)
+  const args = [...fillArgs(spec, { appDir, positional: [...positional], core: () => release ?? coreVersionOf(appDir) }), ...passFlags(spec, flags)];
   return execute(spec, { opId, args, appDir, env, loc: locatePlatform({ appDir, env, platformDir, profile }) });
 }
 function execute(spec, { opId, args, appDir, env, loc }) {
