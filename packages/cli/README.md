@@ -278,6 +278,17 @@ bizcity phase close-check PHASE-009 --cohort docs/…/native-intake-cohort.json 
 - **UIU-05b**: the pinned Platform scorer (`bizcity tool run intake.gate <cohort> <ledger>`) must say PASS on the frozen cohort; its digest must match its content and the cohort.
 - Anything missing, edited or mismatched ⇒ NOT ELIGIBLE (exit 1). The cohort and the ledger must be inside the checkout. Eligible means "ready for the owner's decision": the command closes, tags and publishes nothing.
 
+### PHASE-009 metrics — `phase scoreboard` (UIU-09a) <!-- [2026-12-16 02:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-09a -->
+
+```bash
+bizcity phase scoreboard PHASE-009 --cohort docs/…/native-intake-cohort.json --evidence .bizcity/evidence [--out scoreboard.json]
+```
+
+- **Inputs:** the same as `close-check`.
+- **Output:** the README §12 and addendum §7 metrics, each with its value, its source and, when it is UNKNOWN, the reason.
+- **Where the numbers come from:** intake numbers come only from a trustworthy gate result (right shape, digest matches, frozen cohort). A zero denominator is UNKNOWN, never "0 problems".
+- **What it does not do:** it is a report, so it exits 0, and it closes nothing; closing is still `close-check`. It is not committed. To keep one, store it as an artifact of an Evidence Ledger run.
+
 ## App commands (ADR-0014 D3)
 
 ```json

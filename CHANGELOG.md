@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-16 02:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-09a -->
+- **CLI (additive):** `bizcity phase scoreboard PHASE-009` (UIU-09a, Q009-17) generates the PHASE-009 metrics from receipts: the pinned intake.gate on the frozen cohort and close-check. Intake numbers come only from a trustworthy gate result, a zero denominator is UNKNOWN, and metrics with no receipt source yet are UNKNOWN with the reason. It is a report (exit 0), is not committed and closes nothing.
+
 <!-- [2026-12-16 01:38 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05b -->
 - **CLI (additive):** `bizcity tool run intake.start` and `intake.report` (bizcity-platform #281). `start` looks up before code and writes the receipt `docs/silk/intake/<task>.json` in the app; `report` prints `native-intake-report.json`, where "before code" is proven by Git ancestry. File options (`--review`) must stay inside the app, and `<file>` arguments now also refuse another drive. Platform tooling pin moved to `027e4a44` (bizcity-platform #281, #282, #283; managed block unchanged). `intake.report` gets `--platform-commit` (the pinned commit) and `--profile` (the inheritance profile digest) from the CLI, so the report never says `unknown` when the tool runs from the cache; users cannot pass either flag. On OK, `tool run intake.report` prints only the report, so `> native-intake-report.json` is valid JSON.
 - **Docs:** UIU-05b cohort frozen (Q009-16, `native-intake-cohort.json`), contributor steps in the addendum.
