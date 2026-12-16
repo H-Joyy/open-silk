@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-16 09:33 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-03a -->
+- **Inheritance profile:** Platform tooling pin moved to `07fa723b` (bizcity-platform #265: the managed block now names `silk.mjs dupes` before a new Silk and `silk.mjs reconcile` when its sources change); block digest `71040cc020ba…`. `tools/kiem-ke-thua.mjs` ĐẠT against real Platform and AgentLess checkouts. open-silk's own `AGENTS.md` block synced with `agents-block.mjs --write` (nothing outside the block changed).
+
 <!-- [2026-12-16 09:16 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-01a -->
 - **Release (additive):** `release-manifest.json` gains an optional `inheritance` profile (`bizcity_inheritance_profile@0`, [PHASE-009](docs/phases/PHASE-009-UNIVERSAL-INHERITANCE-UPGRADE/README.md) UIU-01a, ADR-0019 D2 / Q009-11). It pins Platform tooling (`a87a16c1`, tested core [0.9.0, 0.10.0)), AgentLess `v0.1.1` (`94f4d4b8`) and the managed AGENTS block digest, and lists capabilities for all six dimensions by operation ids of a CLI allowlist. `dong-goi` embeds it from `tools/inheritance.json`; `checkRelease` validates it when present; a release without it stays valid (v0.9.0's own checker passes a release that carries it; Platform's Neuralese reader returns OK for both).
   - `tools/kiem-ke-thua.mjs` checks the profile against real checkouts (origin repo, commit, block digest at that commit, AgentLess tag); a missing checkout is reported as not checked, never as passed.

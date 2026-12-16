@@ -12,7 +12,8 @@
 | UIU-02a | B | `bizcity upgrade plan` — read-only inventory of every workspace, pin classes, mixed versions, managed block, Silk index, Lint, plan digest (UIU-AT-01, 03 partial, 05 report) | ☑ <!-- [2026-12-16 12:05 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-02a --> | #736; evidence run `20261215T162947773Z-219b156eca861fb0` (acceptance, 8/8) |
 | UIU-02b | B | `upgrade plan --to` with a verified release folder (reuse `checkRelease`), target pin diff, incompatibility = BLOCKED (UIU-AT-02, 03, 04) | ☑ <!-- [2026-12-16 12:50 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-02b --> | PR of branch `phase-009/uiu-02b`; evidence `uiu-02b-release` (acceptance) |
 | UIU-02c | B | `upgrade apply --plan` on a clean dev worktree, journal, idempotent re-apply, `upgrade rollback` of owned files (UIU-AT-05, 07, 17) | ☑ <!-- [2026-12-16 08:58 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-02c --> | PR of branch `phase-009/uiu-02c`; evidence run `20261216T020930017Z-8498979290f16baa` (`uiu-02c-apply`, acceptance, 15/15) |
-| UIU-03 | B | AGENTS / Skill sync through Platform `agents-block.mjs` at a pinned commit; template names `dupes`, `reconcile`; kits get the block (UIU-AT-06, 07) | ☐ | |
+| UIU-03a | B | Platform template names `dupes` (Native Intake, REUSE / EVOLVE / CREATE / NO-OP) and `reconcile` (REPIN / REVIEW); profile pin moved to that commit; open-silk's own block synced (UIU-AT-06, 07) | ☑ <!-- [2026-12-16 09:33 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-03a --> | bizcity-platform #265 (`07fa723b`); PR of branch `phase-009/uiu-03a`; `kiem-ke-thua` ĐẠT against real checkouts |
+| UIU-03b | B | consumer adoption: open-ketoan, open-cake, open-kiot and the four kits get the synced block — one PR per repo, owner review | ☐ | measured on copies (see UIU-AT-06); kits have no block yet |
 | UIU-04 | B | Neuralese bootstrap: pinned tool locator, explicit `INDEX_STALE` / `NOT_FOUND` / `UNSUPPORTED` (UIU-AT-08, 11, 13) | ☐ | |
 | UIU-05 | B | Silk Ledger + Native Intake default in the managed workflow (UIU-AT-09, 10, 12) | ☐ | |
 | UIU-06 | B | Trust tooling sync, baseline vs candidate failures, one `bizcity_verification_run@1` receipt (UIU-AT-14) | ☐ | |
@@ -33,4 +34,5 @@ UIU-AT-01…22 are defined in [README §11](README.md#11-uiu-08--cross-repo-pilo
 | UIU-AT-17 | ◐ partial | interrupted `apply` finishes from its journal (RESUMED); edits after apply are never overwritten by apply or rollback; interrupted install / migration belong to UIU-07 |
 | UIU-AT-02 | ☑ PASS | tampered tarball, empty folder, manifest version ≠ `--to` ⇒ BLOCKED before any write (`upgrade.test.mjs`); real v0.9.0 assets with one byte changed ⇒ BLOCKED |
 | UIU-AT-04 | ◐ partial | package missing from the target release ⇒ BLOCKED with where it is pinned; contract / API-surface incompatibility check belongs to UIU-07 |
-| UIU-AT-06, 08…16, 18…22 | ☐ | — |
+| UIU-AT-06 | ◐ partial | <!-- [2026-12-16 09:33 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-03a --> Platform `agents-block --write` on git copies of open-ketoan, open-cake, open-kiot (origin/main): only `AGENTS.md` changed, every byte outside the block identical, line endings kept, a second write changes nothing; plan then shows agent_runtime CONFIGURED and guidance names project / dupes / reconcile. PR-template custom sections and the real consumer PRs: UIU-03b |
+| UIU-AT-08…16, 18…22 | ☐ | — |
