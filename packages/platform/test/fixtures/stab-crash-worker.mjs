@@ -21,7 +21,9 @@ if (mode === 'emit') {
   for (let i = 0; i < n; i++) {
     await db.transaction().execute(async (trx) => {
       await emitEvent(trx, { tenantId, type: 'stab.di01.da-tao', subject: `stab.crash:${tag}:${i}`, source: 'stab', data: { tag, i }, actor: { kind: 'system', id: 'stab' } });
-      if (mutant) { out(`ACK ${i}`); await sleep(4 + Math.floor(r() * 12)); }
+      // [2026-12-16 11:11 PM Johnny Chu - Chu Hoàng Anh] STAB-P2 lát 4 — DEEP seed 99: cửa sổ ACK-trước-commit 4–15 ms quá hẹp, 12 lần giết đều trượt
+      //   (≈25%/lần). Giữ giao dịch mở 40–80 ms sau ACK ⇒ cửa sổ chiếm phần lớn vòng lặp; đột biến vẫn đúng bản chất (ACK rồi mới commit).
+      if (mutant) { out(`ACK ${i}`); await sleep(40 + Math.floor(r() * 40)); }
     });
     if (!mutant) out(`ACK ${i}`);
     await sleep(Math.floor(r() * 6));

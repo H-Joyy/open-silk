@@ -98,7 +98,10 @@ async function propertySM03({ seed, cases, mutant = false }) {
   const r = rng(seed); const seen = new Set();
   for (let i = 0; i < cases; i++) {
     await fresh(url); await fresh(url2); const dir = newDir();
-    const n = int(r, 2, 5); const k = int(r, 0, n - 1); const lines = body('0000_m.sql', 3).trim().split('\n').length; const before = int(r, 0, lines);
+    // [2026-12-16 11:11 PM Johnny Chu - Chu Hoàng Anh] STAB-P2 lát 4 — DEEP seed 99: 16 lô rút ngẫu nhiên không trúng fail@end. Vị trí lỗi chia tầng theo ca
+    //   (i % 3: đầu / giữa / cuối) để mọi seed phủ đủ ba biến thể; seed vẫn quyết số tệp, tệp lỗi và điểm lỗi giữa.
+    const n = int(r, 2, 5); const k = int(r, 0, n - 1); const lines = body('0000_m.sql', 3).trim().split('\n').length;
+    const before = [0, int(r, 1, lines - 1), lines][i % 3];
     seen.add(before === 0 ? 'fail@start' : before === lines ? 'fail@end' : 'fail@mid');
     const names = Array.from({ length: n }, (_, j) => `${String(j + 1).padStart(4, '0')}_m.sql`);
     names.forEach((f, j) => writeFileSync(path.join(dir, f), j === k ? failing(f, before, mutant) : body(f, 1)));
