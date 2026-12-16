@@ -312,3 +312,19 @@ test('UIU-01a: an invalid or unsupported profile makes the release BLOCKED befor
   assert.equal(range.state, 'BLOCKED'); assert.match(range.findings[0].message, /outside the Platform tooling tested range/);
   assert.deepEqual(snapshot(app), before);
 });
+
+// [2026-12-16 12:35 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-08 — pilot open-cake: pnpm cài gói lõi vào node_modules của workspace khai ghim; kế hoạch từng báo "not installed"
+test('UIU-08: a core package installed in the declaring workspace counts as installed; a wrong version there is drift at that path', () => {
+  const app = makeApp();
+  put(app, 'apps/api/node_modules/@bizcity/server/package.json', { name: '@bizcity/server', version: '0.8.1' });
+  put(app, 'node_modules/@bizcity/cli/package.json', { name: '@bizcity/cli', version: '0.8.1' });
+  let p = cli(['upgrade', 'plan'], app).res.data;
+  const server = p.installed.find((i) => i.name === '@bizcity/server');
+  assert.deepEqual([server.installed, server.at], ['0.8.1', ['apps/api/node_modules/@bizcity/server']]);
+  assert.equal(p.installed.find((i) => i.name === '@bizcity/cli').installed, '0.8.1');
+  assert.doesNotMatch(p.dimensions.software_runtime.summary, /not installed: [^;]*@bizcity\/server/);
+  put(app, 'apps/api/node_modules/@bizcity/server/package.json', { name: '@bizcity/server', version: '0.7.0' });
+  p = cli(['upgrade', 'plan'], app).res.data;
+  const drift = p.dimensions.software_runtime.findings.find((f) => f.code === 'UIU_INSTALLED_DRIFT' && /@bizcity\/server installed 0\.7\.0/.test(f.message));
+  assert.deepEqual(drift?.where, ['apps/api/node_modules/@bizcity/server']);
+});

@@ -195,7 +195,7 @@ const PIN_RULES = [
   },
   (core) => core.filter((p) => ['range', 'url', 'git', 'local'].includes(p.kind)).map((p) => finding('UIU_PIN_NOT_IMMUTABLE', `${p.workspace} ${p.name} uses a ${p.kind} spec "${p.spec}" — not a release artifact`, pinWhere(p))),
   (core) => core.filter((p) => p.kind === 'release' && (!p.consistent || `@bizcity/${p.artifactPackage}` !== p.name)).map((p) => finding('UIU_PIN_ARTIFACT_MISMATCH', `${p.workspace} ${p.name} points at another package or version file: ${p.spec}`, pinWhere(p))),
-  (core, installed) => installed.filter((i) => i.installed && i.declared && i.installed !== i.declared).map((i) => finding('UIU_INSTALLED_DRIFT', `${i.name} installed ${i.installed}, declared ${i.declared} — run the package manager install`, [`node_modules/${i.name}`])),
+  (core, installed) => installed.filter((i) => i.installed && i.declared && i.installed !== i.declared).map((i) => finding('UIU_INSTALLED_DRIFT', `${i.name} installed ${i.installed}, declared ${i.declared} — run the package manager install`, i.at.length ? i.at : [`node_modules/${i.name}`])),
 ];
 function softwareRuntime(pins, installed) {
   const core = pins.filter((p) => p.core);
@@ -388,12 +388,23 @@ function collectPins(appDir, pj) {
   return { pins, workspaces: { patterns, dirs, unsupported: [...ws.unsupported, ...pnpm.unsupported] } };
 }
 
+// [2026-12-16 12:35 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-08 — pilot open-cake: pnpm cài gói vào node_modules CỦA WORKSPACE khai ghim (apps/api/node_modules),
+//   không phải gốc ⇒ kế hoạch báo "not installed" sai. Tìm như Node: từ workspace khai ghim đi ngược lên tới gốc app.
+/** Phiên bản đã cài của `name` nhìn từ workspace `ws` (Node resolution, dừng ở gốc app) + nơi tìm thấy; không có ⇒ null. */
+function installedFrom(appDir, ws, name) {
+  const root = path.resolve(appDir);
+  for (let d = path.resolve(appDir, ws); ; d = path.dirname(d)) {
+    const f = path.join(d, 'node_modules', ...name.split('/'), 'package.json');
+    if (existsSync(f)) return { version: readJson(f).version ?? null, at: posix(path.relative(root, path.dirname(f))) };
+    if (d === root || path.dirname(d) === d) return null;
+  }
+}
 function installedOf(appDir, pins) {
   const core = pins.filter((p) => p.core && p.version);
   const declaredOf = (n) => core.find((p) => p.workspace === '.' && p.name === n)?.version ?? (uniqSorted(core.filter((p) => p.name === n).map((p) => p.version)).join(' | ') || null);
   return uniqSorted(pins.filter((p) => p.core).map((p) => p.name)).map((name) => {
-    const f = path.join(appDir, 'node_modules', ...name.split('/'), 'package.json');
-    return { name, declared: declaredOf(name), installed: existsSync(f) ? readJson(f).version ?? null : null };
+    const found = uniqSorted(pins.filter((p) => p.core && p.name === name).map((p) => p.workspace)).map((ws) => installedFrom(appDir, ws, name)).filter(Boolean);
+    return { name, declared: declaredOf(name), installed: uniqSorted(found.map((x) => x.version)).join(' | ') || null, at: uniqSorted(found.map((x) => x.at)) };
   });
 }
 
