@@ -2,7 +2,16 @@
 
 ## [Chưa phát hành]
 
+## [0.9.2] — 2026-12-16
+
+<!-- [2026-12-16 05:01 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.9.2 -->
+The first published signed release. Its content is 0.9.1 plus one change: **the release signing key changed** (Q009-18). The key recorded for 0.9.1 was a shared personal key whose (encrypted) contents were exposed while signing, so it was replaced before any signed release was published. The new key is used only for signing releases.
+- **CLI:** `packages/cli/release-signers` holds the new public key (fingerprint `SHA256:I+Ghs4GjgZ2qYa8f3cB8LtPhQ/xet+xIZkw8/uDrHag`). Signatures are still required from 0.9.1 on.
+- **Templates:** pins move to the v0.9.2 release URLs.
+
 ## [0.9.1] — 2026-12-16
+
+> Tag `v0.9.1` exists, but no GitHub Release was published: it was never signed (see 0.9.2). Use 0.9.2.
 
 <!-- [2026-12-16 03:13 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.9.1 -->
 Additive over 0.9.0: no breaking change, so apps on 0.9.x move their pins straight up. This is the first release signed by the publisher (UIU-01b): verify it with `bizcity upgrade plan --release <folder>`, which runs `ssh-keygen -Y verify`. The entries are listed below.

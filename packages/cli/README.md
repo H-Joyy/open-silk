@@ -231,7 +231,7 @@ bizcity tool run silk.new --task T-1 --id sales.price-rounding --title "Price ro
 From 0.9.1 on, every release folder carries `release-manifest.json.sig`, an SSH signature by the publisher (namespace `opensilk-release`). The manifest holds the sha256 and integrity of every file, so the signature covers the whole set.
 
 - `upgrade plan --release <folder>` verifies it with `ssh-keygen -Y verify` against the key shipped in this package (`release-signers`). A missing, bad or unverifiable signature means BLOCKED; there is no override.
-- Releases before 0.9.1 are unsigned and are only noted as such.
+- Releases before 0.9.1 are unsigned and are only noted as such. 0.9.2 is the first published signed release; 0.9.1 was tagged but never published. <!-- [2026-12-16 05:01 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-01b -->
 - Verifying needs `ssh-keygen` (OpenSSH; Git for Windows includes it).
 
 ### Apply and roll back — `upgrade apply`, `upgrade rollback`
@@ -254,10 +254,10 @@ bizcity upgrade rollback --plan ../plan.json                                    
 Producer side, in an open-silk checkout. One command runs the seven pre-release steps and writes one `bizcity_conformance_report@1` (tool `release-check`, standard `bizcity_release@1`).
 
 ```bash
-pnpm run build && node tools/dong-goi.mjs 0.9.1 ../rel-0.9.1                     # candidate folder, outside the repo
+pnpm run build && node tools/dong-goi.mjs 0.9.2 ../rel-0.9.2                     # candidate folder, outside the repo
 docker run -d --name oc-test-pg --shm-size=1g -e POSTGRES_USER=octest -e POSTGRES_PASSWORD=octest -p 127.0.0.1:55499:5432 postgres:16-alpine
 TEST_DATABASE_URL=postgres://octest:octest@127.0.0.1:55499/postgres \
-  bizcity release check --core . --release ../rel-0.9.1 --apps ../open-ketoan@origin/dev --out ../release-report.json
+  bizcity release check --core . --release ../rel-0.9.2 --apps ../open-ketoan@origin/dev --out ../release-report.json
 ```
 
 | Step | What runs (existing checks only) |
