@@ -27,6 +27,7 @@ import { renderTool, runOperation, toolList } from './toolchain.mjs';
 // [2026-12-16 12:04 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-07a — `release check` (S005-UC-1): bảy bước, một báo cáo bizcity_conformance_report@1
 import { parseApp, provenanceOf, releaseCheck, renderRelease } from './release-gate.mjs';
 import { phaseClosure, renderClosure } from './phase-close.mjs';
+import { phaseScoreboard, renderScoreboard } from './phase-scoreboard.mjs';
 
 export const EXIT = Object.freeze({ OK: 0, FAILED: 1, USAGE: 2 });
 // [2026-12-07 06:41 PM Johnny Chu - Chu Hoàng Anh] S005-ML-3 (cll:0002) — phiên bản của chính gói CLI (package.json cạnh src/)
@@ -45,7 +46,7 @@ export const REPAIR_ACTIONS = Object.freeze({
   'repair apply': { action: 'core.repair.apply', method: 'POST', path: '/api/v1/system/repair/apply' },
 });
 const READY_PATH = '/api/v1/system/health/ready';
-const CORE_COMMANDS = ['uif check', 'doctor', 'status', 'module list', 'module enable', 'module disable', 'module install', 'module uninstall', 'migrate plan', 'migrate apply', 'instance export', 'instance restore', 'instance backup', 'instance check', 'instance verify', 'module new', 'module check', 'dev link-core', 'template list', 'template check', 'template digest', 'template create', 'repair list', 'repair plan', 'repair apply', 'upgrade plan', 'upgrade apply', 'upgrade rollback', 'tool list', 'tool run', 'release check', 'phase close-check', 'version', 'help'];
+const CORE_COMMANDS = ['uif check', 'doctor', 'status', 'module list', 'module enable', 'module disable', 'module install', 'module uninstall', 'migrate plan', 'migrate apply', 'instance export', 'instance restore', 'instance backup', 'instance check', 'instance verify', 'module new', 'module check', 'dev link-core', 'template list', 'template check', 'template digest', 'template create', 'repair list', 'repair plan', 'repair apply', 'upgrade plan', 'upgrade apply', 'upgrade rollback', 'tool list', 'tool run', 'release check', 'phase close-check', 'phase scoreboard', 'version', 'help'];
 const VALUE_FLAGS = new Set(['--dir', '--keep', '--prefix', '--admin-url', '--app', '--url', '--key', '--token', '--reason', '--by', '--policy', '--core', '--limit', '--label', '--id', '--owner', '--into', '--template', '--to', '--param', '--recipe', '--out', '--platform', '--release', '--plan', '--level', '--budget', '--ref', '--base', '--head', '--changed', '--kind', '--apps', '--cohort', '--evidence', '--release-report',
   // [2026-12-16 01:36 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05b — cờ có giá trị của tool run intake.start / intake.report
   '--task', '--target', '--query', '--decision', '--ids', '--pr', '--contributor', '--attribution', '--mode', '--runs', '--compare', '--required-skipped', '--review', '--manual', '--body', '--rules-used', '--changed-reason', '--profile', '--agent']);
@@ -139,6 +140,10 @@ Release (PHASE-009 UIU-07, S005-UC-1 — producer side, in an open-silk checkout
                                            may the phase close? Only when the release check report of this core commit and profile is
                                            ĐẠT 7/7 AND UIU-05b (pinned intake.gate on the frozen cohort) is PASS. A missing, edited or
                                            mismatched report is never PASS. Read-only: closes, tags and publishes nothing; exit 1 unless eligible.
+  phase scoreboard PHASE-009 --cohort <file> --evidence <ledger> [--release-report <file>] [--core <dir>] [--out <file>]
+                                           PHASE-009 metrics generated from receipts (README §12, addendum §7): intake numbers only from a
+                                           trustworthy gate result; metrics with no receipt source are UNKNOWN with the reason. A report,
+                                           exit 0; not committed, never edited by hand; close-out is still close-check.
 
 Checks and lookup:
   doctor                                   check this app before running it: node, core, DATABASE_URL, app modules, database, runtime role,
@@ -480,21 +485,35 @@ function releaseCheckCmd(pos, flags, env, cwd) {
 const readJsonOrNull = (file) => { try { return JSON.parse(readFileSync(file, 'utf8')); } catch { return null; } };
 const parseOrNull = (text) => { try { return JSON.parse(text); } catch { return null; } };
 const CLOSE_USAGE = 'bizcity phase close-check PHASE-009 --cohort <frozen cohort.json> --evidence <ledger folder with runs/> --release-report <release check report.json> [--core <open-silk>] [--platform <dir>] [--out <file>]';
-function phaseCloseCmd(pos, flags, env, cwd) {
-  if (pos.length !== 1 || typeof flags.cohort !== 'string' || typeof flags.evidence !== 'string') throw usage('phase close-check needs the phase, --cohort and --evidence', CLOSE_USAGE);
+/** Đầu vào chung của close-check và scoreboard: chạy intake.gate ghim trên cohort, đọc báo cáo release check, dựng kết quả đóng phase. */
+function closureOf({ cmd, usageLine, pos }, flags, env, cwd) {
+  if (pos.length !== 1 || typeof flags.cohort !== 'string' || typeof flags.evidence !== 'string') throw usage(`phase ${cmd} needs the phase, --cohort and --evidence`, usageLine);
   const coreDir = findCoreDir(flags, env, cwd);
-  if (!coreDir) throw new CliError('CLI_CORE_NOT_FOUND', 'phase close-check runs on an open-silk checkout', { remedy: 'pass --core <dir> or set OPENSILK_CORE_DIR', exit: EXIT.USAGE });
+  if (!coreDir) throw new CliError('CLI_CORE_NOT_FOUND', `phase ${cmd} runs on an open-silk checkout`, { remedy: 'pass --core <dir> or set OPENSILK_CORE_DIR', exit: EXIT.USAGE });
   const cohortFile = path.resolve(cwd, flags.cohort);
   const run = runOperation({ appDir: coreDir, opId: 'intake.gate', positional: [cohortFile, path.resolve(cwd, flags.evidence)], env, platformDir: flags.platform ? path.resolve(cwd, flags.platform) : undefined });
   const prov = provenanceOf(coreDir);
-  const result = phaseClosure({
-    phase: pos[0], cohort: readJsonOrNull(cohortFile), intake: parseOrNull(run.output),
+  const cohort = readJsonOrNull(cohortFile); const intake = parseOrNull(run.output);
+  const closure = phaseClosure({
+    phase: pos[0], cohort, intake,
     release: typeof flags['release-report'] === 'string' ? readJsonOrNull(path.resolve(cwd, flags['release-report'])) : null,
     coreCommit: prov.core_commit, profileDigest: prov.source_profile_digest,
   });
-  const out = { ...result, intake_run: { status: run.status, pin: run.pin, via: run.via } };
+  return { closure, cohort, intake, intakeRun: { status: run.status, pin: run.pin, via: run.via } };
+}
+function phaseCloseCmd(pos, flags, env, cwd) {
+  const { closure, intakeRun } = closureOf({ cmd: 'close-check', usageLine: CLOSE_USAGE, pos }, flags, env, cwd);
+  const out = { ...closure, intake_run: intakeRun };
   if (flags.out) writeFileSync(path.resolve(cwd, flags.out), `${JSON.stringify(out, null, 2)}\n`);
   if (!out.eligible) throw new CliError('UIU_PHASE_NOT_CLOSABLE', `${out.phase} is not eligible for closure`, { remedy: 'every gate must be PASS; UNKNOWN, SKIP or a missing report never is', details: out });
+  return out;
+}
+
+// [2026-12-16 02:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-09a — bảng chỉ số máy sinh; báo cáo, thoát 0 (cổng đóng phase vẫn là close-check)
+const SCOREBOARD_USAGE = 'bizcity phase scoreboard PHASE-009 --cohort <frozen cohort.json> --evidence <ledger folder with runs/> [--release-report <file>] [--core <open-silk>] [--platform <dir>] [--out <file>]';
+function phaseScoreboardCmd(pos, flags, env, cwd) {
+  const out = phaseScoreboard(closureOf({ cmd: 'scoreboard', usageLine: SCOREBOARD_USAGE, pos }, flags, env, cwd));
+  if (flags.out) writeFileSync(path.resolve(cwd, flags.out), `${JSON.stringify(out, null, 2)}\n`);
   return out;
 }
 
@@ -529,6 +548,7 @@ const RENDER = {
   'tool list': (data) => renderTool(data),
   'release check': (data) => renderRelease(data),
   'phase close-check': (data) => renderClosure(data),
+  'phase scoreboard': (data) => renderScoreboard(data),
   'tool run': (data) => renderTool(data),
   'module new': (data) => [`created ${data.dir} (${data.id}, requires core ${data.requiresCore})`, ...data.files.map((f) => `  ${f}`), 'next:', ...data.next.map((n) => `  ${n}`)].join('\n'),
   'module check': (data) => [`module check ${data.module?.id ?? data.dir}: PASS`, ...data.warnings.map((w) => `  ⚠ ${w}`)].join('\n'),
@@ -566,6 +586,7 @@ const LOCAL_HANDLERS = {
   'tool list': (rest, flags, env, cwd) => toolListCmd(rest, flags, env, cwd),
   'release check': (rest, flags, env, cwd) => releaseCheckCmd(rest, flags, env, cwd),
   'phase close-check': (rest, flags, env, cwd) => phaseCloseCmd(rest, flags, env, cwd),
+  'phase scoreboard': (rest, flags, env, cwd) => phaseScoreboardCmd(rest, flags, env, cwd),
   'tool run': (rest, flags, env, cwd) => toolRunCmd(rest, flags, env, cwd),
 };
 

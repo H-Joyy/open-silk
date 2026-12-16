@@ -53,6 +53,8 @@ export function intakeVerdict(intake, cohort) {
   return { status, errors: status === 'PASS' ? [] : [`UIU-05b is ${JSON.stringify(intake.status)}, not PASS${unmet(intake)}`] };
 }
 
+/** Kết quả intake.gate tin được (đúng khuôn, digest khớp, đúng cohort) — chỉ khi đó số đo của nó mới được đọc (UIU-09). */
+export const intakeTrusted = (intake, cohort) => isObj(intake) && isObj(cohort) && INTAKE_RULES.every((rule) => rule(intake, cohort) === null);
 /** Dữ liệu kèm của cổng UIU-05b (để UIU-09 đọc): digest và số đo của bộ chấm, hoặc null. */
 const intakeFacts = (g) => (isObj(g) ? { digest: g.digest ?? null, metrics: g.metrics ?? null } : { digest: null, metrics: null });
 /** Một cổng trong kết quả: id, trạng thái, lỗi (+ dữ liệu kèm). */

@@ -13,7 +13,7 @@
 | Cổng đóng phase `bizcity phase close-check PHASE-009 --cohort --evidence --release-report` = báo cáo `release check` ĐẠT 7/7 trên đúng commit lõi và hồ sơ **và** UIU-05b PASS (digest tự khớp, đúng cohort đóng băng); thiếu / sửa / lệch ⇒ không đủ điều kiện. Ca 05b-15, 05b-16 + 6 đột biến | open-silk lane R | ✔ #751 (`packages/cli/test/phase-close.test.mjs`) |
 | Cohort thật (việc nghiệp vụ chưa làm, ≥ 3 contributor không phải chủ, ≥ 4 việc + 1 đối chứng) | Platform soạn → **chủ duyệt và đóng băng** | ✔ <!-- [2026-12-16 01:38 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05b --> đóng băng `2026-12-16T06:37:00Z` (chủ duyệt, phiên Platform chuyển lại): [native-intake-cohort.json](native-intake-cohort.json), `cohort_digest` `sha256:607b4a57…362e`. Năm ô: T1 H-Joyy, T2 Thuy2k, T3 TrongKien125, T4 WizardTDK (mỗi người chọn **một** việc mới trong hàng đợi của mình), C1 đối chứng. Trên sổ rỗng: BLOCKED (contributors 0/3) |
 | Bằng chứng việc thật + người xét độc lập | contributors, người xét nghiệp vụ | ☐ |
-| UIU-09 scoreboard đọc kết quả cổng | open-silk lane R | ☐ (sau khi có cohort) |
+| UIU-09 scoreboard đọc kết quả cổng | open-silk lane R | ✔ khung <!-- [2026-12-16 02:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-09a --> `bizcity phase scoreboard PHASE-009` (Q009-17): số đo §7 chỉ từ kết quả cổng tin được, mẫu số 0 ⇒ UNKNOWN; hôm nay: 5 việc, 0/5 native, cổng BLOCKED. Đóng phase vẫn ☐ |
 
 Ngưỡng ở §5 là **đề xuất**, chờ chủ xác nhận (Q009-15). Cổng cứng khi đóng phase đã có lệnh chủ (Q009-14). **UIU-05b vẫn ☐**: công cụ đạt không phải việc thật đạt.
 
