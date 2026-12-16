@@ -51,6 +51,8 @@ export interface RecordOptions {
   timeoutMs?: number;
   retryOf?: string;
   parentRunId?: string;
+  /** PHASE-009 UIU-06a — lượt nền để so (relations.comparison_run_id); phải là lượt đã chốt trong cùng sổ. */
+  comparisonRunId?: string;
   failureRefs?: string[];
   toolVersion: string;
   coreVersion?: string;
@@ -228,7 +230,7 @@ export async function recordCommand(o: RecordOptions): Promise<RecordResult> {
       ...(reasonOut ? { reason: reasonOut } : {}),
       ...(counts ? { counts } : {}),
       metrics: [], artifacts,
-      relations: { ...(o.retryOf ? { retry_of: o.retryOf } : {}), ...(o.parentRunId ? { parent_run_id: o.parentRunId } : {}), ...(o.failureRefs?.length ? { failure_refs: o.failureRefs } : {}) },
+      relations: { ...(o.retryOf ? { retry_of: o.retryOf } : {}), ...(o.parentRunId ? { parent_run_id: o.parentRunId } : {}), ...(o.comparisonRunId ? { comparison_run_id: o.comparisonRunId } : {}), ...(o.failureRefs?.length ? { failure_refs: o.failureRefs } : {}) },
       provenance: { type: 'machine', tool: TOOL, tool_version: o.toolVersion, ...(env.GITHUB_RUN_ID ? { ci_run_ref: `github:${env.GITHUB_REPOSITORY ?? '?'}/actions/runs/${env.GITHUB_RUN_ID}` } : {}) },
     };
     const c = commitRun(o.root, manifest);
