@@ -1,0 +1,41 @@
+// [2026-12-16 10:05 PM Johnny Chu - Chu Hoàng Anh] STAB-P2 DI-01 / RC-02 (lane I) — tiến trình con bị giết thật (SIGKILL) cho stab-crash-durability.test.mjs. Chỉ dùng trong test.
+//   STAB_MODE=emit     phát STAB_N sự kiện, mỗi sự kiện một giao dịch; in "ACK <i>" SAU commit (đột biến STAB_MUTANT=1: in TRƯỚC commit rồi nghỉ trong giao dịch).
+//   STAB_MODE=dispatch giao sự kiện cho subscriber 'stab.rc02' lặp tới khi bị giết; handler ghi hiệu ứng qua ctx.tx rồi nghỉ (đột biến: ghi qua kết nối tự commit).
+//   Lịch nghỉ sinh từ STAB_SEED. In "READY" khi sẵn sàng.
+const { emitEvent, defineSubscriber, registerSubscribers, dispatchOnce } = await import('../../dist/core/events.js');
+const { db } = await import('../../dist/db/client.js');
+const { sql } = await import('kysely');
+
+const mode = process.env.STAB_MODE; const tenantId = process.env.STAB_TENANT; const mutant = process.env.STAB_MUTANT === '1';
+let a = Number(process.env.STAB_SEED ?? 1) >>> 0;
+const r = () => { a = (a + 0x6d2b79f5) >>> 0; let x = a; x = Math.imul(x ^ (x >>> 15), x | 1); x ^= x + Math.imul(x ^ (x >>> 7), x | 61); return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
+const out = (line) => process.stdout.write(`${line}\n`);
+
+if (mode === 'emit') {
+  const tag = process.env.STAB_TAG; const n = Number(process.env.STAB_N ?? 100);
+  out('READY');
+  for (let i = 0; i < n; i++) {
+    await db.transaction().execute(async (trx) => {
+      await emitEvent(trx, { tenantId, type: 'stab.di01.da-tao', subject: `stab.crash:${tag}:${i}`, source: 'stab', data: { tag, i }, actor: { kind: 'system', id: 'stab' } });
+      if (mutant) { out(`ACK ${i}`); await sleep(4 + Math.floor(r() * 12)); }
+    });
+    if (!mutant) out(`ACK ${i}`);
+    await sleep(Math.floor(r() * 6));
+  }
+  out('DONE');
+  await db.destroy();
+} else if (mode === 'dispatch') {
+  registerSubscribers([defineSubscriber({
+    id: 'stab.rc02', module: 'stab', on: ['stab.rc02.da-tao'], retry: { maxAttempts: 20, baseDelayMs: 0, maxDelayMs: 0 },
+    async handle(ctx, e) {
+      await sql`INSERT INTO stab_crash_effects (event_id, pid) VALUES (${e.id}::uuid, ${process.pid})`.execute(mutant ? db : ctx.tx);
+      await sleep(5 + Math.floor(r() * 30));
+    },
+  })]);
+  out('READY');
+  for (;;) {
+    const res = await dispatchOnce({ tenantId, consumers: ['stab.rc02'], limit: 5 });
+    if (res.done + res.failed + res.dead === 0) await sleep(20);
+  }
+}
