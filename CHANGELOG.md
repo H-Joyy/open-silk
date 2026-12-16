@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-16 03:09 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-01b -->
+- **CLI (UIU-01b, Q009-18):** release publisher signatures. `release-manifest.json.sig` is an SSH signature (`ssh-keygen -Y`, namespace `opensilk-release`) checked against `packages/cli/release-signers`. From 0.9.1 on, `upgrade plan --release` and `kiem-ban-phat-hanh` block when the signature is missing, bad or unverifiable (`kiem-ban-phat-hanh --chua-ky` checks a folder before the owner signs it). Releases up to 0.9.0 are unsigned and only noted.
+
 <!-- [2026-12-16 03:06 PM Johnny Chu - Chu Hoàng Anh] DSG-LEAN -->
 - **Inheritance profile:** Platform pin `b847343d` (bizcity-platform #286, Dual Silk Growth lean — Never Waste Discovery): `silk new --origin retrospective`; the managed block gains one line on keeping old business rules a task had to research. Block digest `9db16cd79e29…`; `tools/kiem-ke-thua.mjs` ĐẠT. open-silk `AGENTS.md` block synced with `agents-block.mjs --write`.
 
