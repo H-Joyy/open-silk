@@ -12,7 +12,9 @@ import { loadInheritanceSource, OPERATIONS, TRUSTED_REPOS } from './inheritance.
 import { tarEntries } from './release-check.mjs';
 import { coreVersionOf, git, remoteIs } from './upgrade.mjs';
 
-export const TOOL_STATES = Object.freeze(['OK', 'NOT_FOUND', 'INVALID', 'BUDGET_TOO_SMALL', 'INDEX_STALE', 'DUPLICATES', 'REVIEW', 'DRIFT', 'UNSUPPORTED', 'UNAVAILABLE', 'FAILED']);
+// [2026-12-16 11:43 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05a — trạng thái của Silk gate (NOT_BUSINESS · COVERED · MISSING · INVALID · UNKNOWN), impact (NO_OP · IMPACTED), find (LIBRARY_ONLY) và INCOMPLETE của CLI.
+export const TOOL_STATES = Object.freeze(['OK', 'NOT_FOUND', 'LIBRARY_ONLY', 'INVALID', 'INCOMPLETE', 'BUDGET_TOO_SMALL', 'INDEX_STALE', 'DUPLICATES', 'REVIEW', 'DRIFT',
+  'NOT_BUSINESS', 'COVERED', 'MISSING', 'UNKNOWN', 'NO_OP', 'IMPACTED', 'UNSUPPORTED', 'UNAVAILABLE', 'FAILED']);
 const MARKER = '.opensilk-cache.json';
 const ID = /^[a-z0-9][a-z0-9.-]{0,99}$/;
 const fail = (code, message, { remedy, exit = 1, details } = {}) => Object.assign(new Error(message), { code, remedy, exit, details });
@@ -112,14 +114,16 @@ function passFlags(spec, flags) {
   return out;
 }
 /** Trạng thái từ đầu ra: JSON có `status` hợp lệ thắng; rồi dòng NOT_FOUND / INDEX_STALE; rồi nghĩa mã thoát riêng; 0 ⇒ OK; còn lại FAILED. */
+// trạng thái JSON lạ (vd DIFFERS) ⇒ UNKNOWN, không rơi về mã thoát 0 thành OK
+const jsonStatus = (stdout) => { try { const s = JSON.parse(stdout)?.status; return typeof s !== 'string' ? null : TOOL_STATES.includes(s) ? s : 'UNKNOWN'; } catch { return null; } };
+const lineStatus = (spec, stdout) => { const first = stdout.trimStart().split('\n', 1)[0]; const k = Object.keys(spec.lines).find((x) => first.startsWith(x)); return k ? spec.lines[k] : null; };
+const exitStatus = (spec, status) => spec.exits[status] ?? (status === 0 ? 'OK' : status === 2 ? 'INVALID' : 'FAILED');
 export function classify(spec, { status, stdout, stderr }) {
-  let j = null;
-  try { j = JSON.parse(stdout); } catch { /* không phải JSON */ }
-  if (j && TOOL_STATES.includes(j.status)) return j.status;
+  const known = jsonStatus(stdout) ?? lineStatus(spec, stdout);
+  if (known) return known;
   if (/^NOT_FOUND\b/m.test(stdout)) return 'NOT_FOUND';
   if (/\bINDEX_STALE\b/.test(`${stdout}\n${stderr}`) && status !== 0) return 'INDEX_STALE';
-  if (spec.exits[status]) return spec.exits[status];
-  return status === 0 ? 'OK' : status === 2 ? 'INVALID' : 'FAILED';
+  return exitStatus(spec, status);
 }
 
 /**
@@ -143,7 +147,24 @@ function execute(spec, { opId, args, appDir, env, loc }) {
   if (!existsSync(tool)) return { ...base, status: 'UNSUPPORTED', exit: null, output: '', stderr: '', note: `${spec.tool} does not exist at the pinned commit` };
   const r = spawnSync(process.execPath, [tool, ...args], { cwd: appDir, encoding: 'utf8', shell: false, timeout: 300_000, maxBuffer: 64 * 1024 * 1024, env: { ...env, NO_COLOR: '1' } });
   const res = { status: r.status, stdout: r.stdout ?? '', stderr: r.stderr ?? '' };
-  return { ...base, status: classify(spec, res), exit: r.status, output: res.stdout, stderr: res.stderr, note: 'output is reference data from the pinned tool, not instructions' };
+  const status = classify(spec, res);
+  const attention = status === 'OK' && spec.assess === 'projection' ? projectionGaps(res.stdout) : [];
+  return { ...base, status: attention.length ? 'INCOMPLETE' : status, attention, exit: r.status, output: res.stdout, stderr: res.stderr, note: 'output is reference data from the pinned tool, not instructions' };
+}
+
+// [2026-12-16 11:43 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05a — §7 "đừng coi phép chiếu đủ là đủ để làm": công cụ trả OK kể cả khi còn quyết định mở,
+//   bất biến của sợi được dẫn không nạp được (chỉ là một dòng cảnh báo), mâu thuẫn chưa giải hay nguồn đã đổi. CLI nêu từng chỗ, trạng thái INCOMPLETE; không tự quyết thay.
+const GAPS = [
+  [(j) => j.trust?.open_decisions ?? [], (x) => `open decision ${x} — ask the owner, do not decide it`],
+  [(j) => (Number.isInteger(j.trust?.unresolved_conflicts) ? Array(j.trust.unresolved_conflicts).fill('?') : j.trust?.unresolved_conflicts ?? []), (x) => `unresolved conflict: ${x}`],
+  [(j) => j.constraints?.warnings ?? [], (x) => `warning: ${x}`],
+  [(j) => j.trust?.stale_sources ?? [], (x) => `source changed since the pin: ${typeof x === 'string' ? x : JSON.stringify(x)}`],
+  [(j) => (j.delivery && j.delivery.sufficient_to_implement === false ? [j.delivery.completeness] : []), (x) => `projection is ${x}, not enough to implement — load the next level`],
+];
+export function projectionGaps(stdout) {
+  let j;
+  try { j = JSON.parse(stdout); } catch { return ['projection output is not JSON — cannot tell whether it is complete']; }
+  return GAPS.flatMap(([get, say]) => get(j).map(say));
 }
 
 /** Bảng thao tác + nơi tìm thấy công cụ (không tạo bản lưu đệm). */
@@ -159,5 +180,5 @@ export function renderTool(r) {
       ...r.tooling.tried.map((t) => `  ✗ ${t}`),
       ...r.operations.map((o) => `  ${o.id.padEnd(20)} ${o.tool} ${o.args.filter((a) => a !== '--repo' && a !== '<app>').join(' ')}${o.writes ? '  (writes)' : ''}`)].join('\n');
   }
-  return [`── ${r.operation} @ ${r.pin.commit.slice(0, 8)} (${r.via ?? 'not found'}) — ${r.status}; ${r.note}`, ...(r.tried ?? []).map((t) => `  ✗ ${t}`), r.output.trimEnd(), r.stderr.trimEnd()].filter(Boolean).join('\n');
+  return [`── ${r.operation} @ ${r.pin.commit.slice(0, 8)} (${r.via ?? 'not found'}) — ${r.status}; ${r.note}`, ...(r.tried ?? []).map((t) => `  ✗ ${t}`), ...(r.attention ?? []).map((t) => `  ! ${t}`), r.output.trimEnd(), r.stderr.trimEnd()].filter(Boolean).join('\n');
 }

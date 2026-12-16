@@ -12,7 +12,8 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadInheritanceSource } from '../src/inheritance.mjs';
-import { locatePlatform, runOperation, toolList } from '../src/toolchain.mjs';
+import { classify, locatePlatform, projectionGaps, runOperation, toolList } from '../src/toolchain.mjs';
+import { OPERATIONS } from '../src/inheritance.mjs';
 
 const BIN = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'bin', 'bizcity.mjs');
 const temps = [];
@@ -127,4 +128,18 @@ test('bin: tool list reports UNAVAILABLE without a checkout (exit 0); tool run t
   assert.equal(cli(['tool', 'run']).status, 2);
   assert.equal(toolList({ appDir: app, env }).pin.commit, loadInheritanceSource().platform_tooling.commit);
   assert.ok(statSync(app).isDirectory());
+});
+
+// [2026-12-16 11:46 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05a — không trạng thái nào của công cụ rơi thành OK nhờ mã thoát 0
+test('classify: gate JSON states pass through; an unknown JSON status is UNKNOWN, not OK; leading lines map to states; projection gaps make INCOMPLETE material', () => {
+  const gate = OPERATIONS['silk.gate'];
+  assert.ok(gate.args.includes('--json'), 'gate always JSON: its text mode exits 0 even when MISSING');
+  for (const s of ['MISSING', 'INVALID', 'UNKNOWN', 'COVERED', 'NOT_BUSINESS']) assert.equal(classify(gate, { status: 0, stdout: JSON.stringify({ status: s }), stderr: '' }), s);
+  assert.equal(classify(gate, { status: 0, stdout: '{"status":"DIFFERS"}', stderr: '' }), 'UNKNOWN');
+  assert.equal(classify(OPERATIONS['silk.impact'], { status: 0, stdout: 'NO_OP: 2 tệp đổi', stderr: '' }), 'NO_OP');
+  assert.equal(classify(OPERATIONS['silk.find'], { status: 0, stdout: 'Repo này chưa có. Sợi của repo khác', stderr: '' }), 'LIBRARY_ONLY');
+  const gaps = projectionGaps(JSON.stringify({ status: 'OK', trust: { open_decisions: ['Q1'], unresolved_conflicts: ['a'], stale_sources: ['src/x.ts'] }, constraints: { warnings: ['không nạp được bất biến của "x"'] }, delivery: { sufficient_to_implement: true } }));
+  assert.equal(gaps.length, 4);
+  assert.deepEqual(projectionGaps(JSON.stringify({ status: 'OK', trust: { open_decisions: [] }, constraints: { warnings: [] }, delivery: { sufficient_to_implement: true } })), []);
+  assert.equal(projectionGaps('not json').length, 1);
 });
