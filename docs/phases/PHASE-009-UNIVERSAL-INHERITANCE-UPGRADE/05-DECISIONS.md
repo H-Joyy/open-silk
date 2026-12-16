@@ -31,6 +31,7 @@ Implementation decisions taken under the owner's delegation of 2026-12-15 ("tự
 | ID | Decision | Decided |
 |---|---|---|
 | Q009-12 | May PHASE-009 PRs to bizcity-platform be self-merged? | Yes. The owner answered "tự merge PR luôn" on 2026-12-16 to the question about the managed-block template PR. Applies to Platform PRs of this phase (first: bizcity-platform #265). Consumer app and kit repos are not covered by this answer. |
+| Q009-13 <!-- [2026-12-16 11:01 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-03b --> | May the managed-block sync PRs to the apps be self-merged? | Yes for open-ketoan, open-cake and open-kiot: the owner answered "tự mở PR và merge luôn" and "làm đồng bộ cho cake, kiot, ketoan" on 2026-12-16 (this also names open-kiot, which is otherwise paused). Covers only this docs-only sync; other app changes keep owner review. The four kits have no block yet: adopting one is a new section, left for a separate request. |
 
 ## Standing limits (not open questions)
 
