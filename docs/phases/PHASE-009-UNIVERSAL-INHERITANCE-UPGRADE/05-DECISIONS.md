@@ -15,8 +15,26 @@ The owner asked on 2026-12-15 to implement PHASE-009 as specified, starting from
 | Q009-7 | Release conditions | Existing release policy plus pilot evidence, recovery proof and a compatible profile. No version or date promised. |
 | Q009-8 | Performance | Measure first; no guaranteed savings or scale claims. ON-07 benchmark spend needs its own approval. |
 
+<!-- [2026-12-16 08:58 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-02c — quyết định triển khai trong phạm vi chủ đã giao (tự động hoàn toàn); chủ có thể ghi đè bằng dòng mới -->
+
+Implementation decisions taken under the owner's delegation of 2026-12-15 ("tự động hoàn toàn"). The owner can override any of them with a new row.
+
+| ID | Decision | Decided |
+|---|---|---|
+| Q009-9 | What establishes release provenance for `apply` before UIU-01 (ADR-0019 D3) | The manifest's `source` must say `hoanganh8389/open-silk`, `dirty: false`, and a commit equal to tag `v<version>` in an open-silk checkout the operator names (`--core` / `OPENSILK_CORE_DIR`). Not checked ⇒ `apply` is refused; mismatch ⇒ BLOCKED. This links tag and commit; it is not a signature, so the plan says "no signature yet" until UIU-01. |
+| Q009-10 | Where the apply journal lives | `<git dir of the work tree>/bizcity-upgrade/<plan digest>.json` — never tracked, one per worktree, no new ignore rule, no database or service. It holds pre / post hashes and the pre-image of each file apply changes (only `package.json` / `pnpm-workspace.yaml` today: no secrets). |
+
+| Q009-11 <!-- [2026-12-16 09:16 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-01a --> | Profile delivery: companion file or additive field (ADR-0019 D2) | Additive optional field `inheritance` in `release-manifest.json`, schema `bizcity_inheritance_profile@0`. Proven harmless: open-silk `checkRelease` of v0.9.0 passes a release that carries it, and Platform `projectReleaseManifest` / `frameworkItem` (a87a16c) give the same result with and without it. Being inside the manifest, it is covered by `SHA256SUMS` with no new file. @1 keeps its meaning; a release without the field stays valid. |
+
+<!-- [2026-12-16 09:33 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-03a — chủ dự án 2026-12-16 "tự merge PR luôn nhs" (trả lời câu hỏi về PR mẫu khối ở bizcity-platform) -->
+
+| ID | Decision | Decided |
+|---|---|---|
+| Q009-12 | May PHASE-009 PRs to bizcity-platform be self-merged? | Yes. The owner answered "tự merge PR luôn" on 2026-12-16 to the question about the managed-block template PR. Applies to Platform PRs of this phase (first: bizcity-platform #265). Consumer app and kit repos are not covered by this answer. |
+| Q009-13 <!-- [2026-12-16 11:01 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-03b --> | May the managed-block sync PRs to the apps be self-merged? | Yes for open-ketoan, open-cake and open-kiot: the owner answered "tự mở PR và merge luôn" and "làm đồng bộ cho cake, kiot, ketoan" on 2026-12-16 (this also names open-kiot, which is otherwise paused). Covers only this docs-only sync; other app changes keep owner review. The four kits have no block yet: adopting one is a new section, left for a separate request. |
+
 ## Standing limits (not open questions)
 
-- Self-merge covers **open-silk documentation and CLI pull requests of this phase**. Consumer pull requests in open-ketoan, open-cake and open-kiot keep their owners' review (§11 of the specification; open-kiot is paused and only merges pull requests the owner names).
+- Self-merge covers **open-silk documentation and CLI pull requests of this phase**, and bizcity-platform pull requests of this phase since Q009-12. Consumer pull requests in open-ketoan, open-cake and open-kiot keep their owners' review (§11 of the specification; open-kiot is paused and only merges pull requests the owner names).
 - No release tag from this phase until §10's gates pass.
 - No production deploy, no database migration on a real instance, no publication of business assets.

@@ -3,19 +3,21 @@
 //   Kiểm kê sáu chiều kế thừa (runtime, agent, Neuralese, Silk, Trust, tương thích) trên MỌI workspace, phân loại từng ghim @bizcity/*, so khối chỉ dẫn chung
 //   với mẫu của bizcity-platform (khi có bản), đọc Silk index, rồi tính băm kế hoạch. Không ghi một byte nào vào thư mục app; không gọi mạng; không phụ thuộc gói ngoài.
 //   Trạng thái chỉ dùng đúng bộ chữ của ADR-0019 D5; không bao giờ in VERIFIED ở lát này (chưa chạy kiểm chứng nào) — SKIP / UNKNOWN không phải PASS.
-//   Lát sau: 02b (--to có bản phát hành đã kiểm), 02c (apply / rollback), UIU-03 (đồng bộ khối qua agents-block.mjs của Platform, không tự viết lại).
+//   Lát sau: 02b (--to có bản phát hành đã kiểm), 02c (apply / rollback — upgrade-apply.mjs), UIU-03 (đồng bộ khối qua agents-block.mjs của Platform, không tự viết lại).
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 // [2026-12-16 12:30 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-02b — bộ phát hành đích kiểm bằng ĐÚNG checkRelease của UAR-AT-33 (một bản, dời vào gói CLI)
 import { checkRelease, MANIFEST, RELEASE_PACKAGES } from './release-check.mjs';
+// [2026-12-16 09:16 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-01a — hồ sơ kế thừa của bản phát hành đích: khối chỉ dẫn so với mẫu ĐÃ GHIM (sha256 trong hồ sơ), không cần bản sao Platform
+import { DIMENSIONS, TRUSTED_REPOS } from './inheritance.mjs';
 
 /** Khuôn kế hoạch: bản nháp, CHƯA là chuẩn (ADR-0019 D4 — chuẩn @1 cần admission + vector trước). */
 export const PLAN_FORMAT = 'opensilk-upgrade-plan/0';
 /** ADR-0019 D5. */
 export const STATES = Object.freeze(['AVAILABLE', 'CONFIGURED', 'VERIFIED', 'DRIFT', 'BLOCKED', 'UNKNOWN', 'NOT_APPLICABLE']);
-export const DIMENSIONS = Object.freeze(['software_runtime', 'agent_runtime', 'neuralese', 'knowledge', 'trust', 'compatibility']);
+export { DIMENSIONS } from './inheritance.mjs';
 /** Dấu khối chung — cùng dấu bizcity-platform/tools/agents-block.mjs. Ở đây chỉ ĐỌC; ghi khối là việc của công cụ đó (ADR-0019 D6). */
 export const BLOCK_OPEN = '<!-- bizcity:loi-truoc@1';
 export const BLOCK_CLOSE = '<!-- /bizcity:loi-truoc -->';
@@ -105,7 +107,8 @@ export function expandWorkspaces(root, patterns) {
   return { dirs: [...found].filter((d) => !excluded.has(d)).sort(), unsupported };
 }
 
-function git(dir, args) {
+/** Chạy git trong `dir`; stdout khi thành công, null khi lỗi. Dùng chung với upgrade-apply.mjs. */
+export function git(dir, args) {
   const r = spawnSync('git', ['--no-optional-locks', '-C', dir, ...args], { encoding: 'utf8', timeout: 30_000 }); // không làm mới .git/index: kế hoạch không ghi gì, kể cả trong .git
   return r.status === 0 ? r.stdout : null;
 }
@@ -136,7 +139,14 @@ export function managedBlock(text) {
   return { present: true, sha256: sha256(block), mentions: Object.fromEntries(Object.entries(GUIDANCE_COMMANDS).map(([k, re]) => [k, re.test(block)])) };
 }
 
-function platformReference(platformDir) {
+/** Mẫu khối đã ghim trong hồ sơ kế thừa của bản phát hành đích (đã qua checkRelease). Có bản sao Platform ⇒ ghi nhận nó có đúng commit đã ghim không. */
+function profileReference(profile, platformDir) {
+  const t = profile.managed_templates.agents_block; const commit = profile.platform_tooling.commit;
+  const head = platformDir ? gitState(platformDir).head ?? null : null;
+  return { sha256: t.sha256, commit, pinned: true, source: 'release inheritance profile', checkout: platformDir ? { commit: head, matches: head === commit } : null };
+}
+function platformReference(platformDir, profile) {
+  if (profile) return profileReference(profile, platformDir);
   if (!platformDir) return null;
   const f = path.join(platformDir, PLATFORM_BLOCK_TEMPLATE);
   if (!existsSync(f)) return { error: `${posix(PLATFORM_BLOCK_TEMPLATE)} not found in the given bizcity-platform folder` };
@@ -144,6 +154,32 @@ function platformReference(platformDir) {
   if (!blk.present) return { error: `${posix(PLATFORM_BLOCK_TEMPLATE)} has no complete managed block` };
   const g = gitState(platformDir);
   return { sha256: blk.sha256, mentions: blk.mentions, commit: g.head ?? null, clean: g.clean ?? null, pinned: false };
+}
+
+// [2026-12-16 09:16 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-01a — đối chiếu hồ sơ kế thừa với NGUỒN thật (bản sao git của Platform / AgentLess):
+//   đúng repo (remote origin), commit có thật, mẫu khối ở đúng commit có đúng sha256, thẻ AgentLess trỏ đúng commit. Thiếu bản sao ⇒ UNKNOWN, không bao giờ coi là đạt.
+export const remoteIs = (dir, repo) => { const url = git(dir, ['remote', 'get-url', 'origin'])?.trim() ?? ''; return url.replace(/\.git$/, '').endsWith(`/${repo}`) || url.replace(/\.git$/, '').endsWith(`:${repo}`); };
+function platformSourceErrors(p, dir) {
+  const pin = p.platform_tooling; const t = p.managed_templates.agents_block;
+  if (!remoteIs(dir, TRUSTED_REPOS.platform_tooling)) return [`${dir}: origin is not ${TRUSTED_REPOS.platform_tooling}`];
+  if (git(dir, ['cat-file', '-e', `${pin.commit}^{commit}`]) === null) return [`platform_tooling.commit ${pin.commit.slice(0, 8)} not found in ${dir} — git fetch, or the pin is wrong`];
+  const text = git(dir, ['show', `${pin.commit}:${t.path}`]);
+  const blk = text === null ? { present: false } : managedBlock(text);
+  if (!blk.present) return [`${t.path} has no complete managed block at ${pin.commit.slice(0, 8)}`];
+  return blk.sha256 === t.sha256 ? [] : [`agents_block sha256 ${t.sha256.slice(0, 12)} ≠ ${blk.sha256.slice(0, 12)} of ${t.path} at ${pin.commit.slice(0, 8)}`];
+}
+function agentlessSourceErrors(p, dir) {
+  const pin = p.agentless;
+  if (!remoteIs(dir, TRUSTED_REPOS.agentless)) return [`${dir}: origin is not ${TRUSTED_REPOS.agentless}`];
+  const at = git(dir, ['rev-parse', '--verify', '--quiet', `refs/tags/${pin.release}^{commit}`])?.trim();
+  if (!at) return [`agentless tag ${pin.release} not found in ${dir} — git fetch --tags`];
+  return at === pin.commit ? [] : [`agentless tag ${pin.release} is ${at.slice(0, 8)}, the profile pins ${pin.commit.slice(0, 8)}`];
+}
+/** { errors, unknown } — `unknown` liệt kê nguồn không kiểm được vì không có bản sao. Hồ sơ phải hợp lệ về hình dạng trước (validateInheritance). */
+export function verifyInheritanceSources(profile, { platformDir, agentlessDir } = {}) {
+  const unknown = [...(platformDir ? [] : ['platform_tooling (no bizcity-platform checkout)']), ...(agentlessDir ? [] : ['agentless (no agentless-skill checkout)'])];
+  const errors = [...(platformDir ? platformSourceErrors(profile, platformDir) : []), ...(agentlessDir ? agentlessSourceErrors(profile, agentlessDir) : [])];
+  return { errors, unknown };
 }
 
 // ── sáu chiều ─────────────────────────────────────────────────────────────────────
@@ -191,7 +227,7 @@ function agentRuntime(dir, ref) {
   const present = Object.entries(blocks).filter(([, b]) => b.present);
   const findings = [...blockFindings(files, blocks, ref), ...driftFindings(present, ref)];
   const usable = Boolean(ref && !ref.error);
-  const vs = usable ? ` vs template ${ref.sha256.slice(0, 12)}${ref.pinned ? '' : ' (unpinned checkout)'}` : ' — no bizcity-platform folder given, cannot compare (--platform <dir>)';
+  const vs = usable ? ` vs template ${ref.sha256.slice(0, 12)}${ref.pinned ? ` pinned @ ${ref.commit.slice(0, 8)}` : ' (unpinned checkout)'}` : ' — no release profile or bizcity-platform folder given, cannot compare (--release / --platform)';
   const summary = present.length ? `${present.map(([f, b]) => `${f} ${b.sha256.slice(0, 12)}`).join(', ')}${vs}` : 'no managed block';
   return { state: findings.length ? 'DRIFT' : usable ? 'CONFIGURED' : 'UNKNOWN', summary, files: blocks, reference: ref ?? null, findings };
 }
@@ -201,7 +237,7 @@ function neuralese(agent) {
   const mentions = Object.fromEntries(Object.keys(GUIDANCE_COMMANDS).map((k) => [k, present.some((b) => b.mentions[k])]));
   const missing = Object.keys(mentions).filter((k) => !mentions[k]);
   const findings = missing.length ? [finding('UIU_GUIDANCE_INCOMPLETE', `managed guidance does not name: ${missing.join(', ')} (bizcity-platform tools/silk.mjs)`)] : [];
-  return { state: findings.length ? 'DRIFT' : 'UNKNOWN', summary: `guidance names ${Object.entries(mentions).map(([k, v]) => `${k} ${tick(v)}`).join(' · ')}; pinned tooling not resolved (UIU-04)`, mentions, findings };
+  return { state: findings.length ? 'DRIFT' : 'UNKNOWN', summary: `guidance names ${Object.entries(mentions).map(([k, v]) => `${k} ${tick(v)}`).join(' · ')}; pinned tooling: see bizcity tool list (not part of the plan digest)`, mentions, findings };
 }
 
 /** Đọc docs/silk/index.json: { items | null, schema, findings }. */
@@ -230,7 +266,9 @@ function knowledge(dir) {
   const findings = [...idx.findings, ...staleFindings(ids, idx.items)];
   const n = idx.items?.length ?? null;
   const summary = `${ids.length} Silk file(s), index ${n === null ? 'unreadable / missing' : `${n} item(s)`}${ids.length === 0 && n === 0 ? ' (empty and valid)' : ''}`;
-  return { state: findings.length ? 'DRIFT' : 'CONFIGURED', summary, files: ids.length, items: n, schema: idx.schema, findings };
+  // [2026-12-16 11:43 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05a — kế hoạch chỉ so mã sợi với index; nội dung do công cụ ghim kiểm (không đo thì nói không đo, không coi là đạt)
+  const verify = ['bizcity tool run silk.index --check', 'bizcity tool run silk.check'];
+  return { state: findings.length ? 'DRIFT' : 'CONFIGURED', summary: `${summary}; ids compared only, content not checked here (${verify.join(' · ')})`, files: ids.length, items: n, schema: idx.schema, verify, findings };
 }
 
 function trust(dir, pj) {
@@ -250,7 +288,8 @@ function trust(dir, pj) {
 function manifestOf(releaseDir) {
   let m = {};
   try { m = readJson(path.join(releaseDir, MANIFEST)); } catch { /* checkRelease đã báo */ }
-  return { version: m.version ?? null, commit: m.source?.commit ?? null, packages: new Map((m.packages ?? []).map((p) => [p.name, p])) };
+  const pick = (o, keys) => Object.fromEntries(keys.map((k) => [k, o?.[k] ?? null]));
+  return { ...pick(m, ['version', 'inheritance']), ...pick(m.source, ['commit', 'repo', 'dirty']), packages: new Map((m.packages ?? []).map((p) => [p.name, p])) };
 }
 /** Bộ phát hành đích (thư mục có release-manifest.json, SHA256SUMS, SBOM, các .tgz): kiểm bằng checkRelease, đọc manifest. null khi không đưa --release. */
 export function readRelease(releaseDir, target) {
@@ -259,12 +298,28 @@ export function readRelease(releaseDir, target) {
   const errors = checkRelease(releaseDir, { expect: RELEASE_PACKAGES });
   const m = manifestOf(releaseDir);
   if (target && m.version && m.version !== target) errors.push(`${MANIFEST} is version ${m.version}, not --to ${target}`);
-  return { errors, version: m.version, commit: m.commit, packages: m.packages };
+  return { ...m, errors };
+}
+
+// [2026-12-16 08:58 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-02c (ADR-0019 D3, Q009-9) — nguồn gốc bộ phát hành: commit nguồn trong manifest phải đúng commit của thẻ v<version>
+//   trong bản open-silk của người chạy (--core / OPENSILK_CORE_DIR). Đây là liên kết thẻ → commit, CHƯA phải chữ ký số (UIU-01). Không khớp ⇒ BLOCKED; không kiểm được ⇒ apply bị chặn.
+export const OFFICIAL_REPO = 'hoanganh8389/open-silk';
+const sourceProblem = (r) => (r.repo !== OFFICIAL_REPO ? `source repo ${r.repo} ≠ ${OFFICIAL_REPO}` : r.dirty !== false ? 'release was built from a dirty tree (source.dirty is not false)' : null);
+/** { state: MATCHED | MISMATCH | UNKNOWN, tag, tagCommit, sourceCommit, reason } — null khi không có bộ phát hành đọc được. */
+export function releaseProvenance(release, coreDir) {
+  if (!release || release.errors.length) return null;
+  const tag = `v${release.version}`; const base = { tag, sourceCommit: release.commit };
+  if (!coreDir) return { ...base, state: 'UNKNOWN', reason: 'no open-silk checkout given (--core <dir> or OPENSILK_CORE_DIR) to match the release source commit with its tag' };
+  const tagCommit = git(coreDir, ['rev-parse', '--verify', '--quiet', `refs/tags/${tag}^{commit}`])?.trim();
+  if (!tagCommit) return { ...base, state: 'UNKNOWN', reason: `tag ${tag} not found in the open-silk checkout — git fetch --tags` };
+  const problem = tagCommit === release.commit ? sourceProblem(release) : `tag ${tag} is ${tagCommit.slice(0, 8)}, the release says it was built from ${String(release.commit).slice(0, 8)}`;
+  return { ...base, tagCommit, state: problem ? 'MISMATCH' : 'MATCHED', ...(problem ? { reason: problem } : {}) };
 }
 
 /** Phát hiện CHẶN khi có bộ phát hành: bộ hỏng, gói app dùng mà bản đích không có, tên tệp ghim mới không phải tệp của bản đích. */
 function releaseFindings(release, core, changes) {
   if (release.errors.length) return release.errors.slice(0, 30).map((e) => finding('UIU_RELEASE_INVALID', e));
+  if (release.provenance?.state === 'MISMATCH') return [finding('UIU_RELEASE_PROVENANCE', release.provenance.reason)];
   const missing = uniqSorted(core.map((p) => p.name)).filter((n) => !release.packages.has(n));
   const wrongFile = changes.filter((c) => path.posix.basename(c.spec) !== release.packages.get(c.name)?.file && release.packages.has(c.name) && /\.tgz$/.test(c.spec));
   return [
@@ -286,16 +341,22 @@ function noTarget(release) {
   if (release?.errors.length) return { state: 'BLOCKED', summary: 'the release folder cannot be read', changes: [], findings: release.errors.map((e) => finding('UIU_RELEASE_INVALID', e)) };
   return { state: 'UNKNOWN', summary: 'no target release (--to <version> or --release <folder>)', changes: [], findings: [] };
 }
+const manifestFile = (ws) => (ws === '.' ? 'package.json' : `${ws}/package.json`);
+/** Ghim qua danh mục pnpm sửa ở pnpm-workspace.yaml (một lần cho mọi workspace dùng nó); ghim thường sửa ở package.json của workspace. `fromSpec` = chữ đang có trong tệp. */
+const editTarget = (p) => (p.via === 'catalog' ? { file: 'pnpm-workspace.yaml', field: 'catalog', fromSpec: p.catalogSpec } : { file: manifestFile(p.workspace), field: p.field, fromSpec: p.spec });
 function pinChanges(core, to, release) {
-  return core.filter((p) => REWRITE[p.kind]?.(p, to) && p.version !== to).map((p) => {
-    const art = release?.packages.get(p.name);
-    return { workspace: p.workspace, field: p.field, name: p.name, from: p.version, to, spec: REWRITE[p.kind](p, to), ...(art ? { sha256: art.sha256, integrity: art.integrity } : {}) };
+  const rows = core.filter((p) => REWRITE[p.kind]?.(p, to) && p.version !== to).map((p) => {
+    const art = release?.packages.get(p.name); const t = editTarget(p);
+    return { ...t, workspace: p.workspace, name: p.name, from: p.version, to, spec: REWRITE[p.kind]({ ...p, spec: t.fromSpec }, to), ...(art ? { sha256: art.sha256, integrity: art.integrity } : {}) };
   });
+  return [...new Map(rows.map((c) => [`${c.file}|${c.field}|${c.name}`, c])).values()];
 }
 /**
  * Đổi ghim sang `to`. Không có bộ phát hành ⇒ chỉ đề xuất, UNKNOWN. Có bộ phát hành: hỏng / thiếu gói / sai tệp ⇒ BLOCKED;
  * đạt ⇒ AVAILABLE (toàn vẹn đã kiểm; nguồn phát hành — chữ ký / hồ sơ kế thừa — là UIU-01, chưa kiểm ⇒ không bao giờ VERIFIED ở đây).
  */
+const releaseSummary = (r) => ({ version: r.version, commit: r.commit, valid: !r.errors.length, provenance: r.provenance ?? null });
+const provenanceText = (pv) => (pv?.state === 'MATCHED' ? `provenance: tag ${pv.tag} → ${pv.tagCommit.slice(0, 8)} (no signature yet, UIU-01)` : `provenance ${pv?.state ?? 'UNKNOWN'}`);
 function compatibility(pins, to, release) {
   if (!to) return noTarget(release);
   const core = pins.filter((p) => p.core);
@@ -304,8 +365,8 @@ function compatibility(pins, to, release) {
   if (!release) return { state: 'UNKNOWN', summary: `${changes.length} pin change(s) to ${to}; artifacts not verified`, changes, findings: [...manual, UNVERIFIED(to)] };
   const blocking = [...releaseFindings(release, core, changes), ...manual];
   const summary = blocking.length ? `release v${release.version ?? to} cannot be adopted: ${blocking.length} blocking finding(s)`
-    : `${changes.length} pin change(s) to ${to}; release integrity verified (manifest, SHA256SUMS, sha256 + sha512 of each tarball) @ ${String(release.commit).slice(0, 8)}; publisher authenticity not established (UIU-01)`;
-  return { state: blocking.length ? 'BLOCKED' : 'AVAILABLE', summary, release: { version: release.version, commit: release.commit, valid: !release.errors.length }, changes, findings: blocking };
+    : `${changes.length} pin change(s) to ${to}; release integrity verified (manifest, SHA256SUMS, sha256 + sha512 of each tarball) @ ${String(release.commit).slice(0, 8)}; ${provenanceText(release.provenance)}`;
+  return { state: blocking.length ? 'BLOCKED' : 'AVAILABLE', summary, release: releaseSummary(release), changes, findings: blocking };
 }
 
 /** Mọi workspace (gốc trước) + ghim @bizcity/* của từng cái. Gói @bizcity/* là tên của một workspace ⇒ gói nội bộ, không phải lõi. */
@@ -319,7 +380,7 @@ function collectPins(appDir, pj) {
   const localNames = new Set(manifests.map((m) => m.pj.name).filter(Boolean));
   const resolve = (name, spec) => {
     const c = classifySpec(spec);
-    return c.kind === 'catalog' && c.catalog === 'default' && pnpm.catalog[name] !== undefined ? { ...classifySpec(pnpm.catalog[name]), via: 'catalog' } : c;
+    return c.kind === 'catalog' && c.catalog === 'default' && pnpm.catalog[name] !== undefined ? { ...classifySpec(pnpm.catalog[name]), via: 'catalog', catalogSpec: pnpm.catalog[name] } : c;
   };
   const pins = manifests.flatMap(({ dir, pj: m }) => DEP_FIELDS.flatMap((field) => Object.entries(m[field] ?? {})
     .filter(([name]) => name.startsWith('@bizcity/')).sort(([a], [b]) => a.localeCompare(b))
@@ -336,13 +397,15 @@ function installedOf(appDir, pins) {
   });
 }
 
+// [2026-12-16 08:58 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-02c — lý do CHẶN apply; không còn lý do nào ⇒ apply.allowed (ADR-0019 D3, D4)
+const APPLY_RULES = [
+  ({ g }) => (!g.available ? 'target is not a git work tree' : g.clean ? null : `work tree has ${g.changed} uncommitted change(s) — apply refuses a dirty tree`),
+  ({ target, compat }) => (!target ? 'no target release (--to / --release)' : compat.state === 'AVAILABLE' ? null : `release v${target} not adoptable or not verified (compatibility ${compat.state})`),
+  ({ compat }) => { const pv = compat.release?.provenance; return compat.state !== 'AVAILABLE' || pv?.state === 'MATCHED' ? null : `release provenance not established (ADR-0019 D3): ${pv?.reason ?? 'unknown'}`; },
+  ({ unsupported }) => (unsupported.length ? `workspace pattern(s) not understood: ${unsupported.join(', ')}` : null),
+];
 function applyReasons(g, target, unsupported, compat) {
-  return [
-    'apply is not implemented yet (PHASE-009 UIU-02c) — this plan is read-only',
-    ...(!g.available ? ['target is not a git work tree'] : g.clean ? [] : [`work tree has ${g.changed} uncommitted change(s) — apply refuses a dirty tree`]),
-    !target ? 'no target release (--to / --release)' : compat.state === 'AVAILABLE' ? `release v${target} integrity verified; publisher authenticity not established (UIU-01 inheritance profile)` : `release v${target} not adoptable or not verified (compatibility ${compat.state})`,
-    ...(unsupported.length ? [`workspace pattern(s) not understood: ${unsupported.join(', ')}`] : []),
-  ];
+  return APPLY_RULES.map((rule) => rule({ g, target, unsupported, compat })).filter(Boolean);
 }
 
 function targetOf(to) {
@@ -352,19 +415,12 @@ function targetOf(to) {
   return v;
 }
 
-/**
- * Kế hoạch nâng cấp CHỈ ĐỌC. `appDir` tuyệt đối; `to` phiên bản đích (tuỳ chọn); `platformDir` bản bizcity-platform để so khối (tuỳ chọn);
- * `releaseDir` bộ phát hành đích để kiểm toàn vẹn (tuỳ chọn; không có `to` thì lấy phiên bản của manifest).
- * Trả { format, app, git, packageManager, workspaces, pins, dimensions, apply, digest }. Cùng đầu vào ⇒ cùng `digest` (không giờ, không đường tuyệt đối).
- */
-export function upgradePlan({ appDir, to, platformDir, releaseDir } = {}) {
-  if (!appDir || !existsSync(path.join(appDir, 'package.json'))) throw fail('CLI_APP_NOT_FOUND', `no package.json in ${appDir}`, { remedy: 'run in the app folder or pass --app <dir>', exit: 2 });
-  const release = readRelease(releaseDir, targetOf(to));
-  const target = targetOf(to) ?? release?.version ?? null;
-  const pj = readJson(path.join(appDir, 'package.json'));
+/** Ghim của mọi workspace, bản đã cài, và sáu chiều. Hồ sơ kế thừa chỉ dùng khi bộ phát hành đã qua kiểm. */
+function inventory(appDir, pj, { platformDir, release, target }) {
   const { pins, workspaces } = collectPins(appDir, pj);
   const installed = installedOf(appDir, pins);
-  const agent = agentRuntime(appDir, platformReference(platformDir));
+  const profile = release && !release.errors.length ? release.inheritance : null;
+  const agent = agentRuntime(appDir, platformReference(platformDir, profile));
   const dimensions = {
     software_runtime: softwareRuntime(pins, installed),
     agent_runtime: agent,
@@ -373,14 +429,46 @@ export function upgradePlan({ appDir, to, platformDir, releaseDir } = {}) {
     trust: trust(appDir, pj),
     compatibility: compatibility(pins, target, release),
   };
+  return { pins, workspaces, installed, dimensions };
+}
+/** [2026-12-16 11:20 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-04a — bản lõi app đang ghim (một phiên bản duy nhất trên mọi ghim lõi), hoặc null khi không ghim / ghim trộn. */
+export function coreVersionOf(appDir) {
+  const { pins } = collectPins(appDir, readJson(path.join(appDir, 'package.json')));
+  const versions = uniqSorted(pins.filter((p) => p.core && p.version).map((p) => p.version));
+  return versions.length === 1 ? versions[0] : null;
+}
+/** Bộ phát hành đích đã kiểm + nguồn gốc của nó; null khi không đưa --release. */
+function targetRelease(releaseDir, to, coreDir) {
+  const release = readRelease(releaseDir, targetOf(to));
+  if (release) release.provenance = releaseProvenance(release, coreDir);
+  return release;
+}
+
+/**
+ * Kế hoạch nâng cấp CHỈ ĐỌC. `appDir` tuyệt đối; `to` phiên bản đích (tuỳ chọn); `platformDir` bản bizcity-platform để so khối (tuỳ chọn);
+ * `releaseDir` bộ phát hành đích để kiểm toàn vẹn (tuỳ chọn; không có `to` thì lấy phiên bản của manifest).
+ * Trả { format, app, git, packageManager, workspaces, pins, dimensions, apply, digest }. Cùng đầu vào ⇒ cùng `digest` (không giờ, không đường tuyệt đối).
+ */
+export function upgradePlan({ appDir, to, platformDir, releaseDir, coreDir } = {}) {
+  if (!appDir || !existsSync(path.join(appDir, 'package.json'))) throw fail('CLI_APP_NOT_FOUND', `no package.json in ${appDir}`, { remedy: 'run in the app folder or pass --app <dir>', exit: 2 });
+  const release = targetRelease(releaseDir, to, coreDir);
+  const target = targetOf(to) ?? release?.version ?? null;
+  const pj = readJson(path.join(appDir, 'package.json'));
+  const { pins, workspaces, installed, dimensions } = inventory(appDir, pj, { platformDir, release, target });
   const g = gitState(appDir);
+  const reasons = applyReasons(g, target, workspaces.unsupported, dimensions.compatibility);
   const body = {
     format: PLAN_FORMAT,
     app: { name: pj.name ?? null, version: pj.version ?? null },
     target, git: g, packageManager: detectPackageManager(appDir, pj), workspaces, pins, installed, dimensions,
-    apply: { allowed: false, reasons: applyReasons(g, target, workspaces.unsupported, dimensions.compatibility) },
+    apply: { allowed: reasons.length === 0, reasons },
   };
-  return { ...body, dir: appDir, digest: `sha256:${sha256(canonical(body))}` };
+  return { ...body, dir: appDir, digest: planDigest(body) };
+}
+/** Băm kế hoạch: mọi trường trừ `dir`, `digest`, `written` (nơi đặt máy và đầu ra không thuộc nội dung đã duyệt). */
+export function planDigest(plan) {
+  const { dir, digest, written, ...body } = plan; // eslint-disable-line no-unused-vars
+  return `sha256:${sha256(canonical(body))}`;
 }
 
 const ICON = { CONFIGURED: '✓', VERIFIED: '✓', AVAILABLE: '·', DRIFT: '≠', BLOCKED: '✘', UNKNOWN: '?', NOT_APPLICABLE: '–' };
@@ -391,7 +479,7 @@ function headLine(p) {
 function dimensionLines(name, x) {
   return [`${ICON[x.state]} ${x.state.padEnd(10)} ${name.padEnd(17)} ${x.summary}`,
     ...x.findings.map((f) => `      ${f.code}: ${f.message}`),
-    ...(x.changes ?? []).map((c) => `      ${c.workspace} ${c.name} ${c.from} → ${c.to}`)];
+    ...(x.changes ?? []).map((c) => `      ${c.file} ${c.name} ${c.from} → ${c.to}`)];
 }
 /** Bản in cho người: một dòng mỗi chiều + phát hiện, rồi lý do chưa áp dụng và băm kế hoạch. */
 export function renderPlan(p) {
@@ -399,6 +487,7 @@ export function renderPlan(p) {
   return [headLine(p),
     `  workspaces: ${p.workspaces.dirs.join(', ')} · package manager ${pm.name ?? 'unknown'}${pm.lockfile ? ` (${pm.lockfile.file})` : ''}`,
     ...DIMENSIONS.flatMap((d) => dimensionLines(d, p.dimensions[d])),
-    'apply: not allowed', ...p.apply.reasons.map((r) => `  - ${r}`), `plan digest ${p.digest}`,
+    p.apply.allowed ? 'apply: allowed — save with --out <file outside the app>, review, then bizcity upgrade apply --plan <file>' : 'apply: not allowed',
+    ...p.apply.reasons.map((r) => `  - ${r}`), `plan digest ${p.digest}`,
     ...(p.written ? [`written to ${p.written}`] : [])].join('\n');
 }

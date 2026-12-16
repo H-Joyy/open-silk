@@ -7,6 +7,8 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { gunzipSync } from 'node:zlib';
+// [2026-12-16 09:16 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-01a — trường tuỳ chọn `inheritance` (hồ sơ kế thừa): có thì phải hợp lệ; không có (bản phát hành cũ) vẫn đạt
+import { validateInheritance } from './inheritance.mjs';
 
 // [2026-12-07 10:53 AM Johnny Chu - Chu Hoàng Anh] S005-ML-3 (cll:0002) — phát hành 0.8.0-beta.10 — bộ phát hành phải có @bizcity/cli
 export const RELEASE_PACKAGES = ['contracts', 'platform', 'module-sdk', 'server', 'testing', 'catalog', 'web-shell', 'cli'];
@@ -20,25 +22,34 @@ export const sha512Integrity = (buf) => `sha512-${createHash('sha512').update(bu
 
 // [2026-12-08 09:00 AM Johnny Chu - Chu Hoàng Anh] UAR-AT-30 — bộ đọc tar tách ra để kiem-repo-khach băm MỌI tệp trong gói lõi.
 /** Mọi tệp thường trong .tgz (gói npm: dưới `package/`): [{ name, body: Buffer }]. */
-export function tgzEntries(tgz) {
-  const tar = gunzipSync(readFileSync(tgz));
+// [2026-12-16 11:20 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-04a — bộ đọc tar tách khỏi .tgz để dùng chung (toolchain.mjs giải nén `git archive` của commit ghim); nhận thêm đầu mục pax `x` (path=…) và bỏ qua `g`.
+const paxPath = (body) => /(?:^|\n)\d+ path=([^\n]*)\n/.exec(body.toString('utf8'))?.[1] ?? null;
+/** Mục trong một tar (chưa nén): [{ name, type: 'file' | 'dir', body }]. Liên kết và mục lạ bị bỏ qua. */
+function tarHeader(h) {
+  const str = (x, y) => h.subarray(x, y).toString('utf8').replace(/\0.*$/s, '');
+  const prefix = str(345, 500);
+  return { size: parseInt(str(124, 136).trim() || '0', 8), type: String.fromCharCode(h[156] || 48), name: prefix ? `${prefix}/${str(0, 100)}` : str(0, 100) };
+}
+const LONG_NAME = { L: (body) => body.toString('utf8').replace(/\0.*$/s, ''), x: paxPath };
+const ENTRY = { 0: (name, body) => ({ name, type: 'file', body: Buffer.from(body) }), '\0': (name, body) => ({ name, type: 'file', body: Buffer.from(body) }), 5: (name) => ({ name, type: 'dir', body: null }) };
+export function tarEntries(tar) {
   const out = [];
   let longName = null;
   for (let off = 0; off + 512 <= tar.length;) {
     const h = tar.subarray(off, off + 512);
-    if (h.every((b) => b === 0)) break;
-    const str = (a, b) => h.subarray(a, b).toString('utf8').replace(/\0.*$/s, '');
-    const size = parseInt(str(124, 136).trim() || '0', 8);
-    const type = String.fromCharCode(h[156] || 48);
-    const prefix = str(345, 500);
-    const name = longName ?? (prefix ? `${prefix}/${str(0, 100)}` : str(0, 100));
-    longName = null;
+    if (h.every((x) => x === 0)) break;
+    const { size, type, name } = tarHeader(h);
     const body = tar.subarray(off + 512, off + 512 + size);
-    if (type === 'L') longName = body.toString('utf8').replace(/\0.*$/s, '');
-    else if (type === '0' || type === '\0') out.push({ name, body: Buffer.from(body) });
+    const entry = ENTRY[type]?.(longName ?? name, body);
+    if (entry) out.push(entry);
+    longName = LONG_NAME[type]?.(body) ?? null;
     off += 512 + Math.ceil(size / 512) * 512;
   }
   return out;
+}
+/** Tệp thường trong một .tgz: [{ name, body }]. */
+export function tgzEntries(tgz) {
+  return tarEntries(gunzipSync(readFileSync(tgz))).filter((e) => e.type === 'file').map(({ name, body }) => ({ name, body }));
 }
 
 /** Đọc một tệp trong .tgz. Trả Buffer hoặc null. */
@@ -73,8 +84,10 @@ function manifestErrors(m, pk, expect) {
   if (!/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/.test(m.version ?? '')) errs.push(`${MANIFEST}: phiên bản sai khuôn: ${m.version}`);
   if (!/^[0-9a-f]{40}$/.test(m.source?.commit ?? '')) errs.push(`${MANIFEST}: thiếu commit nguồn`);
   for (const need of expect ?? []) if (!pk.some((p) => p.name === `@bizcity/${need}`)) errs.push(`${MANIFEST}: thiếu gói @bizcity/${need}`);
-  return errs;
+  return [...errs, ...inheritanceErrors(m)];
 }
+/** Hồ sơ kế thừa (tuỳ chọn): có thì phải hợp lệ cho đúng phiên bản lõi này. */
+const inheritanceErrors = (m) => (m.inheritance === undefined ? [] : validateInheritance(m.inheritance, { coreVersion: m.version }).map((e) => `${MANIFEST}: ${e}`));
 
 /** SHA256SUMS: đọc được, có băm đúng của manifest, không có tệp lạ. */
 function sumsOf(dir, mPath, pk, errs) {

@@ -68,6 +68,9 @@ export function buildSbom(pkgs, version) {
   };
 }
 
+// [2026-12-16 11:20 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-04a — bộ đọc hồ sơ nguồn dời vào gói CLI (packages/cli/src/inheritance.mjs; tệp nguồn packages/cli/inheritance.json đi kèm gói) — xuất lại ở đây.
+export { loadInheritanceSource, CLI_PROFILE } from '../packages/cli/src/inheritance.mjs';
+
 /** Sổ migration lõi: tên + checksum (CRLF→LF, như migrationChecksum của db/migrate.ts). */
 export function coreMigrations(dir) {
   return readdirSync(dir).filter((f) => /^\d{4}_.*\.sql$/.test(f)).sort()
