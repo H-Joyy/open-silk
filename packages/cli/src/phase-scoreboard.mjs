@@ -5,6 +5,7 @@
 //   của một lượt trong sổ bằng chứng. Chỉ số chưa có nguồn biên nhận ⇒ UNKNOWN có lý do, không bao giờ đoán; mẫu số 0 ⇒ UNKNOWN.
 //   Số đo của intake.gate chỉ được đọc khi kết quả tin được (đúng khuôn, digest khớp, đúng cohort đã đóng băng).
 import { intakeTrusted } from './phase-close.mjs';
+import { planMetrics } from './phase-receipts.mjs'; // [2026-12-16 11:31 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-09b — biên nhận kế hoạch theo app
 
 export const SCOREBOARD_SCHEMA = 'bizcity_phase_scoreboard@1';
 const INTAKE_SOURCE = 'intake.gate (bizcity-platform, pinned) on the frozen cohort';
@@ -15,9 +16,9 @@ const ratio = (num, den) => (Number.isInteger(num) && Number.isInteger(den) && d
 
 /** Chỉ số README §12 chưa nối nguồn biên nhận: nêu rõ sẽ lấy từ đâu. */
 const NOT_WIRED = [
-  ['verified_inheritance_coverage', 'Verified Inheritance Coverage', 'per-app `bizcity upgrade plan` receipts are not read by the scoreboard yet'],
-  ['pin_drift', 'Core/Tool Pin Drift', 'per-app `bizcity upgrade plan` receipts are not read by the scoreboard yet'],
-  ['managed_instruction_drift', 'Managed Instruction Drift', 'per-app `agents-block` preview receipts are not read by the scoreboard yet'],
+  ['verified_inheritance_coverage', 'Verified Inheritance Coverage', 'no per-app `bizcity upgrade plan` receipt given (--plan)'],
+  ['pin_drift', 'Core/Tool Pin Drift', 'no per-app `bizcity upgrade plan` receipt given (--plan)'],
+  ['managed_instruction_drift', 'Managed Instruction Drift', 'no per-app `bizcity upgrade plan` receipt given (--plan)'],
   ['upgrade_completion', 'Upgrade Completion Rate', 'no ledger of attempted eligible upgrades yet'],
   ['new_required_regressions', 'New Required Regressions', 'per-app baseline/candidate comparison runs are not read by the scoreboard yet'],
   ['idempotency', 'Idempotency', 'repeat-apply receipts per pilot are not read by the scoreboard yet'],
@@ -70,16 +71,19 @@ function gateRow(closure, intake, trusted) {
   const g = closure.gates.find((x) => x.id === 'UIU-05b') ?? { status: 'UNKNOWN', errors: ['no UIU-05b gate'] };
   return { id: 'native_intake_gate', title: 'Gate (UIU-05b)', status: g.status, value: g.status, source: INTAKE_SOURCE, digest: trusted ? intake.digest : null, errors: g.errors };
 }
-export function phaseScoreboard({ closure, intake, cohort, intakeRun = null }) {
+export function phaseScoreboard({ closure, intake, cohort, intakeRun = null, plans = { accepted: [], rejected: [] } }) {
   const trusted = intakeTrusted(intake, cohort);
+  const fromPlans = planMetrics(plans) ?? {};
   const metrics = [
-    ...NOT_WIRED.map(([id, title, reason]) => ({ id, title, ...unknown(reason) })),
+    ...NOT_WIRED.map(([id, title, reason]) => ({ id, title, ...(fromPlans[id] ?? unknown(reason)) })),
     ...intakeMetrics(trusted ? intake.metrics ?? null : null, untrustedWhy(intake, cohort)),
     gateRow(closure, intake, trusted),
   ];
   return {
     schema: SCOREBOARD_SCHEMA, phase: closure.phase, core_commit: closure.core_commit, cohort_digest: closure.cohort_digest,
-    intake_run: intakeRun, metrics,
+    intake_run: intakeRun,
+    receipts: { plans: plans.accepted.map(({ plan, ...a }) => a), rejected: plans.rejected }, // eslint-disable-line no-unused-vars
+    metrics,
     summary: summaryOf(metrics),
     close_out: { eligible: closure.eligible, reasons: closure.reasons, source: 'bizcity phase close-check' },
     note: 'generated from receipts on demand — not committed, never edited by hand; UNKNOWN is never a pass',
@@ -89,6 +93,7 @@ export function phaseScoreboard({ closure, intake, cohort, intakeRun = null }) {
 const notMeasured = (x) => (x.status === 'UNKNOWN' ? `UNKNOWN — ${x.reason ?? x.errors.join('; ')}` : `${x.status}${x.errors?.length ? ` — ${x.errors.join('; ')}` : ''}`);
 const VALUE_TEXT = [
   [(x) => x.id === 'eligible_tasks', (x) => `${x.value} (excluded ${x.excluded ?? '?'}, missing reports ${x.missing_reports ?? '?'})`],
+  [(x) => x.configured, (x) => `verified ${x.value.num}/${x.value.den} (${x.value.pct} %) · configured ${x.configured.num}/${x.configured.den} (${x.configured.pct} %)`],
   [(x) => typeof x.value?.pct === 'number', (x) => `${x.value.num}/${x.value.den} (${x.value.pct} %)`],
   [(x) => Boolean(x.value) && typeof x.value === 'object', (x) => Object.entries(x.value).map(([k, v]) => `${k} ${v}`).join(' · ')],
 ];
@@ -98,7 +103,11 @@ const show = (x) => (x.status === 'MEASURED' ? (VALUE_TEXT.find(([when]) => when
 export function renderScoreboard(r) {
   const lines = [`phase scoreboard — ${r.phase} @ ${String(r.core_commit).slice(0, 12)} · cohort ${String(r.cohort_digest).slice(7, 19)} · measured ${r.summary.measured}/${r.summary.total} · gate ${r.summary.gate}`];
   for (const x of r.metrics) lines.push(`  ${x.title.padEnd(30)} ${show(x)}`);
-  lines.push(`close-out: ${r.close_out.eligible ? 'ELIGIBLE for the owner\'s decision' : 'NOT ELIGIBLE'}${r.close_out.reasons.length ? ` — ${r.close_out.reasons.join(' | ')}` : ''}`);
-  lines.push(r.note);
+  lines.push(...receiptLines(r.receipts), closeLine(r.close_out), r.note);
   return lines.join('\n');
 }
+const receiptLines = (rc) => [
+  ...(rc?.plans ?? []).map((a) => `  plan receipt  ${a.app} @ ${a.head.slice(0, 12)}${a.target ? ` → ${a.target}` : ''}`),
+  ...(rc?.rejected ?? []).map((x) => `  plan REJECTED ${x.file}: ${x.reason}`),
+];
+const closeLine = (c) => `close-out: ${c.eligible ? 'ELIGIBLE for the owner\'s decision' : 'NOT ELIGIBLE'}${c.reasons.length ? ` — ${c.reasons.join(' | ')}` : ''}`;
