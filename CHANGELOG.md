@@ -3,7 +3,7 @@
 ## [Chưa phát hành]
 
 <!-- [2026-12-16 02:39 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-AT-20 -->
-- **CLI (additive):** `bizcity tool run silk.new` (UIU-AT-20, bizcity-platform #284) creates a Silk by command from rules whose sources exist at HEAD. It writes `docs/silk/<id>.silk.md` and, with `--task`, a scaffold receipt. `--rule` is repeatable, and `tool run` now passes repeatable flags declared by an operation. The Platform tooling pin moved to `4d89665c` (managed block unchanged).
+- **CLI (additive):** `bizcity tool run silk.new` (UIU-AT-20, bizcity-platform #284) creates a Silk by command from rules whose sources exist at HEAD. It writes `docs/silk/<id>.silk.md` and, with `--task`, a scaffold receipt. `--rule` is repeatable, and `tool run` now passes repeatable flags declared by an operation. The Platform tooling pin moved to `a1e3bf20` (bizcity-platform #284, #285) (managed block unchanged).
 
 <!-- [2026-12-16 02:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-09a -->
 - **CLI (additive):** `bizcity phase scoreboard PHASE-009` (UIU-09a, Q009-17) generates the PHASE-009 metrics from receipts: the pinned intake.gate on the frozen cohort and close-check. Intake numbers come only from a trustworthy gate result, a zero denominator is UNKNOWN, and metrics with no receipt source yet are UNKNOWN with the reason. It is a report (exit 0), is not committed and closes nothing.

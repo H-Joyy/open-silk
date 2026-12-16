@@ -1,5 +1,5 @@
 // [2026-12-16 02:39 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-AT-20 — tạo sợi bằng lệnh qua bizcity tool run silk.new, công cụ THẬT ở commit ghim (bizcity-platform #284):
-//   --rule lặp được; nguồn phải có ở HEAD; tạo lại / thiếu nguồn ⇒ INVALID, không ghi; sợi commit đúng như máy sinh ⇒ intake report KHÔNG tính viết tay,
+//   --rule lặp được; nguồn phải có ở HEAD (app tạm không có README / .gitignore: SILK-6 xét commit thật, bizcity-platform #285); tạo lại / thiếu nguồn ⇒ INVALID, không ghi; sợi commit đúng như máy sinh ⇒ intake report KHÔNG tính viết tay,
 //   sửa tay trước commit đầu ⇒ tính viết tay (dù --manual khai 0). Không có checkout Platform ⇒ BỎ QUA có lý do, bỏ qua KHÔNG phải đạt.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -29,7 +29,6 @@ function appWithCode(name, task) {
   mkdirSync(path.join(app, 'docs', 'silk'), { recursive: true });
   git('init', '-q'); git('config', 'user.email', 't@example.invalid'); git('config', 'user.name', 't'); git('config', 'core.autocrlf', 'false');
   writeFileSync(path.join(app, 'package.json'), '{"name":"demo","private":true}\n');
-  writeFileSync(path.join(app, 'README.md'), '# demo\n'); // silk.check SILK-6 nhận ra commit qua README.md / .gitignore
   git('add', '-A'); git('commit', '-qm', 'base');
   const run = (opId, flags) => runOperation({ appDir: app, opId, flags, env, platformDir: PLATFORM });
   assert.equal(run('intake.start', { task, ref: '#1', target: 'dev', query: 'làm tròn giá bán', decision: 'CREATE' }).status, 'OK');
