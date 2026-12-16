@@ -26,8 +26,14 @@ Implementation decisions taken under the owner's delegation of 2026-12-15 ("tự
 
 | Q009-11 <!-- [2026-12-16 09:16 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-01a --> | Profile delivery: companion file or additive field (ADR-0019 D2) | Additive optional field `inheritance` in `release-manifest.json`, schema `bizcity_inheritance_profile@0`. Proven harmless: open-silk `checkRelease` of v0.9.0 passes a release that carries it, and Platform `projectReleaseManifest` / `frameworkItem` (a87a16c) give the same result with and without it. Being inside the manifest, it is covered by `SHA256SUMS` with no new file. @1 keeps its meaning; a release without the field stays valid. |
 
+<!-- [2026-12-16 09:33 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-03a — chủ dự án 2026-12-16 "tự merge PR luôn nhs" (trả lời câu hỏi về PR mẫu khối ở bizcity-platform) -->
+
+| ID | Decision | Decided |
+|---|---|---|
+| Q009-12 | May PHASE-009 PRs to bizcity-platform be self-merged? | Yes. The owner answered "tự merge PR luôn" on 2026-12-16 to the question about the managed-block template PR. Applies to Platform PRs of this phase (first: bizcity-platform #265). Consumer app and kit repos are not covered by this answer. |
+
 ## Standing limits (not open questions)
 
-- Self-merge covers **open-silk documentation and CLI pull requests of this phase**. Consumer pull requests in open-ketoan, open-cake and open-kiot keep their owners' review (§11 of the specification; open-kiot is paused and only merges pull requests the owner names).
+- Self-merge covers **open-silk documentation and CLI pull requests of this phase**, and bizcity-platform pull requests of this phase since Q009-12. Consumer pull requests in open-ketoan, open-cake and open-kiot keep their owners' review (§11 of the specification; open-kiot is paused and only merges pull requests the owner names).
 - No release tag from this phase until §10's gates pass.
 - No production deploy, no database migration on a real instance, no publication of business assets.

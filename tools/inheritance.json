@@ -2,7 +2,7 @@
   "$comment": "PHASE-009 UIU-01a (ADR-0019 D2, D3) — nguồn hồ sơ kế thừa: dong-goi.mjs nhúng nguyên văn vào release-manifest.json › inheritance (kèm schema). Sửa qua PR; kiểm nguồn: node tools/kiem-ke-thua.mjs --platform <bizcity-platform> --agentless <agentless-skill>. Không ghi phiên bản gói ở đây (manifest đã có).",
   "platform_tooling": {
     "repo": "hoanganh8389/bizcity-platform",
-    "commit": "a87a16c1d339f7de72f8a2e213852c26fae77f2a",
+    "commit": "07fa723b3ff16e4d267a27e7546db2ff92ae1881",
     "tested_core": { "min": "0.9.0", "below": "0.10.0" }
   },
   "agentless": {
@@ -14,7 +14,7 @@
     "agents_block": {
       "repo": "platform_tooling",
       "path": "templates/loi-truoc/AGENTS-khoi.md",
-      "sha256": "ed058a5500fa51df396065ecbaf0d47d7a13312c596c798adbd7497006a5fd62"
+      "sha256": "71040cc020bae7fb345e79f50cf76ade2d5beed0345e3f6e91b012a88f88011e"
     }
   },
   "capabilities": [
