@@ -10,7 +10,7 @@ import type { ShellT } from './i18n-core.js';
 import { styleEl } from './style-el.js';
 import { type FormatOptions } from './format.js';
 import {
-  bandCells, colWidth, EMPTY_PREFS, exportSheet, fold, hasFilter, hasFooter, headerTitle, hiddenKeys,
+  bandCells, colWidth, EMPTY_PREFS, exportSheet, fitGridHeight, fold, nextSort, hasFilter, hasFooter, headerTitle, hiddenKeys,
   isNumeric, loadPrefs, pickValues, pinOffsets, savePrefs, toggleHidden, type AggregateValue, type Column, type ExportSheet, type GridPrefs, type GridState, type GridWords, type RowKind,
 } from './grid-model.js';
 import { GridFooter } from './grid-footer.js';
@@ -46,6 +46,13 @@ export interface DataGridProps<T> {
   /** Extra footer rows; `spans` stretches a cell over several columns. */
   bottomRows?: { key: string; cells: Partial<Record<string, ReactNode>>; label?: ReactNode; spans?: Partial<Record<string, number>> }[];
   emptyText?: string;
+  // [2026-12-15 04:13 PM Võ Hoàng] PHASE-008 SUC-01a — chỗ cắm khi trống, sắp phía máy khách, sắp sẵn (đóng góp)
+  /** Shown instead of `emptyText` when there is no row to draw, e.g. a picture with a sentence. */
+  empty?: ReactNode;
+  /** Client mode: a header button sorts ascending → descending → off (`noSort` columns excluded). Server mode sorts through `server.onSort`. */
+  sortable?: boolean;
+  /** Client mode: sort applied when the grid opens. */
+  defaultSort?: { key: string; dir: 'asc' | 'desc' };
   maxHeight?: string;
   minFitHeight?: number;
   /** Bộ chọn khung cuộn mà bảng tự vừa chiều cao theo (open-ketoan: `.ws-panel`); bỏ trống ⇒ theo cửa sổ. */
@@ -124,7 +131,7 @@ export interface DataGridProps<T> {
 export const VIRTUAL_FROM = 400;
 const OVERSCAN = 30;
 
-const wordsOf = (t: ShellT): GridWords => ({ yes: t('grid.yes'), no: t('grid.no'), blank: t('grid.blank'), total: t('grid.total') });
+const wordsOf = (t: ShellT): GridWords => ({ yes: t('grid.yes'), no: t('grid.no'), blank: t('grid.blank'), total: t('grid.total'), sum: t('grid.sum') });
 const cx = (...a: (string | false | null | undefined)[]): string | undefined => a.filter(Boolean).join(' ') || undefined;
 /**
  * Data table with sortable, filterable and groupable columns, value pickers, column chooser, persisted widths and hidden columns, and virtualization for large row counts.
@@ -137,7 +144,7 @@ export function DataGrid<T>(p: DataGridProps<T>) {
   const n = (x: number) => x.toLocaleString(fmt?.locale ?? 'vi-VN');
   const store = typeof window !== 'undefined' ? (() => { try { return window.localStorage; } catch { return null; } })() : null;
 
-  const [state, setState] = useState<GridState>(() => ({ filters: {}, picks: {}, sort: null, groups: p.server ? [] : [...(p.defaultGroups ?? [])] }));
+  const [state, setState] = useState<GridState>(() => ({ filters: {}, picks: {}, sort: !p.server && p.defaultSort ? { key: p.defaultSort.key, dir: p.defaultSort.dir === 'desc' ? -1 : 1 } : null, groups: p.server ? [] : [...(p.defaultGroups ?? [])] }));
   const [prefsLocal, setPrefs] = useState<GridPrefs>(() => loadPrefs(store, p.storageKey, p.storagePrefix));
   // [2026-12-09 10:31 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-6 — cột ẩn lấy từ màn khi có; độ rộng luôn của máy
   const hc = p.hiddenColumns;
@@ -189,24 +196,41 @@ export function DataGrid<T>(p: DataGridProps<T>) {
   }, [chooser]);
 
   // Tự vừa chiều cao: phần còn lại của khung (trừ các khối đứng sau bảng), để dòng tổng và thanh cuộn ngang luôn thấy.
+  // [2026-12-15 04:13 PM Võ Hoàng] PHASE-008 SUC-01a — G1 không giật: trừ cả khối sau vùng cuộn trong bảng và khối đứng dưới ở mọi lớp bọc tới khung cuộn (bỏ khối nổi fixed / absolute);
+  //   khung còn tràn thì thu đúng phần tràn và nhớ (fitGridHeight), đổi cỡ cửa sổ mới tính lại từ đầu (đóng góp)
+  const shrinkRef = useRef(0);
   useLayoutEffect(() => {
     if (p.maxHeight) return;
     const fit = () => {
       const wrap = wrapRef.current; const root = rootRef.current;
       if (!wrap || !root || wrap.offsetParent === null) return;
       const panel = p.fitWithin ? (root.closest(p.fitWithin) as HTMLElement | null) : null;
-      const bottom = panel && getComputedStyle(panel).overflowY === 'auto' ? panel.getBoundingClientRect().bottom : window.innerHeight;
-      const top = wrap.getBoundingClientRect().top + (panel?.scrollTop ?? 0);
-      let after = 18;
-      for (let el: Element | null = root.nextElementSibling; el; el = el.nextElementSibling) after += (el as HTMLElement).offsetHeight;
-      const h = Math.max(p.minFitHeight ?? 240, Math.floor(bottom - top - after));
-      setFitHeight((old) => (old === h ? old : h));
+      const scroller = panel && getComputedStyle(panel).overflowY === 'auto' ? panel : null;
+      const bottom = scroller ? scroller.getBoundingClientRect().bottom : window.innerHeight;
+      const wrapTop = wrap.getBoundingClientRect().top;
+      // Khối đứng DƯỚI bảng (không phải khối nằm cạnh, không phải lớp nổi) mới chiếm chỗ của bảng.
+      const below = (from: Element | null) => {
+        let sum = 0;
+        for (let el = from; el; el = el.nextElementSibling) {
+          const pos = getComputedStyle(el).position;
+          if (pos !== 'fixed' && pos !== 'absolute' && el.getBoundingClientRect().top > wrapTop) sum += (el as HTMLElement).offsetHeight;
+        }
+        return sum;
+      };
+      let after = 18 + below(wrap.nextElementSibling);
+      for (let el: Element | null = root; el && el !== scroller && el !== document.body; el = el.parentElement) after += below(el.nextElementSibling);
+      const frame = scroller ?? (document.scrollingElement as HTMLElement | null);
+      const r = fitGridHeight({ bottom, top: wrapTop + (panel?.scrollTop ?? 0), after, min: p.minFitHeight ?? 240, shrink: shrinkRef.current,
+        overflow: frame ? frame.scrollHeight - frame.clientHeight : 0, wrapHeight: wrap.offsetHeight });
+      shrinkRef.current = r.shrink;
+      setFitHeight((old) => (old === r.height ? old : r.height));
     };
     fit();
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(fit) : null;
     if (rootRef.current?.parentElement) ro?.observe(rootRef.current.parentElement);
-    window.addEventListener('resize', fit);
-    return () => { ro?.disconnect(); window.removeEventListener('resize', fit); };
+    const onResize = () => { shrinkRef.current = 0; fit(); };
+    window.addEventListener('resize', onResize);
+    return () => { ro?.disconnect(); window.removeEventListener('resize', onResize); };
   }, [p.maxHeight, p.minFitHeight, p.fitWithin]);
 
   const hidden = hiddenKeys(p.columns, prefs);
@@ -251,7 +275,7 @@ export function DataGrid<T>(p: DataGridProps<T>) {
 
   const titleFromPage = () => rootRef.current?.closest('[data-bz-page], main, body')?.querySelector('.bz-page-head h1')?.textContent ?? '';
   const sheet = (): ExportSheet => exportSheet({ columns: p.columns, prefs, view: ordered, dataRows, title: p.exportTitle ?? titleFromPage(), fileName: p.exportName ?? p.storageKey,
-    footerLabel: p.footerLabel, words, format: fmt });
+    footerLabel: p.footerLabel, slim: !!p.slim && !p.compact, words, format: fmt });
   const doExport = () => { if (p.onExport) void p.onExport(sheet()); };
   if (p.exportRef) p.exportRef.current = p.onExport ? doExport : null;
   if (p.columnsRef) p.columnsRef.current = () => setChooser((v) => !v);
@@ -318,11 +342,15 @@ export function DataGrid<T>(p: DataGridProps<T>) {
               const sk = srv?.sort.find((x) => x.key === c.key);
               const canSort = !!srv && (srv.sortable ? srv.sortable(c.key) : !c.noSort);
               const mark = sk ? `${sk.dir === 'asc' ? ' ↑' : ' ↓'}${srv!.sort.length > 1 ? srv!.sort.indexOf(sk) + 1 : ''}` : '';
+              const cs = !srv && state.sort?.key === c.key ? state.sort : null;
+              const clientSort = !srv && !!p.sortable && !c.noSort;
               return (
-              <th key={c.key} scope="col" draggable={!!p.groupable && !srv && !c.noFilter} aria-sort={sk ? (sk.dir === 'asc' ? 'ascending' : 'descending') : undefined}
+              <th key={c.key} scope="col" draggable={!!p.groupable && !srv && !c.noFilter} aria-sort={sk ? (sk.dir === 'asc' ? 'ascending' : 'descending') : cs ? (cs.dir === 1 ? 'ascending' : 'descending') : undefined}
                 onDragStart={(e) => { e.dataTransfer.setData('text/bz-grid-col', c.key); e.dataTransfer.effectAllowed = 'copy'; }}
                 className={cx(isNumeric(c.type) && 'bz-num', c.type === 'check' && 'bz-center', c.className, pinClass(c))} style={pinStyle(c)} title={c.title}>
-                {canSort ? <button type="button" className="bz-grid-sort" title={t('list.sort_hint')} onClick={(e) => srv!.onSort(c.key, e.shiftKey)}>{c.header}{mark}</button> : c.header}
+                {canSort ? <button type="button" className="bz-grid-sort" title={t('list.sort_hint')} onClick={(e) => srv!.onSort(c.key, e.shiftKey)}>{c.header}{mark}</button>
+                  : clientSort ? <button type="button" className="bz-grid-sort" title={t('grid.sort_hint')} onClick={() => setState((s) => ({ ...s, sort: nextSort(s.sort, c.key) }))}>{c.header}{cs ? (cs.dir === 1 ? ' ↑' : ' ↓') : ''}</button>
+                  : c.header}
                 {!c.noFilter && !srv && <button type="button" className={cx('bz-grid-funnel', state.picks[c.key] && 'bz-on')} title={t('grid.quick_filter')} aria-label={`${t('grid.quick_filter')}: ${headerTitle(c)}`}
                   onClick={(e) => { e.stopPropagation(); const b = (e.currentTarget as HTMLElement).getBoundingClientRect(); setPicker(picker?.key === c.key ? null : { key: c.key, x: Math.min(b.left, window.innerWidth - 300), y: b.bottom + 4 }); }}>▾</button>}
                 {srv?.headerFilter && (srv.filterable ? srv.filterable(c.key) : !c.noFilter) && <button type="button" className={cx('bz-grid-funnel', srv.headerFilter.active(c.key) && 'bz-on')} data-col={c.key}
@@ -349,7 +377,7 @@ export function DataGrid<T>(p: DataGridProps<T>) {
           <tbody>
             {!active && p.topRows?.map((x) => <tr key={x.key} className={x.className ?? 'bz-grid-grouped'}>
               {selTd}{cols.map((c, i) => <td key={c.key} className={tdClass(c)} style={pinStyle(c)}>{i === 0 && x.label !== undefined ? x.label : x.cells[c.key] ?? null}</td>)}</tr>)}
-            {display.length === 0 && <tr><td colSpan={span} className="bz-grid-empty">{p.emptyText ?? t('grid.empty')}</td></tr>}
+            {display.length === 0 && <tr><td colSpan={span} className="bz-grid-empty">{p.empty ?? p.emptyText ?? t('grid.empty')}</td></tr>}
             {virtual && winStart > 0 && <tr className="bz-grid-spacer" style={{ height: winStart * rowH }}><td colSpan={span} /></tr>}
             <GridRows p={p} view={view$} nav={nav} cols={cols} from={winStart} to={winEnd} columnCount={span} selected={selected} setSelected={setSelected} words={words} count={n} tdClass={tdClass} tdStyle={pinStyle}
               toggleGroup={(key) => setClosed((s) => { const x = new Set(s); if (x.has(key)) x.delete(key); else x.add(key); return x; })} />

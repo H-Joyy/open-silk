@@ -62,6 +62,14 @@
   - `upgrade plan --core <open-silk>`: release provenance = source commit equals tag `v<version>` (Q009-9); `apply.allowed` is now computed from the blocking reasons; plan changes name the file they edit (`pnpm-workspace.yaml` for catalog pins).
   - Pilot copies with real v0.9.0 assets: open-cake 3 files / 6 pins, open-kiot 5 files / 9 pins applied, re-applied (0 bytes) and rolled back to a clean tree; open-ketoan already at 0.9.0 ⇒ nothing to apply.
 
+<!-- [2026-12-15 04:15 PM Võ Hoàng] PHASE-008 SUC-01a (đóng góp) -->
+- **Added (`@bizcity/web-shell` `DataGrid`; K1, patch):** what open-ketoan's grid has and Silk lacked, before the open-ketoan swap (SUC-01b = S047-45).
+  - `sortable`: in client mode a header button sorts ascending → descending → off; `noSort` columns excluded; `aria-sort` set. `defaultSort` opens the grid sorted. Off by default, so existing grids keep their markup. Server mode is unchanged.
+  - `nextSort` (grid-model): the click cycle as a pure function.
+  - `empty`: a slot drawn instead of `emptyText` when there are no rows.
+  - Export of a slim grid labels the footer row like the screen ("Cộng"); `exportSheet` takes `slim`, `GridWords` gains optional `sum`. An explicit `footerLabel` still wins.
+- **Fixed (`DataGrid` height fit):** the grid no longer jitters when the frame still overflows after fitting (tall → frame scrolls → shrink → fits → tall again). `fitGridHeight` shrinks by the overflow and remembers it until the window resizes. The fit also subtracts what stands below the scroll area inside the grid (the slim count bar) and below each wrapper up to the frame; fixed / absolute layers and side-by-side blocks are not counted.
+
 <!-- [2026-12-16 12:50 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-02b -->
 - **CLI (K1, additive):** `bizcity upgrade plan --release <folder>` checks the downloaded release (manifest, SHA256SUMS, SBOM, sha256 + sha512 of every .tgz) with the same `checkRelease` as UAR-AT-33. Broken release, a package the app uses but the release lacks, or a manifest version ≠ `--to` ⇒ compatibility BLOCKED; a valid release ⇒ AVAILABLE with the digest of each new pin (integrity only — publisher authenticity is UIU-01). Without `--to`, the target is the manifest's version.
   - `checkRelease`, the tgz reader, SHA256SUMS helpers and `RELEASE_PACKAGES` moved from `tools/ban-phat-hanh.mjs` / `tools/kiem-ban-phat-hanh.mjs` to `packages/cli/src/release-check.mjs` (shipped with the CLI). The tools re-export them: one implementation, every existing caller unchanged. `checkRelease` split into small steps (same errors, same order) to meet `bizcity_code_quality@1` now that it lives under `packages/*/src`.

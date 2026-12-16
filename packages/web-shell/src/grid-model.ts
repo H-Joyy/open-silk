@@ -60,12 +60,13 @@ export interface Column<T> {
  * Chữ của bảng (theo ngôn ngữ).
  * @bizcity-role CTR UIX
  */
-export interface GridWords { yes: string; no: string; blank: string; total: string }
+// [2026-12-15 04:13 PM Võ Hoàng] PHASE-008 SUC-01a — `sum`: nhãn dòng tổng của bảng gọn ("Cộng"), để tệp xuất ghi giống trên màn (đóng góp)
+export interface GridWords { yes: string; no: string; blank: string; total: string; sum?: string }
 /**
  * Vietnamese grid words (yes / no / blank / total) used as the default `GridWords`.
  * @bizcity-role UIX
  */
-export const GRID_WORDS_VI: GridWords = { yes: 'Có', no: 'Không', blank: '(Trống)', total: 'Tổng cộng' };
+export const GRID_WORDS_VI: GridWords = { yes: 'Có', no: 'Không', blank: '(Trống)', total: 'Tổng cộng', sum: 'Cộng' };
 
 /**
  * Bỏ dấu + chữ thường: "Đà Nẵng" ⇒ "da nang".
@@ -225,6 +226,55 @@ export const hasFilter = (s: GridState): boolean => Object.values(s.filters).som
  * @bizcity-role UIX
  */
 export const isActive = (s: GridState): boolean => hasFilter(s) || s.sort !== null || s.groups.length > 0;
+
+// [2026-12-15 04:13 PM Võ Hoàng] PHASE-008 SUC-01a — sắp phía máy khách (rút từ open-ketoan S047-43) và vừa chiều cao không giật (rút từ DataGrid của open-ketoan, UXMH / NT-MH-039) (đóng góp)
+/**
+ * Next client sort after a header click: off → ascending → descending → off. Another column starts again at ascending.
+ * @bizcity-role UIX
+ */
+export function nextSort(cur: GridState['sort'], key: string): GridState['sort'] {
+  if (!cur || cur.key !== key) return { key, dir: 1 };
+  return cur.dir === 1 ? { key, dir: -1 } : null;
+}
+
+/**
+ * Measurements for `fitGridHeight`, in CSS pixels.
+ * @bizcity-role CTR UIX
+ */
+export interface FitInput {
+  /** Bottom edge of the scrolling frame (panel or window). */
+  bottom: number;
+  /** Top of the grid's scroll area, counted from the top of the frame's content. */
+  top: number;
+  /** Height of what stands below the grid inside the frame, margin included. */
+  after: number;
+  /** Smallest height the grid may take. */
+  min: number;
+  /** Extra shrink learned on earlier passes; 0 after a window resize. */
+  shrink: number;
+  /** How far the frame still overflows: scrollHeight − clientHeight. */
+  overflow: number;
+  /** Current rendered height of the grid's scroll area. */
+  wrapHeight: number;
+}
+
+/**
+ * Height for the grid's scroll area so the frame does not scroll. When the frame still overflows, the grid shrinks by exactly that
+ * much and the shrink is remembered, so the next pass subtracts it up front instead of growing back (the jitter loop: tall → frame
+ * overflows → shrink → fits → tall again).
+ * @bizcity-role UIX
+ */
+export function fitGridHeight(f: FitInput): { height: number; shrink: number } {
+  const room = Math.floor(f.bottom - f.top - f.after);
+  let shrink = f.shrink;
+  let height = Math.max(f.min, room - shrink);
+  if (f.overflow > 0 && f.wrapHeight > f.min) {
+    const fits = f.wrapHeight - f.overflow;
+    shrink = Math.max(shrink, room - fits);
+    height = Math.max(f.min, Math.min(height, fits));
+  }
+  return { height, shrink };
+}
 
 /**
  * Row in a grid view: the row `r` and its original index `i`.
@@ -454,6 +504,8 @@ export interface ExportSheet {
  */
 export function exportSheet<T>(a: {
   columns: Column<T>[]; prefs: GridPrefs; view: ViewRow<T>[]; dataRows: T[]; title?: string; fileName?: string; footerLabel?: string | false;
+  /** Slim grid: the footer row is labelled like on screen (`words.sum`, "Cộng"). */
+  slim?: boolean;
   words?: GridWords; format?: FormatOptions; today?: string;
 }): ExportSheet {
   const words = a.words ?? GRID_WORDS_VI; const o = a.format ?? {};
@@ -491,7 +543,7 @@ export function exportSheet<T>(a: {
       if (c.footerValue) return c.footerValue(a.dataRows);
       if (c.sum) return columnSum(c, a.dataRows);
       if (typeof c.footer === 'string' || typeof c.footer === 'number') return c.footer;
-      return i === 0 ? (a.footerLabel || words.total) : '';
+      return i === 0 ? (a.footerLabel || (a.slim && words.sum) || words.total) : '';
     }));
   }
   const numFmt: Record<number, string> = {};
