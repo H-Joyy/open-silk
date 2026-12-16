@@ -5,7 +5,17 @@
 //   trong danh sách cho phép dưới đây (CLI tin cậy tự giữ) — hồ sơ không bao giờ mang chuỗi lệnh shell. Tệp này không phụ thuộc gì (release-check.mjs và upgrade.mjs cùng dùng).
 //   Băm sha256 chỉ là toàn vẹn; nguồn gốc là liên kết thẻ ↔ commit (Q009-9) cho tới khi có chữ ký.
 
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
 export const INHERITANCE_SCHEMA = 'bizcity_inheritance_profile@0';
+// [2026-12-16 11:20 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-04a — tệp nguồn hồ sơ đi kèm gói CLI: CLI đang chạy mang chính ghim của bản phát hành của nó (ADR-0019 D9)
+export const CLI_PROFILE = fileURLToPath(new URL('../inheritance.json', import.meta.url));
+/** Đọc tệp nguồn hồ sơ (đã duyệt qua PR), bỏ chú thích, gắn schema. dong-goi nhúng vào manifest; checkRelease kiểm hình dạng. */
+export function loadInheritanceSource(file = CLI_PROFILE) {
+  const { $comment, ...body } = JSON.parse(readFileSync(file, 'utf8')); // eslint-disable-line no-unused-vars
+  return { schema: INHERITANCE_SCHEMA, ...body };
+}
 /** ADR-0019 — sáu chiều kế thừa. */
 export const DIMENSIONS = Object.freeze(['software_runtime', 'agent_runtime', 'neuralese', 'knowledge', 'trust', 'compatibility']);
 /** Repo được phép làm nguồn của từng ghim. Thêm repo = sửa CLI qua PR, không phải sửa hồ sơ. */
@@ -13,23 +23,29 @@ export const TRUSTED_REPOS = Object.freeze({ platform_tooling: 'hoanganh8389/biz
 export const APPLICABILITY = Object.freeze(['app', 'dev', 'release']);
 
 /**
- * Danh sách thao tác cho phép (ADR-0019 D3, §4.1 "allowlisted operation registry"): mã → công cụ ở repo nào, đối số cố định. `<app>` là thư mục app do CLI điền.
- * Lát này chỉ KHAI BÁO; gọi thật (ở commit đã ghim, sau khi kiểm nguồn) là UIU-04 / UIU-06.
+ * Danh sách thao tác cho phép (ADR-0019 D3, D9; §4.1 "allowlisted operation registry"): mã → công cụ ở repo nào, đối số cố định.
+ * Chỗ giữ: `<app>` thư mục app · `<query>` câu tra (một đối số, không qua shell) · `<id>` mã sợi · `<file>` tệp trong app · `<core>` bản lõi app đang ghim.
+ * `options` = cờ có giá trị được phép · `switches` = cờ không giá trị được phép · `exits` = nghĩa mã thoát riêng của công cụ · `writes` = có ghi vào app.
+ * [2026-12-16 11:20 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-04a — gọi thật qua `bizcity tool` ở commit đã ghim (toolchain.mjs); thêm --repo cho silk, neuralese.project, library.search.
  */
+const SILK = 'tools/silk.mjs';
+const op = (repo, tool, args, extra = {}) => Object.freeze({ repo, tool, args, options: [], switches: [], exits: {}, writes: false, ...extra });
 export const OPERATIONS = Object.freeze({
-  'release.check': { repo: 'open-silk', tool: 'bizcity upgrade plan --release', args: [] },
-  'agents-block.preview': { repo: 'platform_tooling', tool: 'tools/agents-block.mjs', args: ['--repo', '<app>'] },
-  'agents-block.write': { repo: 'platform_tooling', tool: 'tools/agents-block.mjs', args: ['--repo', '<app>', '--write'] },
-  'silk.check': { repo: 'platform_tooling', tool: 'tools/silk.mjs', args: ['check'] },
-  'silk.index': { repo: 'platform_tooling', tool: 'tools/silk.mjs', args: ['index'] },
-  'silk.find': { repo: 'platform_tooling', tool: 'tools/silk.mjs', args: ['find', '<query>'] },
-  'silk.dupes': { repo: 'platform_tooling', tool: 'tools/silk.mjs', args: ['dupes', '<query>'] },
-  'silk.project': { repo: 'platform_tooling', tool: 'tools/silk.mjs', args: ['project', '<id>'] },
-  'silk.reconcile': { repo: 'platform_tooling', tool: 'tools/silk.mjs', args: ['reconcile'] },
-  'silk.stale': { repo: 'platform_tooling', tool: 'tools/silk.mjs', args: ['stale'] },
-  'silk.gate': { repo: 'platform_tooling', tool: 'tools/silk.mjs', args: ['gate'] },
-  'lint.check': { repo: 'platform_tooling', tool: 'tools/lint.mjs', args: ['check', '--repo', '<app>'] },
-  'code-quality.check': { repo: 'platform_tooling', tool: 'tools/code-quality-check.mjs', args: ['check', '--repo', '<app>'] },
+  'release.check': op('open-silk', 'bizcity upgrade plan --release', []),
+  'agents-block.preview': op('platform_tooling', 'tools/agents-block.mjs', ['--repo', '<app>'], { exits: { 1: 'DRIFT' } }),
+  'agents-block.write': op('platform_tooling', 'tools/agents-block.mjs', ['--repo', '<app>', '--write'], { writes: true }),
+  'silk.check': op('platform_tooling', SILK, ['check', '--repo', '<app>'], { exits: { 1: 'INVALID' } }),
+  'silk.index': op('platform_tooling', SILK, ['index', '--repo', '<app>'], { switches: ['--check'], writes: true, exits: { 1: 'INDEX_STALE' } }),
+  'silk.find': op('platform_tooling', SILK, ['find', '<query>', '--repo', '<app>']),
+  'silk.dupes': op('platform_tooling', SILK, ['dupes', '<query>', '--repo', '<app>'], { exits: { 3: 'DUPLICATES' } }),
+  'silk.project': op('platform_tooling', SILK, ['project', '<id>', '--repo', '<app>'], { options: ['--level', '--budget'], switches: ['--stale'], exits: { 1: 'NOT_FOUND', 3: 'BUDGET_TOO_SMALL' } }),
+  'silk.reconcile': op('platform_tooling', SILK, ['reconcile', '--repo', '<app>'], { options: ['--ref'], switches: ['--json'], exits: { 3: 'REVIEW' } }),
+  'silk.stale': op('platform_tooling', SILK, ['stale', '--repo', '<app>'], { options: ['--ref'] }),
+  'silk.gate': op('platform_tooling', SILK, ['gate', '--repo', '<app>'], { options: ['--base', '--head'], switches: ['--json'] }),
+  'neuralese.project': op('platform_tooling', 'tools/neuralese.mjs', ['project', '<file>', '--repo', '<app>'], { options: ['--level', '--budget'], exits: { 1: 'INVALID', 3: 'BUDGET_TOO_SMALL' } }),
+  'library.search': op('platform_tooling', 'tools/library-agent.mjs', ['search', '<query>', '--release', '<core>', '--json'], { options: ['--limit', '--kind'], exits: { 3: 'INDEX_STALE' } }),
+  'lint.check': op('platform_tooling', 'tools/lint.mjs', ['check', '--repo', '<app>'], { options: ['--changed'] }),
+  'code-quality.check': op('platform_tooling', 'tools/code-quality-check.mjs', ['check', '--repo', '<app>'], { options: ['--changed'] }),
 });
 
 const HEX40 = /^[0-9a-f]{40}$/;

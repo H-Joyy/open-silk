@@ -22,6 +22,8 @@ import { template } from './template.mjs';
 import { renderPlan, upgradePlan } from './upgrade.mjs';
 // [2026-12-16 08:58 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-02c — apply / rollback một kế hoạch đã duyệt (nhật ký trong thư mục git của worktree)
 import { readPlanFile, renderApply, upgradeApply, upgradeRollback } from './upgrade-apply.mjs';
+// [2026-12-16 11:20 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-04a — `tool`: công cụ Platform đúng commit ghim, chỉ thao tác trong danh sách cho phép
+import { renderTool, runOperation, toolList } from './toolchain.mjs';
 
 export const EXIT = Object.freeze({ OK: 0, FAILED: 1, USAGE: 2 });
 // [2026-12-07 06:41 PM Johnny Chu - Chu Hoàng Anh] S005-ML-3 (cll:0002) — phiên bản của chính gói CLI (package.json cạnh src/)
@@ -40,8 +42,8 @@ export const REPAIR_ACTIONS = Object.freeze({
   'repair apply': { action: 'core.repair.apply', method: 'POST', path: '/api/v1/system/repair/apply' },
 });
 const READY_PATH = '/api/v1/system/health/ready';
-const CORE_COMMANDS = ['uif check', 'doctor', 'status', 'module list', 'module enable', 'module disable', 'module install', 'module uninstall', 'migrate plan', 'migrate apply', 'instance export', 'instance restore', 'instance backup', 'instance check', 'instance verify', 'module new', 'module check', 'dev link-core', 'template list', 'template check', 'template digest', 'template create', 'repair list', 'repair plan', 'repair apply', 'upgrade plan', 'upgrade apply', 'upgrade rollback', 'version', 'help'];
-const VALUE_FLAGS = new Set(['--dir', '--keep', '--prefix', '--admin-url', '--app', '--url', '--key', '--token', '--reason', '--by', '--policy', '--core', '--limit', '--label', '--id', '--owner', '--into', '--template', '--to', '--param', '--recipe', '--out', '--platform', '--release', '--plan']);
+const CORE_COMMANDS = ['uif check', 'doctor', 'status', 'module list', 'module enable', 'module disable', 'module install', 'module uninstall', 'migrate plan', 'migrate apply', 'instance export', 'instance restore', 'instance backup', 'instance check', 'instance verify', 'module new', 'module check', 'dev link-core', 'template list', 'template check', 'template digest', 'template create', 'repair list', 'repair plan', 'repair apply', 'upgrade plan', 'upgrade apply', 'upgrade rollback', 'tool list', 'tool run', 'version', 'help'];
+const VALUE_FLAGS = new Set(['--dir', '--keep', '--prefix', '--admin-url', '--app', '--url', '--key', '--token', '--reason', '--by', '--policy', '--core', '--limit', '--label', '--id', '--owner', '--into', '--template', '--to', '--param', '--recipe', '--out', '--platform', '--release', '--plan', '--level', '--budget', '--ref', '--base', '--head', '--changed', '--kind']);
 const MULTI_FLAGS = new Set(['--param']); // lặp được: --param a=1 --param b=2 ⇒ ['a=1', 'b=2']
 
 const USAGE = `bizcity <command> [--json]   (alias: opensilk)
@@ -111,6 +113,14 @@ Upgrade (PHASE-009, ADR-0019 — development work trees only; never installs, co
                                            edited plan, then rewrites only the @bizcity/* pins. Journal in the git folder; a second apply
                                            changes nothing; an interrupted apply finishes on the next run. Then run the install yourself.
   upgrade rollback --plan <file>           restore the files that apply changed, only while they are unchanged since; never other edits.
+
+Pinned Platform tooling (PHASE-009, ADR-0019 D9 — Silk / Neuralese / Library at the commit this CLI's release pins):
+  tool list [--platform <dir>]             the allowed operations, the pinned commit and where the tool was found (cache, checkout) or why not
+  tool run <operation> [args…] [options]   run one allowed operation for this app, e.g. tool run silk.find "<intent>" ·
+                                           tool run silk.project <id> --budget 800 · tool run library.search "<intent>" [--release <core>].
+                                           Uses a verified cache or a checkout at the pinned commit (git archive into OPENSILK_CACHE_DIR, never
+                                           pull / checkout); otherwise UNAVAILABLE, nothing runs. States: OK · NOT_FOUND · INVALID ·
+                                           BUDGET_TOO_SMALL · INDEX_STALE · DUPLICATES · REVIEW · UNSUPPORTED · UNAVAILABLE · FAILED.
 
 Checks and lookup:
   doctor                                   check this app before running it: node, core, DATABASE_URL, app modules, database, runtime role,
@@ -419,6 +429,21 @@ function upgradeRollbackCmd(pos, flags, env, cwd) {
   return upgradeRollback({ appDir: appDir(flags, cwd), plan: planArg('upgrade rollback', pos, flags, cwd) });
 }
 
+// ── tool — [2026-12-16 11:20 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-04a ──
+const TOOL_CLI_FLAGS = ['app', 'platform', 'json', 'release'];
+function toolRunCmd(pos, flags, env, cwd) {
+  const [opId, ...rest] = pos;
+  if (!opId) throw usage('tool run needs an operation', 'bizcity tool list');
+  const own = Object.fromEntries(Object.entries(flags).filter(([k]) => !TOOL_CLI_FLAGS.includes(k)));
+  const r = runOperation({ appDir: appDir(flags, cwd), opId, positional: rest, flags: own, env, platformDir: flags.platform ? path.resolve(cwd, flags.platform) : undefined, release: flags.release });
+  if (['UNAVAILABLE', 'UNSUPPORTED', 'FAILED'].includes(r.status)) throw new CliError(`UIU_TOOL_${r.status}`, `${opId}: ${r.status} — ${r.note}`, { remedy: r.status === 'UNAVAILABLE' ? 'clone or fetch bizcity-platform next to the app, or pass --platform <dir>' : undefined, details: r });
+  return r;
+}
+function toolListCmd(pos, flags, env, cwd) {
+  if (pos.length) throw usage('tool list takes no arguments');
+  return toolList({ appDir: appDir(flags, cwd), env, platformDir: flags.platform ? path.resolve(cwd, flags.platform) : undefined });
+}
+
 // ── lệnh của app (D3) ─────────────────────────────────────────────────────────────
 async function appCommands(flags, cwd) {
   const dir = path.resolve(cwd, flags.app ?? '.');
@@ -447,6 +472,8 @@ const RENDER = {
   'upgrade plan': (data) => renderPlan(data),
   'upgrade apply': (data) => renderApply(data),
   'upgrade rollback': (data) => renderApply(data),
+  'tool list': (data) => renderTool(data),
+  'tool run': (data) => renderTool(data),
   'module new': (data) => [`created ${data.dir} (${data.id}, requires core ${data.requiresCore})`, ...data.files.map((f) => `  ${f}`), 'next:', ...data.next.map((n) => `  ${n}`)].join('\n'),
   'module check': (data) => [`module check ${data.module?.id ?? data.dir}: PASS`, ...data.warnings.map((w) => `  ⚠ ${w}`)].join('\n'),
   'repair list': (data) => data.recipes.length ? data.recipes.map((r) => `${r.risk} ${r.id}@${r.version}  fixes ${r.matchChecks.join(', ')}  changes ${r.mutates.join(', ')}  (${r.permission})`).join('\n') : 'no repair recipes',
@@ -480,6 +507,8 @@ const LOCAL_HANDLERS = {
   'upgrade plan': (rest, flags, env, cwd) => upgradePlanCmd(rest, flags, env, cwd),
   'upgrade apply': (rest, flags, env, cwd) => upgradeApplyCmd(rest, flags, env, cwd),
   'upgrade rollback': (rest, flags, env, cwd) => upgradeRollbackCmd(rest, flags, env, cwd),
+  'tool list': (rest, flags, env, cwd) => toolListCmd(rest, flags, env, cwd),
+  'tool run': (rest, flags, env, cwd) => toolRunCmd(rest, flags, env, cwd),
 };
 
 /** Chạy một lệnh; trả mã thoát. `io.stdout / io.stderr` nhận chuỗi. */

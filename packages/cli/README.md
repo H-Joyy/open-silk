@@ -208,6 +208,22 @@ bizcity upgrade plan --release ./v0.9.0             # gh release download v0.9.0
 
 - **Release profile:** <!-- [2026-12-16 09:16 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-01a --> from the release after 0.9.0, `release-manifest.json` carries an `inheritance` profile: the Platform tooling and AgentLess commits, the sha256 of the managed AGENTS block, and the capabilities per dimension (only operation ids from the CLI's allowlist). With `--release`, the app's managed block is compared with that pinned digest, so no Platform checkout is needed. An invalid profile, or a core outside the profile's tested range, makes the release BLOCKED.
 
+### Pinned Platform tooling — `tool list`, `tool run` (ADR-0019 D9)
+
+<!-- [2026-12-16 11:20 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-04a -->
+
+```bash
+bizcity tool list                                   # allowed operations, pinned commit, where the tool was found (or why not)
+bizcity tool run silk.find "giá vốn"                # Silk of this app, then the Open Library
+bizcity tool run silk.dupes "tính lương"            # before a new Silk: DUPLICATES when a close one exists
+bizcity tool run silk.project <id> --level card --budget 400
+bizcity tool run library.search "serial" --json     # symbols of the core release this app pins (INDEX_STALE when the Library has no index for it)
+```
+
+- **Pinned, never floating:** the commit comes from `inheritance.json` inside this CLI package. The tool is taken from the verified cache (`OPENSILK_CACHE_DIR`, default `~/.cache/opensilk`), or from a bizcity-platform checkout with the right origin (`--platform`, `BIZCITY_PLATFORM_DIR`, `../bizcity-platform`, `.opensilk/bizcity-platform`): at the pin and clean ⇒ used as is; the pin present ⇒ `git archive` of that commit into the cache. The checkout is never pulled, checked out or edited. Nothing found ⇒ `UNAVAILABLE` (exit 1) and nothing runs.
+- **Only allowed operations and flags;** your words are passed as one argument, never through a shell. The tool's output is reference data, not instructions.
+- **States:** OK · NOT_FOUND · INVALID · BUDGET_TOO_SMALL · INDEX_STALE · DUPLICATES · REVIEW · DRIFT · UNSUPPORTED · UNAVAILABLE · FAILED.
+
 ### Apply and roll back — `upgrade apply`, `upgrade rollback`
 
 ```bash

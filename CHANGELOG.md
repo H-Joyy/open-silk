@@ -2,6 +2,11 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-16 11:20 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-04a -->
+- **CLI (K1, additive):** `bizcity tool list` and `bizcity tool run <operation> …` ([PHASE-009](docs/phases/PHASE-009-UNIVERSAL-INHERITANCE-UPGRADE/README.md) UIU-04a, ADR-0019 D9). Runs Silk / Neuralese / Library tooling of bizcity-platform at the commit pinned by this CLI's own `inheritance.json` (now shipped in the package, moved from `tools/`). The tool comes from a verified cache, or a checkout at the pin, or a `git archive` of the pin. It never pulls or picks another version: if none is found ⇒ UNAVAILABLE. Only allowlisted operations and flags; input is passed as argv, output is data. Explicit states: NOT_FOUND, BUDGET_TOO_SMALL, INDEX_STALE, DUPLICATES, UNSUPPORTED…
+  - The tar reader of `release-check.mjs` is now `tarEntries` (also reads pax `x` headers); `tgzEntries` is unchanged for callers.
+  - Live on copies: open-ketoan `silk.project` budget 40 ⇒ BUDGET_TOO_SMALL, card at 400 ⇒ OK; `library.search` for open-cake (core 0.8.1) ⇒ INDEX_STALE: the Open Library has no index for 0.8.1 / 0.9.0 yet.
+
 <!-- [2026-12-16 11:01 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-03b -->
 - **Docs:** PHASE-009 UIU-03b — open-ketoan #1916, open-cake #54 and open-kiot #48 carry the managed block of bizcity-platform `07fa723b` (dupes, reconcile). open-ketoan's own LINT-14 note, previously inside the block, now sits just after it. Q009-13 recorded.
 
