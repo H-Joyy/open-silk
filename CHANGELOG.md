@@ -2,6 +2,11 @@
 
 ## [Chưa phát hành]
 
+## [0.9.1] — 2026-12-16
+
+<!-- [2026-12-16 03:13 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.9.1 -->
+Additive over 0.9.0: no breaking change, so apps on 0.9.x move their pins straight up. This is the first release signed by the publisher (UIU-01b): verify it with `bizcity upgrade plan --release <folder>`, which runs `ssh-keygen -Y verify`. The entries are listed below.
+
 <!-- [2026-12-16 03:12 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-AT-20 -->
 - **CLI (additive):** Platform tooling pin moved to `94749dbf` (bizcity-platform #286, #287, #288).
   - `tool run silk.new` accepts `--repo-name owner/name` (required when the repository has no remote; one that differs from the remote is refused) and `--origin native|retrospective` (Never Waste Discovery). It no longer writes `repo: unknown/unknown`.
