@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-17 12:10 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-09b -->
+- **CLI (additive):** `bizcity upgrade apply --plan <f> --receipt <file>` writes an apply receipt outside the app: app, plan commit, plan digest, status, files written, digest. `phase scoreboard --apply-receipt <file>` (repeatable) ⇒ **Idempotency**: every applied plan needs a second apply of the same plan that is ALREADY_APPLIED with 0 files written. A missing repeat gives UNKNOWN; a repeat that still writes is measured as not idempotent. Edited receipts are rejected.
+
 <!-- [2026-12-17 12:04 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-09b -->
 - **CLI (additive):** `phase scoreboard --app-ledger <app>/.bizcity/evidence` (repeatable) ⇒ **New Required Regressions**. It takes each app's newest committed run that has a baseline (`bizcity-evidence gate`) and was made at a clean commit. The core's own `bizcity-evidence` verifies both runs and re-computes the comparison; a printed result is never trusted. An edited ledger, only dirty-tree runs or no ledger at all give UNKNOWN, never 0. Failures already in the baseline stay listed.
 

@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { planDigest, upgradePlan } from '../src/upgrade.mjs';
-import { latestComparedRun, ledgerRegression, planMetrics, planReceipts, regressionMetrics, toolMetrics, toolReceipt, toolReceipts } from '../src/phase-receipts.mjs';
+import { applyMetrics, applyReceipt, applyReceipts, latestComparedRun, ledgerRegression, planMetrics, planReceipts, regressionMetrics, toolMetrics, toolReceipt, toolReceipts } from '../src/phase-receipts.mjs';
 import { phaseScoreboard, renderScoreboard } from '../src/phase-scoreboard.mjs';
 import { phaseClosure } from '../src/phase-close.mjs';
 
@@ -192,4 +192,18 @@ test('UIU-09b app ledger that cannot be trusted ⇒ UNKNOWN, never 0: edited man
   assert.match(ledgerRegression(CORE, path.join(dirty, '.bizcity', 'evidence')).reason, /clean commit/);
   assert.match(ledgerRegression(CORE, path.join(tmp(), 'none')).reason, /no committed run/);
   assert.equal(regressionMetrics([]), null);
+});
+
+// ── Idempotency — [2026-12-17 12:10 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-09b (đường thật: upgrade.test.mjs) ──
+test('UIU-09b Idempotency: no repeat apply ⇒ UNKNOWN; a repeat that still writes ⇒ measured, not 100 %; edited receipt rejected; none ⇒ UNKNOWN as before', () => {
+  const plan = { app: { name: 'cake' }, git: { head: 'a'.repeat(40), subfolder: '.' }, digest: 'sha256:p1', target: '0.9.5' };
+  const once = applyReceipt({ plan, result: { status: 'APPLIED', written: 2, files: [{ path: 'package.json' }] } });
+  const loose = applyReceipt({ plan, result: { status: 'ALREADY_APPLIED', written: 1, files: [] } });
+  assert.match(applyMetrics(applyReceipts([{ file: 'a', receipt: once }])).idempotency.reason, /no repeat apply of the same plan for cake/);
+  assert.deepEqual(applyMetrics(applyReceipts([{ file: 'a', receipt: once }, { file: 'b', receipt: loose }])).idempotency.value, { num: 0, den: 1, pct: 0 });
+  const rc = applyReceipts([{ file: 'e', receipt: { ...once, written: 0 } }, { file: 'x', receipt: { format: 'other' } }]);
+  assert.match(rc.rejected[0].reason, /digest does not match/); assert.match(rc.rejected[1].reason, /format/);
+  assert.equal(applyMetrics(applyReceipts([])), null);
+  const board = byId(phaseScoreboard({ closure: closure(), intake: null, cohort: null }));
+  assert.match(board.idempotency.reason, /--apply-receipt/);
 });
