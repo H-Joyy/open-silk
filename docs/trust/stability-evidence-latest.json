@@ -1,17 +1,37 @@
 {
   "tool": "tools/stability-maturity.mjs",
-  "catalog": "0.2-draft",
+  "catalog": "0.3-draft",
   "rubric": "M0-M5 0.1-draft",
-  "commit": "07a3e0d07270cf7058ca8baa957fb419d418d496",
+  "commit": "ca591406ba9ea9991143c9c959b40ff4110b5598",
   "dirty": false,
   "node": "v24.15.0",
   "db": true,
-  "at": "2026-12-16T15:09:05.461Z",
+  "at": "2026-12-16T15:19:16.887Z",
   "files": {
+    "packages/platform/test/stab-bc01-public-surface.test.mjs": {
+      "sha": "255e32af4bf899c8d09dc109b21d9015ef71a625154c70fde9ce54e817c1af1b",
+      "exit": 0,
+      "run_id": "20261216T151916948Z-e35bf3bcd54e10af",
+      "run_status": "PASS",
+      "tests": [
+        {
+          "name": "STAB BC-01 positive: bề mặt thật của bản hiện tại khớp bản đã duyệt (không MẤT, không ĐỔI)",
+          "status": "pass"
+        },
+        {
+          "name": "STAB BC-01 systematic: 60 \"bản kế tiếp\" sinh từ seed 20261216 trên chữ ký thật ⇒ cổng báo đúng từng khoá phá vỡ, không báo thêm tên mới",
+          "status": "pass"
+        },
+        {
+          "name": "STAB BC-01 negative: đột biến bộ so bỏ kiểm chữ ký ⇒ đổi chữ ký lọt, thuộc tính bắt được",
+          "status": "pass"
+        }
+      ]
+    },
     "packages/platform/test/stab-crash-durability.test.mjs": {
       "sha": "755e68e4a3715db7da4375eb95456ad970d736a69f6dd5b03f20ea75a5feff98",
       "exit": 0,
-      "run_id": "20261216T150905555Z-4b2dbe8440055045",
+      "run_id": "20261216T151921503Z-4a0ef33beeac01f1",
       "run_status": "PASS",
       "tests": [
         {
@@ -43,7 +63,7 @@
     "packages/platform/test/stab-di02-idempotency.test.mjs": {
       "sha": "bfb8cc4ff3bed53eaf83c18e674eada5b0f501f7d06afd4faf888d892680a779",
       "exit": 0,
-      "run_id": "20261216T150946903Z-3e01d9e2618ec551",
+      "run_id": "20261216T151953093Z-3c7f085dc6f0160a",
       "run_status": "PASS",
       "tests": [
         {
@@ -63,7 +83,7 @@
     "packages/platform/test/stab-di03-data-invariants.test.mjs": {
       "sha": "15c03eaf115288c036d2e000487eefffbbe042e7b4261bf9105de27791cd8bb4",
       "exit": 0,
-      "run_id": "20261216T150953144Z-019d8bbd2e85fec8",
+      "run_id": "20261216T151958589Z-6d63ac058b1629c1",
       "run_status": "PASS",
       "tests": [
         {
@@ -80,10 +100,30 @@
         }
       ]
     },
+    "packages/platform/test/stab-rc01-restore.test.mjs": {
+      "sha": "0e83b448ed34865780ac49b89cb43545dc4c2cc41760a9fbade5860256f9d825",
+      "exit": 0,
+      "run_id": "20261216T152002567Z-a85a59457ed8a473",
+      "run_status": "PASS",
+      "tests": [
+        {
+          "name": "STAB RC-01 positive: một lần sao lưu → khôi phục cách ly ⇒ đúng dữ liệu tại điểm sao lưu, bất biến tổng giữ",
+          "status": "pass"
+        },
+        {
+          "name": "STAB RC-01 systematic: 3 vòng dữ liệu sinh từ seed 20261216 (tiền âm / dương, Unicode, NULL, jsonb) + ghi sau ảnh chụp ⇒ khôi phục đúng ảnh chụp",
+          "status": "pass"
+        },
+        {
+          "name": "STAB RC-01 negative: đột biến sao lưu bỏ dữ liệu một bảng ⇒ thuộc tính bắt được (và đối soát của drill cũng báo)",
+          "status": "pass"
+        }
+      ]
+    },
     "packages/platform/test/stab-si01-tenant-isolation.test.mjs": {
       "sha": "0d557ae38a612c5bf32dccd1da288c806fdebe63666b00e022b1e47946221109",
       "exit": 0,
-      "run_id": "20261216T150959122Z-ad664dba5e0313aa",
+      "run_id": "20261216T152032991Z-4e2612278baf29f9",
       "run_status": "PASS",
       "tests": [
         {
@@ -107,7 +147,7 @@
     "packages/platform/test/stab-si02-authorization.test.mjs": {
       "sha": "a5048138ff22bcfba4fc505f0836a751f2f2260d0a9cfd63ceacdb9203a72790",
       "exit": 0,
-      "run_id": "20261216T151008314Z-276d9f8d86180a9b",
+      "run_id": "20261216T152040150Z-b78b8ccf0b6125f2",
       "run_status": "PASS",
       "tests": [
         {
@@ -127,7 +167,7 @@
     "packages/platform/test/stab-si03-revocation.test.mjs": {
       "sha": "de9412a9febc582d4b372b9aaa6c16866f064c625e42707222fed912e0d9c6a3",
       "exit": 0,
-      "run_id": "20261216T151016160Z-4173c3508a0f69ea",
+      "run_id": "20261216T152046161Z-5ec481bd19cca482",
       "run_status": "PASS",
       "tests": [
         {
@@ -151,7 +191,7 @@
     "packages/platform/test/stab-sm01-migration-integrity.test.mjs": {
       "sha": "3a0fadb92a143787c11c805b2fc22c9b604b780cafb3674d0fab50a5119f488e",
       "exit": 0,
-      "run_id": "20261216T151021613Z-3a3e375d8567b5a3",
+      "run_id": "20261216T152049833Z-4da5cc1b1e2b9c3f",
       "run_status": "PASS",
       "tests": [
         {
@@ -168,10 +208,78 @@
         }
       ]
     },
+    "packages/platform/test/stab-sm02-sm03-migration-runner.test.mjs": {
+      "sha": "8e0456c1871ea83abc7d79e6208a10be58419d57087a2d59c6fec3a046486a43",
+      "exit": 0,
+      "run_id": "20261216T152054739Z-a9bf441a556b0663",
+      "run_status": "PASS",
+      "tests": [
+        {
+          "name": "STAB SM-02 positive: áp một lô rồi chạy lại ⇒ không áp nữa, mỗi tệp một dòng log",
+          "status": "pass"
+        },
+        {
+          "name": "STAB SM-02 systematic: 24 thao tác chạy lại / song song / đổi xuống dòng / sửa tệp đã áp / thêm tệp sinh từ seed 20261216 ⇒ mỗi tệp một hiệu ứng, checksum không đổi",
+          "status": "pass"
+        },
+        {
+          "name": "STAB SM-02 negative: đột biến bộ chạy quên ghi sổ ⇒ áp lặp, thuộc tính bắt được",
+          "status": "pass"
+        },
+        {
+          "name": "STAB SM-03 positive: tệp thứ hai lỗi ⇒ tệp đầu áp, tệp lỗi không để lại gì; sửa rồi chạy lại ⇒ đủ",
+          "status": "pass"
+        },
+        {
+          "name": "STAB SM-03 systematic: 16 lô, tệp lỗi + điểm lỗi sinh từ seed 20261216 ⇒ dừng sạch; tiến tiếp trùng CSDL mới",
+          "status": "pass"
+        },
+        {
+          "name": "STAB SM-03 negative: đột biến tệp lỗi có COMMIT giữa chừng ⇒ hiệu ứng nửa vời còn lại, thuộc tính bắt được",
+          "status": "pass"
+        }
+      ]
+    },
+    "packages/platform/test/stab-sync-recovery-contract.test.mjs": {
+      "sha": "148f49bbfe3d9864e48274271b0094e0a3181fc9363a62d5ee3bcd49c797e386",
+      "exit": 0,
+      "run_id": "20261216T152107843Z-24c2f26b1cb34ba7",
+      "run_status": "PASS",
+      "tests": [
+        {
+          "name": "STAB RC-03 positive: một sự kiện gửi hai lần, hỏng lần đầu ⇒ một hiệu ứng, processed, một biên nhận",
+          "status": "pass"
+        },
+        {
+          "name": "STAB RC-03 systematic: 4 subject × 5 sự kiện, gửi trùng / đảo thứ tự / xử lý dở / hỏng lần đầu sinh từ seed 20261216 ⇒ hội tụ đúng một lần, đúng thứ tự trong subject",
+          "status": "pass"
+        },
+        {
+          "name": "STAB RC-03 negative: đột biến handler ghi bằng kết nối tự commit ⇒ hỏng lần đầu để lại hiệu ứng, thuộc tính bắt được",
+          "status": "pass"
+        },
+        {
+          "name": "STAB BC-02 positive: gói phiên bản 1 hợp lệ ⇒ 202, hiệu ứng mang đúng dữ liệu",
+          "status": "pass"
+        },
+        {
+          "name": "STAB BC-02 systematic: 42 vector sinh từ seed 20261216 (hợp lệ / trường lạ / loại sai khuôn / thiếu data / loại không hỗ trợ / gửi lại) khớp bảng hợp đồng",
+          "status": "pass"
+        },
+        {
+          "name": "STAB BC-02 negative: đột biến handler \"bắt tất\" nhận loại không hỗ trợ ⇒ không còn cách ly, thuộc tính bắt được",
+          "status": "pass"
+        },
+        {
+          "name": "STAB BC-02 known-gap: sự kiện version 2 của loại đã biết vào handler version 1 (sổ nhận không chọn theo phiên bản)",
+          "status": "pass"
+        }
+      ]
+    },
     "packages/platform/test/stab-ts-transaction.test.mjs": {
       "sha": "f26f43f29da99c7454971fce8024463d06180826197b03d811c0305cb4b3d3df",
       "exit": 0,
-      "run_id": "20261216T151027578Z-9a026c7cfdea5271",
+      "run_id": "20261216T152113618Z-eda1bfa454bd5947",
       "run_status": "PASS",
       "tests": [
         {
@@ -203,7 +311,7 @@
     "packages/platform/test/stab-ts02-concurrent-transition.test.mjs": {
       "sha": "de674143cf1d849c08f87d174ff5a30be1cc805f542599d5c2bacd6cc0e8643b",
       "exit": 0,
-      "run_id": "20261216T151033770Z-27862afea68f9748",
+      "run_id": "20261216T152118669Z-22bd3734ea7e8852",
       "run_status": "PASS",
       "tests": [
         {
@@ -223,7 +331,7 @@
     "packages/testing/test/stab-fp02-evidence-integrity.test.mjs": {
       "sha": "436e65b3af59704f6d50890a31812ef575ddc133716343e2831d23a1b2f56171",
       "exit": 0,
-      "run_id": "20261216T151039309Z-633a5ffb2e2128a6",
+      "run_id": "20261216T152122714Z-5b1f4b9c509c2a6b",
       "run_status": "PASS",
       "tests": [
         {
@@ -246,20 +354,20 @@
     }
   },
   "previous": {
-    "at": "2026-12-16T14:56:10.624Z",
-    "commit": "ef11dd92b60cafafafa2ad4142dd01c568553d41",
+    "at": "2026-12-16T15:09:05.461Z",
+    "commit": "07a3e0d07270cf7058ca8baa957fb419d418d496",
     "levels": {
       "DI-01": {
         "level": 0,
-        "health": "UNKNOWN"
+        "health": "PASS"
       },
       "DI-02": {
         "level": 0,
-        "health": "UNKNOWN"
+        "health": "PASS"
       },
       "DI-03": {
         "level": 0,
-        "health": "UNKNOWN"
+        "health": "PASS"
       },
       "TS-01": {
         "level": 0,
@@ -267,7 +375,7 @@
       },
       "TS-02": {
         "level": 0,
-        "health": "UNKNOWN"
+        "health": "PASS"
       },
       "TS-03": {
         "level": 0,
@@ -295,7 +403,7 @@
       },
       "BC-03": {
         "level": 0,
-        "health": "UNKNOWN"
+        "health": "BLOCKED"
       },
       "SM-01": {
         "level": 0,
@@ -315,7 +423,7 @@
       },
       "RC-02": {
         "level": 0,
-        "health": "UNKNOWN"
+        "health": "PASS"
       },
       "RC-03": {
         "level": 0,
@@ -327,11 +435,11 @@
       },
       "SI-02": {
         "level": 0,
-        "health": "UNKNOWN"
+        "health": "PASS"
       },
       "SI-03": {
         "level": 0,
-        "health": "UNKNOWN"
+        "health": "PASS"
       },
       "PS-01": {
         "level": 0,
