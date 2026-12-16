@@ -67,6 +67,12 @@ test('fixed on the branch ⇒ CLEAR (exit 0) with the old debt still listed', ()
   assert.deepEqual(r.comparison.existing, ['tinh-gia.test.mjs › thuế › làm tròn thuế > 0']);
 });
 
+test('--json stays parseable when the setup command prints: setup output goes to stderr', () => {
+  const r = gate(['--name', 'noisy-setup', '--setup', `"${process.execPath}" -e "console.log('added 812 packages {')"`]);
+  assert.equal(r.code, 0, r.err); assert.equal(r.status, 'CLEAR'); assert.equal(r.baseline_reused, false);
+  assert.match(r.err, /added 812 packages/);
+});
+
 test('cannot compare ⇒ UNKNOWN (exit 3), never CLEAR: no merge-base, no JUnit report, failed baseline setup', () => {
   const noBase = gate(['--base', 'no-such-ref']);
   assert.equal(noBase.code, 3); assert.equal(noBase.status, 'UNKNOWN'); assert.match(noBase.reasons.join(' '), /no merge-base/);

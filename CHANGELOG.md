@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-16 10:09 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-06b -->
+- **@bizcity/testing (fix):** `bizcity-evidence gate --setup …` now sends the setup command's output to stderr, so `--json` stdout stays one JSON object (0.9.4 mixed `npm ci` / `pnpm install` output into it). Seen in the open-ketoan pre-push hook.
+
 <!-- [2026-12-16 09:27 PM Johnny Chu - Chu Hoàng Anh] STAB-P0 / P1 -->
 - **Trust (additive, chỉ test + công cụ):** Stability Maturity — catalog 30 thuộc tính ổn định (`docs/trust/stability-properties.json`), bảng máy sinh `docs/trust/STABILITY-MATURITY.md` bằng `node tools/stability-maturity.mjs [--run|--check]` (dùng lại `checkResult` của trust-scoreboard và `recordCommand` của sổ bằng chứng), năm pilot có seed + đột biến bị bắt: TS-01, TS-03, SI-01, SM-01, FP-02. Không đổi mã chạy, không đổi trọng số Trust. Xem `docs/trust/STABILITY.md`.
 
