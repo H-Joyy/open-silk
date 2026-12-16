@@ -24,6 +24,8 @@ import { renderPlan, upgradePlan } from './upgrade.mjs';
 import { readPlanFile, renderApply, upgradeApply, upgradeRollback } from './upgrade-apply.mjs';
 // [2026-12-16 11:20 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-04a — `tool`: công cụ Platform đúng commit ghim, chỉ thao tác trong danh sách cho phép
 import { renderTool, runOperation, toolList } from './toolchain.mjs';
+// [2026-12-16 12:04 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-07a — `release check` (S005-UC-1): bảy bước, một báo cáo bizcity_conformance_report@1
+import { parseApp, releaseCheck, renderRelease } from './release-gate.mjs';
 
 export const EXIT = Object.freeze({ OK: 0, FAILED: 1, USAGE: 2 });
 // [2026-12-07 06:41 PM Johnny Chu - Chu Hoàng Anh] S005-ML-3 (cll:0002) — phiên bản của chính gói CLI (package.json cạnh src/)
@@ -42,8 +44,8 @@ export const REPAIR_ACTIONS = Object.freeze({
   'repair apply': { action: 'core.repair.apply', method: 'POST', path: '/api/v1/system/repair/apply' },
 });
 const READY_PATH = '/api/v1/system/health/ready';
-const CORE_COMMANDS = ['uif check', 'doctor', 'status', 'module list', 'module enable', 'module disable', 'module install', 'module uninstall', 'migrate plan', 'migrate apply', 'instance export', 'instance restore', 'instance backup', 'instance check', 'instance verify', 'module new', 'module check', 'dev link-core', 'template list', 'template check', 'template digest', 'template create', 'repair list', 'repair plan', 'repair apply', 'upgrade plan', 'upgrade apply', 'upgrade rollback', 'tool list', 'tool run', 'version', 'help'];
-const VALUE_FLAGS = new Set(['--dir', '--keep', '--prefix', '--admin-url', '--app', '--url', '--key', '--token', '--reason', '--by', '--policy', '--core', '--limit', '--label', '--id', '--owner', '--into', '--template', '--to', '--param', '--recipe', '--out', '--platform', '--release', '--plan', '--level', '--budget', '--ref', '--base', '--head', '--changed', '--kind']);
+const CORE_COMMANDS = ['uif check', 'doctor', 'status', 'module list', 'module enable', 'module disable', 'module install', 'module uninstall', 'migrate plan', 'migrate apply', 'instance export', 'instance restore', 'instance backup', 'instance check', 'instance verify', 'module new', 'module check', 'dev link-core', 'template list', 'template check', 'template digest', 'template create', 'repair list', 'repair plan', 'repair apply', 'upgrade plan', 'upgrade apply', 'upgrade rollback', 'tool list', 'tool run', 'release check', 'version', 'help'];
+const VALUE_FLAGS = new Set(['--dir', '--keep', '--prefix', '--admin-url', '--app', '--url', '--key', '--token', '--reason', '--by', '--policy', '--core', '--limit', '--label', '--id', '--owner', '--into', '--template', '--to', '--param', '--recipe', '--out', '--platform', '--release', '--plan', '--level', '--budget', '--ref', '--base', '--head', '--changed', '--kind', '--apps']);
 const MULTI_FLAGS = new Set(['--param']); // lặp được: --param a=1 --param b=2 ⇒ ['a=1', 'b=2']
 
 const USAGE = `bizcity <command> [--json]   (alias: opensilk)
@@ -121,6 +123,15 @@ Pinned Platform tooling (PHASE-009, ADR-0019 D9 — Silk / Neuralese / Library a
                                            Uses a verified cache or a checkout at the pinned commit (git archive into OPENSILK_CACHE_DIR, never
                                            pull / checkout); otherwise UNAVAILABLE, nothing runs. States: OK · NOT_FOUND · INVALID ·
                                            BUDGET_TOO_SMALL · INDEX_STALE · DUPLICATES · REVIEW · UNSUPPORTED · UNAVAILABLE · FAILED.
+
+Release (PHASE-009 UIU-07, S005-UC-1 — producer side, in an open-silk checkout; never tags, pushes or publishes):
+  release check [--core <open-silk>] [--release <folder>] [--apps <dir>[@ref],…] [--out <report.json>]
+                                           seven steps, one bizcity_conformance_report@1: release artifacts, dependency graph, contract
+                                           conformance, migration on an empty database / interrupted / on a copy, data invariants with
+                                           backup and verified restore, consumer app migrations on the candidate, readiness + provenance.
+                                           Each command runs through the Evidence Ledger (run ids in the report). Database steps need
+                                           TEST_DATABASE_URL on a local disposable server, never the DATABASE_URL server. SKIP is never PASS;
+                                           exit 1 unless every step passed.
 
 Checks and lookup:
   doctor                                   check this app before running it: node, core, DATABASE_URL, app modules, database, runtime role,
@@ -444,6 +455,20 @@ function toolListCmd(pos, flags, env, cwd) {
   return toolList({ appDir: appDir(flags, cwd), env, platformDir: flags.platform ? path.resolve(cwd, flags.platform) : undefined });
 }
 
+// ── release check — [2026-12-16 12:04 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-07a ──
+const appSpec = (cwd) => (spec) => { const { dir, ref } = parseApp(spec); return `${path.resolve(cwd, dir)}${ref ? `@${ref}` : ''}`; };
+function releaseCheckCmd(pos, flags, env, cwd) {
+  if (pos.length) throw usage('release check takes no arguments', 'bizcity release check --core <open-silk> --release <folder> [--apps ../open-ketoan@origin/dev] [--out ../release-report.json]');
+  const coreDir = findCoreDir(flags, env, cwd);
+  if (!coreDir) throw new CliError('CLI_CORE_NOT_FOUND', 'release check runs on an open-silk checkout', { remedy: 'pass --core <dir> or set OPENSILK_CORE_DIR', exit: EXIT.USAGE });
+  const apps = String(flags.apps ?? '').split(',').filter(Boolean).map(appSpec(cwd));
+  const report = releaseCheck({ coreDir, releaseDir: flags.release ? path.resolve(cwd, flags.release) : undefined, apps, env, toolVersion: CLI_VERSION });
+  if (flags.out) writeFileSync(path.resolve(cwd, flags.out), `${JSON.stringify(report, null, 2)}\n`);
+  const open = report.checks.filter((c) => c.status !== 'pass').length;
+  if (open) throw new CliError('UIU_RELEASE_NOT_READY', `${open} of ${report.checks.length} release steps did not pass — not ready`, { remedy: 'fix or run the steps listed above; SKIP is never PASS', details: report });
+  return report;
+}
+
 // ── lệnh của app (D3) ─────────────────────────────────────────────────────────────
 async function appCommands(flags, cwd) {
   const dir = path.resolve(cwd, flags.app ?? '.');
@@ -473,6 +498,7 @@ const RENDER = {
   'upgrade apply': (data) => renderApply(data),
   'upgrade rollback': (data) => renderApply(data),
   'tool list': (data) => renderTool(data),
+  'release check': (data) => renderRelease(data),
   'tool run': (data) => renderTool(data),
   'module new': (data) => [`created ${data.dir} (${data.id}, requires core ${data.requiresCore})`, ...data.files.map((f) => `  ${f}`), 'next:', ...data.next.map((n) => `  ${n}`)].join('\n'),
   'module check': (data) => [`module check ${data.module?.id ?? data.dir}: PASS`, ...data.warnings.map((w) => `  ⚠ ${w}`)].join('\n'),
@@ -508,6 +534,7 @@ const LOCAL_HANDLERS = {
   'upgrade apply': (rest, flags, env, cwd) => upgradeApplyCmd(rest, flags, env, cwd),
   'upgrade rollback': (rest, flags, env, cwd) => upgradeRollbackCmd(rest, flags, env, cwd),
   'tool list': (rest, flags, env, cwd) => toolListCmd(rest, flags, env, cwd),
+  'release check': (rest, flags, env, cwd) => releaseCheckCmd(rest, flags, env, cwd),
   'tool run': (rest, flags, env, cwd) => toolRunCmd(rest, flags, env, cwd),
 };
 
@@ -558,6 +585,7 @@ export async function main(argv, io = { env: process.env, cwd: process.cwd(), st
     if (json) io.stdout(`${JSON.stringify({ ok: false, command: cmd || null, error })}\n`);
     else {
       if (err.code === 'CLI_DOCTOR_FAILED') io.stdout(`${printDoctor(err.details)}\n`);
+      else if (err.code === 'UIU_RELEASE_NOT_READY') io.stdout(`${renderRelease(err.details)}\n`); // đủ bảy bước, rồi dòng lỗi
       else if (err.code === 'CLI_UIF_FAILED') io.stdout(`${err.details.lines.join('\n')}\n`); // đủ từng cổng, rồi dòng lỗi // báo cáo đầy đủ, rồi dòng lỗi
       else if (err.code === 'CLI_OPERATION_FAILED' && err.details?.errors?.length > 1) io.stdout(`${[...err.details.errors.map((x) => `  ✘ ${x}`), ...(err.details.warnings ?? []).map((w) => `  ⚠ ${w}`)].join('\n')}\n`); // đủ mọi lỗi, không chỉ lỗi đầu
       io.stderr(`✘ ${err.code}: ${err.message}${err.remedy ? `\n  → ${err.remedy}` : ''}\n`);
