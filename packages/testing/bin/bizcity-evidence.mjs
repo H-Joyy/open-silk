@@ -12,7 +12,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  EvidenceError, gc, importRun, latestRun, listRuns, pinRun, readHistory, rebuildHistory, recordCommand, verifyRun,
+  compareRuns, EvidenceError, gc, importRun, latestRun, listRuns, pinRun, readHistory, rebuildHistory, recordCommand, verifyRun,
 } from '../dist/evidence/index.js';
 
 const PKG = JSON.parse(readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'package.json'), 'utf8'));
@@ -47,7 +47,7 @@ async function run() {
     argv: tail, root, repo: repoName(), kind: opt('kind') ?? 'test',
     scope: { mode: opt('scope') ?? 'full', ...(opt('name') ? { name: opt('name') } : {}), ...(opt('filter') ? { filter: opt('filter') } : {}) },
     ...(opt('report') ? { report: opt('report') } : {}), ...(opt('report-file') ? { reportFile: opt('report-file') } : {}), ...(opt('timeout') ? { timeoutMs: Number(opt('timeout')) } : {}),
-    ...(opt('retry-of') ? { retryOf: opt('retry-of') } : {}), ...(opt('parent') ? { parentRunId: opt('parent') } : {}), ...(fl ? { failureRefs: fl.split(',') } : {}),
+    ...(opt('retry-of') ? { retryOf: opt('retry-of') } : {}), ...(opt('parent') ? { parentRunId: opt('parent') } : {}), ...(opt('compare') ? { comparisonRunId: opt('compare') } : {}), ...(fl ? { failureRefs: fl.split(',') } : {}),
     toolVersion: PKG.version, coreVersion: PKG.version, signal: ac.signal,
   });
   const where = path.relative(process.cwd(), path.join(root, 'runs', res.run_id)) || '.';
@@ -67,6 +67,20 @@ async function run() {
 try {
   switch (cmd) {
     case 'run': await run(); break;
+    // [2026-12-16 11:50 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-06a — so lượt nền với lượt mới theo từng ca hỏng; 0 CLEAR · 1 REGRESSION · 3 UNKNOWN
+    case 'compare': {
+      const [b, c] = positional;
+      if (!b || !c) fail('dùng: compare <lượt nền> <lượt mới> [--json]');
+      const r = compareRuns(root, b, c);
+      if (flag('json')) out(r);
+      else {
+        console.log(`compare ${b} → ${c}: ${r.status} · mới hỏng ${r.new.length} · hỏng sẵn ${r.existing.length} · đã hết hỏng ${r.fixed.length}`);
+        console.log(`  cùng commit ${r.input.same_commit ?? '?'} · cùng lock ${r.input.same_lock ?? '?'} · cùng lệnh ${r.input.same_command}`);
+        for (const [k, list] of [['NEW', r.new], ['EXISTING', r.existing], ['FIXED', r.fixed]]) for (const x of list) console.log(`  ${k.padEnd(8)} ${x}`);
+        for (const x of r.reasons) console.log(`  ? ${x}`);
+      }
+      process.exit({ CLEAR: 0, REGRESSION: 1, UNKNOWN: 3 }[r.status]);
+    }
     case 'list': {
       const runs = listRuns(root).map(({ manifest, ...r }) => ({ ...r, ...(manifest ? { kind: manifest.kind, scope: manifest.scope, started_at: manifest.started_at, commit: manifest.source?.commit ?? null } : {}) }));
       if (flag('json')) out(runs); else for (const r of runs) console.log(`${r.run_id}  ${r.status.padEnd(8)} ${r.state === 'COMMITTED' ? `${r.kind}/${r.scope?.mode}${r.scope?.name ? `:${r.scope.name}` : ''}` : r.problem ?? r.state}`);
@@ -107,7 +121,7 @@ try {
       console.log(r.imported ? `đã nhập ${r.run_id}` : `${r.run_id} đã có, cùng băm — không làm gì`);
       break;
     }
-    default: fail(`lệnh không biết: ${cmd ?? '(trống)'} — run | list | verify | rebuild | latest | gc | pin | import`);
+    default: fail(`lệnh không biết: ${cmd ?? '(trống)'} — run | compare | list | verify | rebuild | latest | gc | pin | import`);
   }
 } catch (e) {
   if (e instanceof EvidenceError) fail(e.message, 1);

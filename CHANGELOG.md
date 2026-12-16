@@ -2,6 +2,13 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-16 11:53 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-06a -->
+- **@bizcity/testing/evidence (additive):** `bizcity-evidence compare <baseline> <candidate>` and `compareRuns` / `failedCases` ([PHASE-009](docs/phases/PHASE-009-UNIVERSAL-INHERITANCE-UPGRADE/README.md) UIU-06a).
+  - Compares failed cases from each run's JUnit report and reports NEW / EXISTING / FIXED.
+  - Exit codes: CLEAR 0, REGRESSION 1, UNKNOWN 3. A fix plus a new break with the same counts is still a REGRESSION.
+  - UNKNOWN, never CLEAR, when a run has only counts, the commands differ, a receipt fails `verify`, or a run is missing.
+  - `run --compare <run_id>` records `relations.comparison_run_id` (field already in `bizcity_verification_run@1`). No new store, no schema change.
+
 <!-- [2026-12-16 11:44 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05a -->
 - **CLI (K1, additive):** Native Intake through `bizcity tool` ([PHASE-009](docs/phases/PHASE-009-UNIVERSAL-INHERITANCE-UPGRADE/README.md) UIU-05a):
   - `silk.gate` now always runs with `--json` and reports NOT_BUSINESS / COVERED / MISSING / INVALID / UNKNOWN. The text mode of the tool exits 0, so a MISSING decision used to show as OK.

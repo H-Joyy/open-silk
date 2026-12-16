@@ -24,4 +24,5 @@ export {
   verifyRun, verifyRunDir, importRun, pinRun, isPinned, gc, writeOnce, withLock, sha256Of, hostTag,
   type Artifact, type CommitResult, type HistoryEntry, type Manifest, type Problem, type RunInfo,
 } from './store.js';
+export { compareRuns, failedCases, type Comparison } from './compare.js';
 export { recordCommand, lockDigest, SAYS_FAIL, TOOL, type RecordOptions, type RecordResult } from './record.js';

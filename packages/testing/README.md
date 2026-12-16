@@ -105,6 +105,29 @@ bizcity-evidence verify --all    # schema, hashes, no symlinks; exit 1 on any pr
 bizcity-evidence latest --kind test --name unit
 ```
 
+#### Baseline vs candidate: `compare` <!-- [2026-12-16 11:53 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-06a -->
+
+```sh
+bizcity-evidence run --kind test --name unit --report-file out/junit.xml -- node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=out/junit.xml "test/*.test.mjs"
+#   … change the code, then run the SAME command, linking the baseline:
+bizcity-evidence run --kind test --name unit --report-file out/junit.xml --compare <baseline run_id> -- node --test …
+bizcity-evidence compare <baseline run_id> <candidate run_id> [--json]
+```
+
+- Compares failed **cases** from each run's JUnit report, not counts. It reports:
+  - `NEW`: fails now, did not fail in the baseline.
+  - `EXISTING`: failed before and still fails. These stay listed, so old debt is never hidden.
+  - `FIXED`: failed before, passes now.
+- Exit codes: `CLEAR` (no new failure) is 0, `REGRESSION` is 1, `UNKNOWN` is 3.
+- `UNKNOWN`, never `CLEAR`, when the answer cannot be known:
+  - a run has counts but no JUnit report;
+  - the two runs executed different commands;
+  - a receipt fails `verify` (for example, a tampered artifact);
+  - a run is missing or not committed;
+  - both ids name the same run.
+- Read-only: it adds no file. `--compare` on `run` stores the link as `relations.comparison_run_id`, which must name a committed run of the same ledger.
+- Also reports whether the two runs share commit, lock digest and command.
+
 The ledger lives in `<git root>/.bizcity/evidence/`; add it to `.gitignore`. Set `BIZCITY_EVIDENCE_DIR` or `--dir` to put it elsewhere.
 
 ```
