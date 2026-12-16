@@ -1,6 +1,6 @@
 {
   "_note": "[2026-12-16 09:24 PM Johnny Chu - Chu Hoàng Anh] STAB-P0 (lane I) — catalog 30 thuộc tính ổn định (10 nhóm × 3). Bổ sung cho Trust Engine, KHÔNG phải 10 trụ cột Trust mới; không đổi trọng số T01–T09. Chỉ khai thuộc tính, verifier, oracle, phạm vi — KHÔNG ghi PASS / FAIL ở đây: kết quả do tools/stability-maturity.mjs --run sinh vào stability-evidence-latest.json. `related` = test nền tái dùng được (chưa phải verifier, không tính mức). `review` = chủ duyệt phạm vi + oracle; null ⇒ mức tính M0 dù có bằng chứng (hiện \"chờ duyệt\").",
-  "version": "0.1-draft",
+  "version": "0.2-draft",
   "rubric": {
     "version": "M0-M5 0.1-draft",
     "approved": false,
@@ -19,6 +19,11 @@
       "version": "0.1-draft",
       "date": "2026-12-16",
       "change": "Bản đầu: 30 ID, 5 pilot P1 (TS-01, TS-03, SI-01, SM-01, FP-02) có verifier ba vai; 25 thuộc tính còn lại chỉ có test nền (related)."
+    },
+    {
+      "version": "0.2-draft",
+      "date": "2026-12-16",
+      "change": "P2 lát 1: verifier ba vai cho DI-01, DI-02, DI-03, TS-02, SI-02, SI-03 (+ known-limit), RC-02 — sập thật (SIGKILL) cho DI-01 / RC-02."
     }
   ],
   "pillars": [
@@ -114,11 +119,39 @@
       "reuse": "EXTEND",
       "mandatory": false,
       "review": null,
-      "scope": null,
-      "oracle": null,
-      "methods": [],
-      "required_variants": [],
-      "verifiers": [],
+      "scope": "phát sự kiện trong giao dịch của tiến trình bị giết thật (SIGKILL), một Postgres; failure model: sập tiến trình ứng dụng, không sập CSDL / đĩa",
+      "oracle": "nhật ký ACK đọc từ stdout của tiến trình con (độc lập với CSDL): mọi sự kiện đã ACK phải có đúng một dòng event_outbox",
+      "methods": [
+        "generated",
+        "fault-injection",
+        "targeted-mutation"
+      ],
+      "required_variants": [
+        "kill giữa chừng sau ≥ 1 ACK"
+      ],
+      "verifiers": [
+        {
+          "role": "positive",
+          "file": "packages/platform/test/stab-crash-durability.test.mjs",
+          "names": [
+            "STAB DI-01 positive"
+          ]
+        },
+        {
+          "role": "systematic",
+          "file": "packages/platform/test/stab-crash-durability.test.mjs",
+          "names": [
+            "STAB DI-01 systematic"
+          ]
+        },
+        {
+          "role": "negative",
+          "file": "packages/platform/test/stab-crash-durability.test.mjs",
+          "names": [
+            "STAB DI-01 negative"
+          ]
+        }
+      ],
       "related": [
         {
           "file": "packages/platform/test/event-engine-spec.test.mjs",
@@ -133,7 +166,11 @@
           ]
         }
       ],
-      "plan": "Lịch commit / ack / sập sinh từ seed; journal đầu vào đối chiếu CSDL sau khởi động lại; tách RPO của sao lưu"
+      "plan": "P2 lát 1: lịch phát + thời điểm giết sinh từ seed; đột biến ACK trước commit",
+      "known_gaps": [
+        "Thời điểm giết là thời gian thực: seed cố định lịch, không cố định điểm cắt",
+        "Không kiểm sập Postgres / mất đĩa (cần môi trường riêng; RC-01 lo sao lưu)"
+      ]
     },
     {
       "id": "DI-02",
@@ -148,11 +185,42 @@
       "reuse": "REUSE",
       "mandatory": false,
       "review": null,
-      "scope": null,
-      "oracle": null,
-      "methods": [],
-      "required_variants": [],
-      "verifiers": [],
+      "scope": "runAction ghi (golden phiếu yêu cầu), khoá idempotency theo (đơn vị, action, khoá), người gọi + nội dung, lần lượt / song song",
+      "oracle": "đọc CSDL bằng kết nối riêng: ≤ 1 phiếu mỗi (đơn vị, khoá); có phiếu ⇔ có lần thành công; mọi lần thành công cùng docRef, cùng người lập, cùng nội dung",
+      "methods": [
+        "generated",
+        "concurrency",
+        "targeted-mutation"
+      ],
+      "required_variants": [
+        "par",
+        "seq",
+        "actors",
+        "payloads"
+      ],
+      "verifiers": [
+        {
+          "role": "positive",
+          "file": "packages/platform/test/stab-di02-idempotency.test.mjs",
+          "names": [
+            "STAB DI-02 positive"
+          ]
+        },
+        {
+          "role": "systematic",
+          "file": "packages/platform/test/stab-di02-idempotency.test.mjs",
+          "names": [
+            "STAB DI-02 systematic"
+          ]
+        },
+        {
+          "role": "negative",
+          "file": "packages/platform/test/stab-di02-idempotency.test.mjs",
+          "names": [
+            "STAB DI-02 negative"
+          ]
+        }
+      ],
       "related": [
         {
           "file": "packages/platform/test/sync-inbox.test.mjs",
@@ -168,7 +236,7 @@
           ]
         }
       ],
-      "plan": "Sinh khoá trùng / payload trùng theo đơn vị, người gọi; đếm trực tiếp trên CSDL"
+      "plan": "P2 lát 1: nhóm (đơn vị, khoá dùng chung) sinh từ seed; đột biến idempotency 'natural' + rơi mất khoá"
     },
     {
       "id": "DI-03",
@@ -183,11 +251,42 @@
       "reuse": "EXTEND",
       "mandatory": false,
       "review": null,
-      "scope": null,
-      "oracle": null,
-      "methods": [],
-      "required_variants": [],
-      "verifiers": [],
+      "scope": "documentSpine.create có dòng tiền (VND, 0 chữ số lẻ), một đơn vị",
+      "oracle": "BigInt trên chuỗi: nhận ⇔ mọi dòng là số nguyên có dấu và Σ dòng = tổng; nhận ⇒ tổng CSDL đúng bằng đầu vào; cả bảng: tiền tệ ISO, tỷ giá > 0, dãy số chứng từ liền",
+      "methods": [
+        "generated",
+        "targeted-mutation"
+      ],
+      "required_variants": [
+        "match",
+        "off1",
+        "offMany",
+        "negative",
+        "fraction"
+      ],
+      "verifiers": [
+        {
+          "role": "positive",
+          "file": "packages/platform/test/stab-di03-data-invariants.test.mjs",
+          "names": [
+            "STAB DI-03 positive"
+          ]
+        },
+        {
+          "role": "systematic",
+          "file": "packages/platform/test/stab-di03-data-invariants.test.mjs",
+          "names": [
+            "STAB DI-03 systematic"
+          ]
+        },
+        {
+          "role": "negative",
+          "file": "packages/platform/test/stab-di03-data-invariants.test.mjs",
+          "names": [
+            "STAB DI-03 negative"
+          ]
+        }
+      ],
       "related": [
         {
           "file": "packages/platform/test/money-invariants.test.mjs"
@@ -199,7 +298,11 @@
           "file": "packages/platform/test/schema-snapshot.test.mjs"
         }
       ],
-      "plan": "Sinh tiền / biên / FK / NULL / độ chính xác; oracle thập phân + kiểm ràng buộc CSDL"
+      "plan": "P2 lát 1: chứng từ sinh từ seed; đột biến mã gọi quên truyền lines",
+      "known_gaps": [
+        "Chỉ tiền 0 chữ số lẻ, số tới 10^12; chưa sinh tiền nhiều chữ số lẻ / ngoại tệ",
+        "Dòng âm hợp lệ theo R-MONEY-11 (giảm giá); oracle ban đầu sai ở điểm này và đã sửa theo hợp đồng"
+      ]
     },
     {
       "id": "TS-01",
@@ -275,11 +378,40 @@
       "reuse": "EXTEND",
       "mandatory": false,
       "review": null,
-      "scope": null,
-      "oracle": null,
-      "methods": [],
-      "required_variants": [],
-      "verifiers": [],
+      "scope": "chuyển trạng thái phiếu golden, 2…4 lệnh song song mỗi vòng trên một phiếu, nhiều vòng",
+      "oracle": "bảng chuyển viết tay (hợp đồng workflow golden) + lịch sử document_activities: đường đi hợp lệ nối liền, trạng thái cuối khớp, số lệnh thành công = số hoạt động mới",
+      "methods": [
+        "generated",
+        "concurrency",
+        "targeted-mutation"
+      ],
+      "required_variants": [
+        "same",
+        "mixed"
+      ],
+      "verifiers": [
+        {
+          "role": "positive",
+          "file": "packages/platform/test/stab-ts02-concurrent-transition.test.mjs",
+          "names": [
+            "STAB TS-02 positive"
+          ]
+        },
+        {
+          "role": "systematic",
+          "file": "packages/platform/test/stab-ts02-concurrent-transition.test.mjs",
+          "names": [
+            "STAB TS-02 systematic"
+          ]
+        },
+        {
+          "role": "negative",
+          "file": "packages/platform/test/stab-ts02-concurrent-transition.test.mjs",
+          "names": [
+            "STAB TS-02 negative"
+          ]
+        }
+      ],
       "related": [
         {
           "file": "packages/platform/test/action-negative.test.mjs",
@@ -294,7 +426,7 @@
           ]
         }
       ],
-      "plan": "Rào chắn thật, nhiều kết nối; so trạng thái với mô hình / lịch sử cho phép"
+      "plan": "P2 lát 1: đột biến đọc-rồi-ghi không khoá"
     },
     {
       "id": "TS-03",
@@ -671,11 +803,39 @@
       "reuse": "REUSE",
       "mandatory": false,
       "review": null,
-      "scope": null,
-      "oracle": null,
-      "methods": [],
-      "required_variants": [],
-      "verifiers": [],
+      "scope": "dispatcher Event Engine ở tiến trình con bị giết lặp lại (SIGKILL), bản mới lên; một Postgres",
+      "oracle": "mỗi sự kiện đã commit đúng một dòng hiệu ứng và việc giao 'done' trong hạn chót 60 s",
+      "methods": [
+        "generated",
+        "fault-injection",
+        "targeted-mutation"
+      ],
+      "required_variants": [
+        "≥ 2 lần giết"
+      ],
+      "verifiers": [
+        {
+          "role": "positive",
+          "file": "packages/platform/test/stab-crash-durability.test.mjs",
+          "names": [
+            "STAB RC-02 positive"
+          ]
+        },
+        {
+          "role": "systematic",
+          "file": "packages/platform/test/stab-crash-durability.test.mjs",
+          "names": [
+            "STAB RC-02 systematic"
+          ]
+        },
+        {
+          "role": "negative",
+          "file": "packages/platform/test/stab-crash-durability.test.mjs",
+          "names": [
+            "STAB RC-02 negative"
+          ]
+        }
+      ],
       "related": [
         {
           "file": "packages/platform/test/event-engine-spec.test.mjs",
@@ -690,7 +850,10 @@
           ]
         }
       ],
-      "plan": "Lịch sập + journal bền vững + xong trong hạn chót"
+      "plan": "P2 lát 1: đột biến ghi hiệu ứng bằng kết nối tự commit",
+      "known_gaps": [
+        "Hiệu ứng ngoài CSDL (HTTP, tin nhắn) vẫn là ít nhất một lần — ngoài phạm vi (docs/uar/50)"
+      ]
     },
     {
       "id": "RC-03",
@@ -809,11 +972,38 @@
       "reuse": "REUSE",
       "mandatory": false,
       "review": null,
-      "scope": null,
-      "oracle": null,
-      "methods": [],
-      "required_variants": [],
-      "verifiers": [],
+      "scope": "runAction golden: lập, ghi chú, gửi, huỷ, duyệt, trả lại; đường REST và MCP; tập quyền con của documents:read / documents:write / payments:approve",
+      "oracle": "bảng chính sách viết tay từ hợp đồng (quyền khai của action + quyền chuyển của workflow), không gọi mã phân quyền: thiếu quyền ⇒ FORBIDDEN + ảnh chụp CSDL không đổi",
+      "methods": [
+        "generated",
+        "targeted-mutation"
+      ],
+      "required_variants": [
+        "mỗi thao tác × allow / deny"
+      ],
+      "verifiers": [
+        {
+          "role": "positive",
+          "file": "packages/platform/test/stab-si02-authorization.test.mjs",
+          "names": [
+            "STAB SI-02 positive"
+          ]
+        },
+        {
+          "role": "systematic",
+          "file": "packages/platform/test/stab-si02-authorization.test.mjs",
+          "names": [
+            "STAB SI-02 systematic"
+          ]
+        },
+        {
+          "role": "negative",
+          "file": "packages/platform/test/stab-si02-authorization.test.mjs",
+          "names": [
+            "STAB SI-02 negative"
+          ]
+        }
+      ],
       "related": [
         {
           "file": "packages/platform/test/action-negative.test.mjs",
@@ -823,7 +1013,7 @@
           ]
         }
       ],
-      "plan": "Ma trận quyền sinh từ chính sách độc lập; API / MCP / đường trực tiếp được phép"
+      "plan": "P2 lát 1: đột biến khai nhầm quyền lập phiếu"
     },
     {
       "id": "SI-03",
@@ -838,11 +1028,46 @@
       "reuse": "EXTEND",
       "mandatory": false,
       "review": null,
-      "scope": null,
-      "oracle": null,
-      "methods": [],
-      "required_variants": [],
-      "verifiers": [],
+      "scope": "đường yêu cầu core/auth.ts: checkSession (không đệm) ⇒ authzVersion ⇒ extraAuthz đệm theo phiên bản; gán / thu hồi vai bổ sung",
+      "oracle": "SQL đọc dòng user_role_assignments còn hiệu lực trực tiếp; hạn thu hồi của đường có phiên bản = yêu cầu kế tiếp",
+      "methods": [
+        "generated",
+        "targeted-mutation"
+      ],
+      "required_variants": [
+        "grant",
+        "revoke"
+      ],
+      "verifiers": [
+        {
+          "role": "positive",
+          "file": "packages/platform/test/stab-si03-revocation.test.mjs",
+          "names": [
+            "STAB SI-03 positive"
+          ]
+        },
+        {
+          "role": "systematic",
+          "file": "packages/platform/test/stab-si03-revocation.test.mjs",
+          "names": [
+            "STAB SI-03 systematic"
+          ]
+        },
+        {
+          "role": "negative",
+          "file": "packages/platform/test/stab-si03-revocation.test.mjs",
+          "names": [
+            "STAB SI-03 negative"
+          ]
+        },
+        {
+          "role": "limit",
+          "file": "packages/platform/test/stab-si03-revocation.test.mjs",
+          "names": [
+            "STAB SI-03 known-limit"
+          ]
+        }
+      ],
       "related": [
         {
           "file": "packages/platform/test/role-cache-site.test.mjs"
@@ -854,7 +1079,11 @@
           ]
         }
       ],
-      "plan": "Đồng hồ / rào chắn, chuỗi cache / site / phiên; từ chối đúng hạn"
+      "plan": "P2 lát 1: đột biến dùng phiên bản phân quyền cũ",
+      "known_gaps": [
+        "Đường không phiên bản (extraAuthz không truyền version) giữ vai cũ tới 15 giây — hạn chưa được chủ duyệt (ca known-limit)",
+        "Chưa kiểm phiên SSO mang perms trong vé (thu hồi có hiệu lực khi vé hết hạn)"
+      ]
     },
     {
       "id": "PS-01",

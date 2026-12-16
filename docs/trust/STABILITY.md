@@ -41,6 +41,25 @@ Chạy lại một phản ví dụ: `STAB_SEED=<seed> TEST_DATABASE_URL=… node
 3. `runAction` gọi ngoài ngữ cảnh yêu cầu (việc nền, CLI) không gắn `bizcity.tenant_id` từ `auth.tenantId` ⇒ `bizcity_tenant_visible()` mở cho mọi đơn vị; cô lập chỉ còn ở repo / handler. Ca `known-gap` khoá hiện trạng.
 4. Sổ bằng chứng cục bộ không ký: sửa manifest rồi ghi lại băm ở `history.jsonl` không bị phát hiện. Vì vậy ảnh chụp công khai chỉ ở mức **LOCAL_REPORTED** tới khi có chữ ký / CI độc lập.
 
+## P2 PROTECT — verifier đã thêm
+<!-- [2026-12-16 10:05 PM Johnny Chu - Chu Hoàng Anh] STAB-P2 lát 1 (lane I) — bảng verifier P2, cùng luật ba vai như pilot -->
+
+| ID | Tệp | Oracle độc lập | Đột biến phải bị bắt |
+|---|---|---|---|
+| DI-01 | `packages/platform/test/stab-crash-durability.test.mjs` | nhật ký ACK của tiến trình con bị SIGKILL | báo ACK trước commit |
+| DI-02 | `packages/platform/test/stab-di02-idempotency.test.mjs` | ≤ 1 phiếu mỗi (đơn vị, khoá), lần thành công cùng docRef / người / nội dung | idempotency 'natural' + rơi mất khoá |
+| DI-03 | `packages/platform/test/stab-di03-data-invariants.test.mjs` | BigInt trên chuỗi + ràng buộc bảng + dãy số liền | quên truyền dòng tiền |
+| TS-02 | `packages/platform/test/stab-ts02-concurrent-transition.test.mjs` | bảng chuyển viết tay + lịch sử hoạt động | chuyển trạng thái đọc-rồi-ghi không khoá |
+| SI-02 | `packages/platform/test/stab-si02-authorization.test.mjs` | bảng chính sách viết tay từ hợp đồng | khai nhầm quyền lập phiếu |
+| SI-03 | `packages/platform/test/stab-si03-revocation.test.mjs` | SQL dòng vai còn hiệu lực | dùng phiên bản phân quyền cũ |
+| RC-02 | `packages/platform/test/stab-crash-durability.test.mjs` | đúng một hiệu ứng + 'done' trong hạn 60 s | ghi hiệu ứng bằng kết nối tự commit |
+
+Bài học khi viết P2 (áp cho mọi verifier mới):
+
+- **Ca negative phải kiểm LÝ DO bị bắt**, không chỉ "có phản ví dụ". Bản đầu của SI-02 / DI-02 "bắt" đột biến nhờ một lỗi khác (luật module chặn action `stab.*` tạo chứng từ `golden.*`), tức đột biến chưa từng chạy.
+- **Oracle lấy từ hợp đồng, không từ trực giác**: DI-03 bản đầu coi dòng tiền âm là sai; R-MONEY-11 cho phép (dòng giảm giá), chỉ Nợ / Có cấm âm. Phản ví dụ đầu tiên là lỗi của oracle, không phải của lõi.
+- `business_documents.status` là NHÓM trạng thái; trạng thái workflow ở `status_raw` (TS-02).
+
 ## Phản biện đặc tả — chỗ đã làm gọn
 
 - Không tạo `packages/testing/src/property/` hay thư viện PBT: năm pilot chưa có nhu cầu chung ngoài PRNG + vòng lặp phản ví dụ (≤ 15 dòng mỗi tệp). Tách helper khi tệp thứ hai cần thu nhỏ (shrink) hoặc corpus.

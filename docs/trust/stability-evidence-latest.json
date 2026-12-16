@@ -1,17 +1,89 @@
 {
   "tool": "tools/stability-maturity.mjs",
-  "catalog": "0.1-draft",
+  "catalog": "0.2-draft",
   "rubric": "M0-M5 0.1-draft",
-  "commit": "ef11dd92b60cafafafa2ad4142dd01c568553d41",
+  "commit": "07a3e0d07270cf7058ca8baa957fb419d418d496",
   "dirty": false,
   "node": "v24.15.0",
   "db": true,
-  "at": "2026-12-16T14:56:10.624Z",
+  "at": "2026-12-16T15:09:05.461Z",
   "files": {
+    "packages/platform/test/stab-crash-durability.test.mjs": {
+      "sha": "755e68e4a3715db7da4375eb95456ad970d736a69f6dd5b03f20ea75a5feff98",
+      "exit": 0,
+      "run_id": "20261216T150905555Z-4b2dbe8440055045",
+      "run_status": "PASS",
+      "tests": [
+        {
+          "name": "STAB DI-01 positive: con chạy hết không bị giết ⇒ mọi ACK có dòng",
+          "status": "pass"
+        },
+        {
+          "name": "STAB DI-01 systematic: 8 lần giết ở thời điểm sinh từ seed 20261216 ⇒ không mất sự kiện nào đã ACK",
+          "status": "pass"
+        },
+        {
+          "name": "STAB DI-01 negative: đột biến ACK trước commit ⇒ có ACK không có dòng, thuộc tính bắt được",
+          "status": "pass"
+        },
+        {
+          "name": "STAB RC-02 positive: một sự kiện, dispatcher bị giết rồi bản mới lên ⇒ xong đúng một lần",
+          "status": "pass"
+        },
+        {
+          "name": "STAB RC-02 systematic: 24 sự kiện, dispatcher bị giết lặp ở thời điểm sinh từ seed 20261216 ⇒ mỗi sự kiện đúng một hiệu ứng, 'done' trong hạn 60 s",
+          "status": "pass"
+        },
+        {
+          "name": "STAB RC-02 negative: đột biến ghi hiệu ứng bằng kết nối tự commit ⇒ giết giữa handler gây trùng, thuộc tính bắt được",
+          "status": "pass"
+        }
+      ]
+    },
+    "packages/platform/test/stab-di02-idempotency.test.mjs": {
+      "sha": "bfb8cc4ff3bed53eaf83c18e674eada5b0f501f7d06afd4faf888d892680a779",
+      "exit": 0,
+      "run_id": "20261216T150946903Z-3e01d9e2618ec551",
+      "run_status": "PASS",
+      "tests": [
+        {
+          "name": "STAB DI-02 positive: gửi lại cùng khoá, cùng người, cùng nội dung ⇒ một phiếu, cùng docRef",
+          "status": "pass"
+        },
+        {
+          "name": "STAB DI-02 systematic: 40 nhóm (2 đơn vị × khoá dùng chung, 2…4 lần gọi, lần lượt / song song) sinh từ seed 20261216 ⇒ tối đa một hiệu ứng mỗi nhóm",
+          "status": "pass"
+        },
+        {
+          "name": "STAB DI-02 negative: đột biến bỏ khoá idempotency ⇒ gửi lại tạo phiếu thứ hai, thuộc tính bắt được",
+          "status": "pass"
+        }
+      ]
+    },
+    "packages/platform/test/stab-di03-data-invariants.test.mjs": {
+      "sha": "15c03eaf115288c036d2e000487eefffbbe042e7b4261bf9105de27791cd8bb4",
+      "exit": 0,
+      "run_id": "20261216T150953144Z-019d8bbd2e85fec8",
+      "run_status": "PASS",
+      "tests": [
+        {
+          "name": "STAB DI-03 positive: dòng khớp tổng ⇒ nhận, tổng lưu đúng; lệch 1 ⇒ từ chối, không có dòng",
+          "status": "pass"
+        },
+        {
+          "name": "STAB DI-03 systematic: 60 chứng từ sinh từ seed 20261216 (khớp / lệch 1 / lệch nhiều / dòng âm / số lẻ) khớp oracle BigInt; ràng buộc + dãy số liền",
+          "status": "pass"
+        },
+        {
+          "name": "STAB DI-03 negative: đột biến quên truyền dòng ⇒ chứng từ lệch được nhận, thuộc tính bắt được",
+          "status": "pass"
+        }
+      ]
+    },
     "packages/platform/test/stab-si01-tenant-isolation.test.mjs": {
       "sha": "0d557ae38a612c5bf32dccd1da288c806fdebe63666b00e022b1e47946221109",
       "exit": 0,
-      "run_id": "20261216T145610678Z-3ef14a2e2ba4df4d",
+      "run_id": "20261216T150959122Z-ad664dba5e0313aa",
       "run_status": "PASS",
       "tests": [
         {
@@ -32,10 +104,54 @@
         }
       ]
     },
+    "packages/platform/test/stab-si02-authorization.test.mjs": {
+      "sha": "a5048138ff22bcfba4fc505f0836a751f2f2260d0a9cfd63ceacdb9203a72790",
+      "exit": 0,
+      "run_id": "20261216T151008314Z-276d9f8d86180a9b",
+      "run_status": "PASS",
+      "tests": [
+        {
+          "name": "STAB SI-02 positive: chỉ có quyền đọc ⇒ lập phiếu bị FORBIDDEN, không thêm phiếu",
+          "status": "pass"
+        },
+        {
+          "name": "STAB SI-02 systematic: 72 ca quyền × thao tác × đường (REST / MCP) sinh từ seed 20261216 khớp bảng chính sách",
+          "status": "pass"
+        },
+        {
+          "name": "STAB SI-02 negative: đột biến khai nhầm quyền lập phiếu ⇒ thuộc tính bắt được",
+          "status": "pass"
+        }
+      ]
+    },
+    "packages/platform/test/stab-si03-revocation.test.mjs": {
+      "sha": "de9412a9febc582d4b372b9aaa6c16866f064c625e42707222fed912e0d9c6a3",
+      "exit": 0,
+      "run_id": "20261216T151016160Z-4173c3508a0f69ea",
+      "run_status": "PASS",
+      "tests": [
+        {
+          "name": "STAB SI-03 positive: gán owner rồi thu hồi ⇒ yêu cầu kế tiếp không còn owner",
+          "status": "pass"
+        },
+        {
+          "name": "STAB SI-03 systematic: 40 bước gán / thu hồi sinh từ seed 20261216, mỗi yêu cầu khớp sự thật CSDL",
+          "status": "pass"
+        },
+        {
+          "name": "STAB SI-03 negative: đột biến dùng phiên bản phân quyền cũ ⇒ vai đã thu hồi còn dùng, thuộc tính bắt được",
+          "status": "pass"
+        },
+        {
+          "name": "STAB SI-03 known-limit: đường không phiên bản giữ vai cũ trong hạn 15 giây (hạn chưa duyệt)",
+          "status": "pass"
+        }
+      ]
+    },
     "packages/platform/test/stab-sm01-migration-integrity.test.mjs": {
       "sha": "3a0fadb92a143787c11c805b2fc22c9b604b780cafb3674d0fab50a5119f488e",
       "exit": 0,
-      "run_id": "20261216T145655970Z-893008fb616ea43e",
+      "run_id": "20261216T151021613Z-3a3e375d8567b5a3",
       "run_status": "PASS",
       "tests": [
         {
@@ -55,7 +171,7 @@
     "packages/platform/test/stab-ts-transaction.test.mjs": {
       "sha": "f26f43f29da99c7454971fce8024463d06180826197b03d811c0305cb4b3d3df",
       "exit": 0,
-      "run_id": "20261216T145659911Z-5f0ed679eaa51b4e",
+      "run_id": "20261216T151027578Z-9a026c7cfdea5271",
       "run_status": "PASS",
       "tests": [
         {
@@ -84,10 +200,30 @@
         }
       ]
     },
+    "packages/platform/test/stab-ts02-concurrent-transition.test.mjs": {
+      "sha": "de674143cf1d849c08f87d174ff5a30be1cc805f542599d5c2bacd6cc0e8643b",
+      "exit": 0,
+      "run_id": "20261216T151033770Z-27862afea68f9748",
+      "run_status": "PASS",
+      "tests": [
+        {
+          "name": "STAB TS-02 positive: ba lệnh \"gửi\" cùng lúc ⇒ đúng một thắng, lịch sử một bước draft → pending",
+          "status": "pass"
+        },
+        {
+          "name": "STAB TS-02 systematic: 8 phiếu × tới 4 vòng, 2…4 lệnh song song mỗi vòng (seed 20261216) ⇒ lịch sử là đường đi hợp lệ, không thắng im lặng",
+          "status": "pass"
+        },
+        {
+          "name": "STAB TS-02 negative: đột biến chuyển trạng thái đọc-rồi-ghi không khoá ⇒ hai lệnh cùng thắng, thuộc tính bắt được",
+          "status": "pass"
+        }
+      ]
+    },
     "packages/testing/test/stab-fp02-evidence-integrity.test.mjs": {
       "sha": "436e65b3af59704f6d50890a31812ef575ddc133716343e2831d23a1b2f56171",
       "exit": 0,
-      "run_id": "20261216T145704277Z-ac0f44451f61fe22",
+      "run_id": "20261216T151039309Z-633a5ffb2e2128a6",
       "run_status": "PASS",
       "tests": [
         {
@@ -110,8 +246,8 @@
     }
   },
   "previous": {
-    "at": "2026-12-16T14:25:38.407Z",
-    "commit": "1c4dc26a9b24cf636e13359b160d64bbfb819553",
+    "at": "2026-12-16T14:56:10.624Z",
+    "commit": "ef11dd92b60cafafafa2ad4142dd01c568553d41",
     "levels": {
       "DI-01": {
         "level": 0,
