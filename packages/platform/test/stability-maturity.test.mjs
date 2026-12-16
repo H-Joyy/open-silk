@@ -72,7 +72,7 @@ test('blocked có lý do ⇒ BLOCKED, mức 0, nêu điều cần; khai thiếu 
   assert.equal(M.score([{ level: r.level, health: r.health }]).coverage, 0, 'BLOCKED không tính là có kết quả hợp lệ');
   const cat = JSON.parse(readFileSync(new URL('../../../docs/trust/stability-properties.json', import.meta.url), 'utf8'));
   const broken = structuredClone(cat);
-  const i = broken.properties.findIndex((p) => !p.verifiers?.length && !p.blocked);
+  const i = broken.properties.findIndex((p) => !p.verifiers?.length); // hết P2 mọi thuộc tính không verifier đều đã blocked — làm hỏng khai báo của một cái
   broken.properties[i].blocked = { reason: 'x' };
   const j = broken.properties.findIndex((p) => p.verifiers?.length);
   broken.properties[j].blocked = b;
@@ -89,6 +89,7 @@ test('ngân sách: quick chỉ positive + negative và không ghi; pr mọi vai 
   assert.deepEqual(M.mergeSeedRuns([run(['a', 'pass'], ['b', 'pass']), run(['a', 'fail'], ['b', 'pass'])]).map((x) => x.status), ['fail', 'pass']);
   assert.deepEqual(M.mergeSeedRuns([run(['a', 'pass']), run(['a', 'skip'])]).map((x) => x.status), ['skip'], 'bỏ qua ở một seed ⇒ không PASS');
   assert.deepEqual(M.mergeSeedRuns([run(['a', 'pass'], ['b', 'pass']), run(['a', 'pass'])]).map((x) => x.status), ['pass', 'skip'], 'thiếu ca ở một seed ⇒ không PASS');
+  assert.deepEqual(M.mergeSeedRuns([run(['STAB X-01 systematic: seed 1 ⇒ ok', 'pass']), run(['STAB X-01 systematic: seed 7 ⇒ ok', 'pass'])]).map((x) => [x.name, x.status]), [['STAB X-01 systematic: seed <seed> ⇒ ok', 'pass']], 'số seed trong tên ca không tách thành ca riêng');
 });
 
 const hasKeygen = !spawnSync('ssh-keygen', ['-?'], { encoding: 'utf8' }).error;

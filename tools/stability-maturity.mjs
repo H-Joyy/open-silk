@@ -44,6 +44,9 @@ export const BUDGETS = Object.freeze({
 /** Gộp kết quả nhiều seed của một tệp: ca hỏng / bỏ qua ở bất kỳ seed nào thắng; ca thiếu ở một seed ⇒ không PASS. */
 export function mergeSeedRuns(runs) {
   if (runs.length === 1) return runs[0].tests;
+  // [2026-12-16 10:52 PM Johnny Chu - Chu Hoàng Anh] STAB-P2 lát 4 — tên ca systematic chứa số seed ("sinh từ seed 20261216") ⇒ chuẩn hoá trước khi gộp, kẻo cùng một ca thành 5 ca "thiếu ở seed khác"
+  const norm = (name) => name.replace(/seed \d+/g, 'seed <seed>');
+  runs = runs.map((r) => ({ ...r, tests: r.tests.map((t) => ({ ...t, name: norm(t.name) })) }));
   const rank = { fail: 3, skip: 2, todo: 2, pass: 1 }; const names = [...new Set(runs.flatMap((r) => r.tests.map((t) => t.name)))];
   return names.map((name) => {
     const st = runs.map((r) => r.tests.find((t) => t.name === name)?.status ?? 'skip');
