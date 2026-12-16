@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-16 11:47 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-09b -->
+- **CLI (additive):** `bizcity phase scoreboard … --plan <upgrade plan.json>` (repeatable, one per app) reads `bizcity upgrade plan --out` receipts and measures Core/Tool Pin Drift, Managed Instruction Drift and Verified Inheritance Coverage (verified and configured shown separately; a read-only plan is never VERIFIED). A receipt is rejected, with the reason, when its digest does not match its content, it was planned on a dirty tree, a second plan names the same app, or the format is wrong. A block compared with a floating Platform checkout leaves instruction drift UNKNOWN. `upgrade apply` / `rollback` still take exactly one `--plan`.
+
 <!-- [2026-12-16 10:09 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-06b -->
 - **@bizcity/testing (fix):** `bizcity-evidence gate --setup …` now sends the setup command's output to stderr, so `--json` stdout stays one JSON object (0.9.4 mixed `npm ci` / `pnpm install` output into it). Seen in the open-ketoan pre-push hook.
 

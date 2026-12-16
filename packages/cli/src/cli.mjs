@@ -28,6 +28,7 @@ import { renderTool, runOperation, toolList } from './toolchain.mjs';
 import { parseApp, provenanceOf, releaseCheck, renderRelease } from './release-gate.mjs';
 import { phaseClosure, renderClosure } from './phase-close.mjs';
 import { phaseScoreboard, renderScoreboard } from './phase-scoreboard.mjs';
+import { planReceipts } from './phase-receipts.mjs';
 
 export const EXIT = Object.freeze({ OK: 0, FAILED: 1, USAGE: 2 });
 // [2026-12-07 06:41 PM Johnny Chu - Chu Hoàng Anh] S005-ML-3 (cll:0002) — phiên bản của chính gói CLI (package.json cạnh src/)
@@ -52,7 +53,7 @@ const VALUE_FLAGS = new Set(['--dir', '--keep', '--prefix', '--admin-url', '--ap
   // [2026-12-16 02:39 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-AT-20 — cờ của tool run silk.new (--rule lặp được)
   '--title', '--intent', '--rule', '--keywords', '--related', '--distinct-from', '--language', '--repo-name', '--origin',
   '--task', '--target', '--query', '--decision', '--ids', '--pr', '--contributor', '--attribution', '--mode', '--runs', '--compare', '--required-skipped', '--review', '--manual', '--body', '--rules-used', '--changed-reason', '--profile', '--agent']);
-const MULTI_FLAGS = new Set(['--param', '--rule']); // lặp được: --param a=1 --param b=2 ⇒ ['a=1', 'b=2']
+const MULTI_FLAGS = new Set(['--param', '--rule', '--plan']); // lặp được: --param a=1 --param b=2 ⇒ ['a=1', 'b=2']
 
 const USAGE = `bizcity <command> [--json]   (alias: opensilk)
 
@@ -142,9 +143,11 @@ Release (PHASE-009 UIU-07, S005-UC-1 — producer side, in an open-silk checkout
                                            may the phase close? Only when the release check report of this core commit and profile is
                                            ĐẠT 7/7 AND UIU-05b (pinned intake.gate on the frozen cohort) is PASS. A missing, edited or
                                            mismatched report is never PASS. Read-only: closes, tags and publishes nothing; exit 1 unless eligible.
-  phase scoreboard PHASE-009 --cohort <file> --evidence <ledger> [--release-report <file>] [--core <dir>] [--out <file>]
+  phase scoreboard PHASE-009 --cohort <file> --evidence <ledger> [--plan <file>]… [--release-report <file>] [--core <dir>] [--out <file>]
                                            PHASE-009 metrics generated from receipts (README §12, addendum §7): intake numbers only from a
-                                           trustworthy gate result; metrics with no receipt source are UNKNOWN with the reason. A report,
+                                           trustworthy gate result; pin drift, managed instruction drift and coverage from one "upgrade plan
+                                           --out" receipt per app (--plan, repeatable; edited, dirty-tree or duplicate plans are rejected);
+                                           metrics with no receipt source are UNKNOWN with the reason. A report,
                                            exit 0; not committed, never edited by hand; close-out is still close-check.
 
 Checks and lookup:
@@ -443,8 +446,9 @@ function upgradeInputs(flags, env, cwd) {
   return { platformDir: at(flags.platform ?? env.BIZCITY_PLATFORM_DIR), releaseDir: at(flags.release), coreDir: at(flags.core ?? env.OPENSILK_CORE_DIR) };
 }
 function planArg(cmd, pos, flags, cwd) {
-  if (pos.length || !flags.plan) throw usage(`${cmd} needs --plan <file> and takes no other arguments`, `bizcity upgrade plan --release <folder> --core <open-silk> --out ../plan.json && bizcity ${cmd} --plan ../plan.json`);
-  return readPlanFile(path.resolve(cwd, flags.plan));
+  const plans = [].concat(flags.plan ?? []); // --plan lặp được (phase scoreboard); apply / rollback nhận đúng một
+  if (pos.length || plans.length !== 1) throw usage(`${cmd} needs one --plan <file> and takes no other arguments`, `bizcity upgrade plan --release <folder> --core <open-silk> --out ../plan.json && bizcity ${cmd} --plan ../plan.json`);
+  return readPlanFile(path.resolve(cwd, plans[0]));
 }
 function upgradeApplyCmd(pos, flags, env, cwd) {
   const plan = planArg('upgrade apply', pos, flags, cwd);
@@ -512,9 +516,11 @@ function phaseCloseCmd(pos, flags, env, cwd) {
 }
 
 // [2026-12-16 02:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-09a — bảng chỉ số máy sinh; báo cáo, thoát 0 (cổng đóng phase vẫn là close-check)
-const SCOREBOARD_USAGE = 'bizcity phase scoreboard PHASE-009 --cohort <frozen cohort.json> --evidence <ledger folder with runs/> [--release-report <file>] [--core <open-silk>] [--platform <dir>] [--out <file>]';
+const SCOREBOARD_USAGE = 'bizcity phase scoreboard PHASE-009 --cohort <frozen cohort.json> --evidence <ledger folder with runs/> [--plan <upgrade plan.json>]… [--release-report <file>] [--core <open-silk>] [--platform <dir>] [--out <file>]';
 function phaseScoreboardCmd(pos, flags, env, cwd) {
-  const out = phaseScoreboard(closureOf({ cmd: 'scoreboard', usageLine: SCOREBOARD_USAGE, pos }, flags, env, cwd));
+  // [2026-12-16 11:31 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-09b — --plan lặp được: một biên nhận `upgrade plan --out` cho mỗi app
+  const plans = planReceipts([].concat(flags.plan ?? []).map((f) => ({ file: f, plan: readJsonOrNull(path.resolve(cwd, f)) })));
+  const out = phaseScoreboard({ ...closureOf({ cmd: 'scoreboard', usageLine: SCOREBOARD_USAGE, pos }, flags, env, cwd), plans });
   if (flags.out) writeFileSync(path.resolve(cwd, flags.out), `${JSON.stringify(out, null, 2)}\n`);
   return out;
 }
