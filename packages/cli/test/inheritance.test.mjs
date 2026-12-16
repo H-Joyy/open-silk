@@ -9,12 +9,11 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { compareVersions, DIMENSIONS, INHERITANCE_SCHEMA, OPERATIONS, validateInheritance } from '../src/inheritance.mjs';
+import { CLI_PROFILE, compareVersions, DIMENSIONS, INHERITANCE_SCHEMA, loadInheritanceSource, OPERATIONS, validateInheritance } from '../src/inheritance.mjs';
 import { managedBlock, verifyInheritanceSources } from '../src/upgrade.mjs';
-import { loadInheritanceSource } from '../../../tools/ban-phat-hanh.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
-const SOURCE = path.join(ROOT, 'tools', 'inheritance.json');
+const SOURCE = CLI_PROFILE;
 const temps = [];
 after(() => { for (const d of temps) rmSync(d, { recursive: true, force: true }); });
 const tmp = () => { const d = mkdtempSync(path.join(tmpdir(), 'oc-inh-')); temps.push(d); return d; };

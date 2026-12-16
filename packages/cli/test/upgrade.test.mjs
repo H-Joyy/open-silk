@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { classifySpec, expandWorkspaces, managedBlock, readPnpmWorkspace, STATES } from '../src/upgrade.mjs';
 import { RELEASE_PACKAGES, sha256, sha512Integrity, sumsText } from '../src/release-check.mjs';
-import { loadInheritanceSource } from '../../../tools/ban-phat-hanh.mjs';
+import { CLI_PROFILE, loadInheritanceSource } from '../src/inheritance.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const BIN = path.join(HERE, '..', 'bin', 'bizcity.mjs');
@@ -305,7 +305,7 @@ test('UIU-02c: edits after apply are never overwritten; an interrupted apply fin
 });
 
 // [2026-12-16 09:16 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-01a — hồ sơ kế thừa trong bộ phát hành đích
-const PROFILE = () => { const p = loadInheritanceSource(path.join(HERE, '..', '..', '..', 'tools', 'inheritance.json')); p.managed_templates.agents_block.sha256 = managedBlock(BLOCK).sha256; return p; };
+const PROFILE = () => { const p = loadInheritanceSource(CLI_PROFILE); p.managed_templates.agents_block.sha256 = managedBlock(BLOCK).sha256; return p; };
 
 test('UIU-01a: the release profile pins the managed block — compared without a Platform checkout; an old release without a profile still reads', () => {
   const app = makeApp();

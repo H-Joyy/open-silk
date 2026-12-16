@@ -158,7 +158,7 @@ function platformReference(platformDir, profile) {
 
 // [2026-12-16 09:16 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-01a — đối chiếu hồ sơ kế thừa với NGUỒN thật (bản sao git của Platform / AgentLess):
 //   đúng repo (remote origin), commit có thật, mẫu khối ở đúng commit có đúng sha256, thẻ AgentLess trỏ đúng commit. Thiếu bản sao ⇒ UNKNOWN, không bao giờ coi là đạt.
-const remoteIs = (dir, repo) => { const url = git(dir, ['remote', 'get-url', 'origin'])?.trim() ?? ''; return url.replace(/\.git$/, '').endsWith(`/${repo}`) || url.replace(/\.git$/, '').endsWith(`:${repo}`); };
+export const remoteIs = (dir, repo) => { const url = git(dir, ['remote', 'get-url', 'origin'])?.trim() ?? ''; return url.replace(/\.git$/, '').endsWith(`/${repo}`) || url.replace(/\.git$/, '').endsWith(`:${repo}`); };
 function platformSourceErrors(p, dir) {
   const pin = p.platform_tooling; const t = p.managed_templates.agents_block;
   if (!remoteIs(dir, TRUSTED_REPOS.platform_tooling)) return [`${dir}: origin is not ${TRUSTED_REPOS.platform_tooling}`];
@@ -237,7 +237,7 @@ function neuralese(agent) {
   const mentions = Object.fromEntries(Object.keys(GUIDANCE_COMMANDS).map((k) => [k, present.some((b) => b.mentions[k])]));
   const missing = Object.keys(mentions).filter((k) => !mentions[k]);
   const findings = missing.length ? [finding('UIU_GUIDANCE_INCOMPLETE', `managed guidance does not name: ${missing.join(', ')} (bizcity-platform tools/silk.mjs)`)] : [];
-  return { state: findings.length ? 'DRIFT' : 'UNKNOWN', summary: `guidance names ${Object.entries(mentions).map(([k, v]) => `${k} ${tick(v)}`).join(' · ')}; pinned tooling not resolved (UIU-04)`, mentions, findings };
+  return { state: findings.length ? 'DRIFT' : 'UNKNOWN', summary: `guidance names ${Object.entries(mentions).map(([k, v]) => `${k} ${tick(v)}`).join(' · ')}; pinned tooling: see bizcity tool list (not part of the plan digest)`, mentions, findings };
 }
 
 /** Đọc docs/silk/index.json: { items | null, schema, findings }. */
@@ -428,6 +428,12 @@ function inventory(appDir, pj, { platformDir, release, target }) {
     compatibility: compatibility(pins, target, release),
   };
   return { pins, workspaces, installed, dimensions };
+}
+/** [2026-12-16 11:20 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-04a — bản lõi app đang ghim (một phiên bản duy nhất trên mọi ghim lõi), hoặc null khi không ghim / ghim trộn. */
+export function coreVersionOf(appDir) {
+  const { pins } = collectPins(appDir, readJson(path.join(appDir, 'package.json')));
+  const versions = uniqSorted(pins.filter((p) => p.core && p.version).map((p) => p.version));
+  return versions.length === 1 ? versions[0] : null;
 }
 /** Bộ phát hành đích đã kiểm + nguồn gốc của nó; null khi không đưa --release. */
 function targetRelease(releaseDir, to, coreDir) {
