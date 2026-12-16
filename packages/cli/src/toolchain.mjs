@@ -112,17 +112,22 @@ function fillArgs(spec, { appDir, positional, core }) {
   if (positional.length) throw fail('CLI_USAGE', `unexpected argument(s): ${positional.join(' ')}`, { exit: 2 });
   return args;
 }
-/** Cờ người dùng: chỉ cờ trong options / switches của thao tác. */
+/** Cách nhận một cờ theo loại khai trong thao tác: [loại, giá trị hợp lệ?, đối số chuyển cho công cụ]. */
+const isText = (v) => typeof v === 'string';
+const FLAG_KINDS = [
+  ['fileOptions', isText, (name, v, appDir) => [name, insideApp(appDir, v)]], // [2026-12-16 01:36 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05b
+  ['options', isText, (name, v) => [name, v]],
+  ['multiOptions', (v) => Array.isArray(v) && v.every(isText), (name, v) => v.flatMap((x) => [name, x])], // [2026-12-16 02:39 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-AT-20
+  ['switches', (v) => v === true, (name) => [name]],
+];
+/** Cờ người dùng: chỉ cờ trong options / multiOptions / fileOptions / switches của thao tác. */
 function passFlags(spec, flags, appDir) {
-  const out = [];
-  for (const [k, v] of Object.entries(flags)) {
+  return Object.entries(flags).flatMap(([k, v]) => {
     const name = `--${k}`;
-    if (spec.fileOptions.includes(name) && typeof v === 'string') out.push(name, insideApp(appDir, v)); // [2026-12-16 01:36 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05b
-    else if (spec.options.includes(name) && typeof v === 'string') out.push(name, v);
-    else if (spec.switches.includes(name) && v === true) out.push(name);
-    else throw fail('CLI_USAGE', `${name} is not allowed for this operation (allowed: ${[...spec.options, ...spec.switches].join(', ') || 'none'})`, { exit: 2 });
-  }
-  return out;
+    const kind = FLAG_KINDS.find(([list, ok]) => spec[list].includes(name) && ok(v));
+    if (!kind) throw fail('CLI_USAGE', `${name} is not allowed for this operation (allowed: ${[...spec.options, ...spec.multiOptions, ...spec.switches].join(', ') || 'none'})`, { exit: 2 });
+    return kind[2](name, v, appDir);
+  });
 }
 /** Trạng thái từ đầu ra: JSON có `status` hợp lệ thắng; rồi dòng NOT_FOUND / INDEX_STALE; rồi nghĩa mã thoát riêng; 0 ⇒ OK; còn lại FAILED. */
 // trạng thái JSON lạ (vd DIFFERS) ⇒ UNKNOWN, không rơi về mã thoát 0 thành OK

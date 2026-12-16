@@ -29,7 +29,7 @@ Theo hướng dẫn của phiên Platform (`opensilk-work/uiu-05b/HUONG-DAN-CONT
 5. Một người **khác** xét đúng commit, xác nhận quyết định và nghĩa của quy tắc bị chạm.
 6. Dựng báo cáo: `bizcity tool run intake.report --task UIU05B-Tn --base … --head … --pr … --contributor <login> --attribution pr-author --mode native-contributor --runs … --compare CLEAR --manual <số sợi viết tay>,<số lần duyệt>,<số lần hỏi lại> --review <tệp xét trong repo> > native-intake-report.json`, rồi lưu làm artifact của một lượt `kind: acceptance`. Báo cáo ghi `environment.platform_commit` = commit Platform đã ghim và `environment.profile_digest` = băm hồ sơ kế thừa, đều do CLI điền. Khi trạng thái OK, `tool run intake.report` chỉ in đúng báo cáo (không dòng tiêu đề) nên `> tệp` là JSON hợp lệ; lỗi thì in tiêu đề + lý do và thoát khác 0. Chạy trong thư mục app, hoặc thêm `--app <thư mục>`. `--manual` cần **ba** số; một số ⇒ không có khối `manual`.
 
-Không cần tạo sợi mới: REUSE / EVOLVE / NO-OP đều hợp lệ nếu đúng. Hiện chưa có lệnh tạo sợi, nên CREATE viết tay bị tính `MANUAL_AUTHORING`.
+Không cần tạo sợi mới: REUSE / EVOLVE / NO-OP đều hợp lệ nếu đúng. <!-- [2026-12-16 02:39 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-AT-20 --> Khi CREATE, tạo sợi **bằng lệnh** sau commit mã: `bizcity tool run silk.new --task UIU05B-Tn --id <nhóm.tên> --title "<tên>" --intent "<ý định>" --rule "<quy tắc>|<đường/dẫn#symbol>[;…]" [--rule …] [--keywords a,b] [--related …] [--distinct-from …]`. Commit nguyên tệp sợi cùng biên nhận `docs/silk/intake/<task>.scaffold.<id>.json`, rồi mới sửa ở commit sau. Sợi viết tay, hoặc sửa trước commit đầu, bị `intake.report` tính là viết tay (`manual.routine_silk_authoring`), dù `--manual` khai 0.
 
 ---
 
