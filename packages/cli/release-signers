@@ -1,3 +1,3 @@
-# [2026-12-16 05:01 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-01b — khoá công khai ký bản phát hành open-silk (ssh-keygen -Y, namespace opensilk-release). Đổi khoá = PR sửa tệp này.
-#   Khoá riêng chỉ để ký phát hành (opensilk-release-signing), thay khoá dùng chung cũ trước khi có bản ký nào được phát hành (Q009-18).
-hoanganh8389 namespaces="opensilk-release" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICGIOXr/vM8tcmZchG2uySNl8Wq4bgg3byz1NKQr9qRV
+# [2026-12-16 05:41 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-01b — khoá công khai ký bản phát hành open-silk (ssh-keygen -Y, namespace opensilk-release). Đổi khoá = PR sửa tệp này.
+#   Khoá riêng chỉ để ký phát hành (opensilk-release-signing-2); hai khoá trước chưa ký bản nào được phát hành (Q009-18).
+hoanganh8389 namespaces="opensilk-release" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIA+HQH/VNYHnsg1FmHYeowC+ntBvgF4nM9n49DjsAMHC
