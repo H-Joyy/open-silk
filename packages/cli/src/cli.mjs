@@ -28,7 +28,7 @@ import { renderTool, runOperation, toolList } from './toolchain.mjs';
 import { parseApp, provenanceOf, releaseCheck, renderRelease } from './release-gate.mjs';
 import { phaseClosure, renderClosure } from './phase-close.mjs';
 import { phaseScoreboard, renderScoreboard } from './phase-scoreboard.mjs';
-import { planReceipts, toolReceipt, toolReceipts } from './phase-receipts.mjs';
+import { ledgerRegression, planReceipts, toolReceipt, toolReceipts } from './phase-receipts.mjs';
 
 export const EXIT = Object.freeze({ OK: 0, FAILED: 1, USAGE: 2 });
 // [2026-12-07 06:41 PM Johnny Chu - Chu Hoàng Anh] S005-ML-3 (cll:0002) — phiên bản của chính gói CLI (package.json cạnh src/)
@@ -48,12 +48,12 @@ export const REPAIR_ACTIONS = Object.freeze({
 });
 const READY_PATH = '/api/v1/system/health/ready';
 const CORE_COMMANDS = ['uif check', 'doctor', 'status', 'module list', 'module enable', 'module disable', 'module install', 'module uninstall', 'migrate plan', 'migrate apply', 'instance export', 'instance restore', 'instance backup', 'instance check', 'instance verify', 'module new', 'module check', 'dev link-core', 'template list', 'template check', 'template digest', 'template create', 'repair list', 'repair plan', 'repair apply', 'upgrade plan', 'upgrade apply', 'upgrade rollback', 'tool list', 'tool run', 'release check', 'phase close-check', 'phase scoreboard', 'version', 'help'];
-const VALUE_FLAGS = new Set(['--dir', '--keep', '--prefix', '--admin-url', '--app', '--url', '--key', '--token', '--reason', '--by', '--policy', '--core', '--limit', '--label', '--id', '--owner', '--into', '--template', '--to', '--param', '--recipe', '--out', '--platform', '--release', '--plan', '--level', '--budget', '--ref', '--base', '--head', '--changed', '--kind', '--apps', '--cohort', '--evidence', '--release-report', '--receipt', '--tool-receipt',
+const VALUE_FLAGS = new Set(['--dir', '--keep', '--prefix', '--admin-url', '--app', '--url', '--key', '--token', '--reason', '--by', '--policy', '--core', '--limit', '--label', '--id', '--owner', '--into', '--template', '--to', '--param', '--recipe', '--out', '--platform', '--release', '--plan', '--level', '--budget', '--ref', '--base', '--head', '--changed', '--kind', '--apps', '--cohort', '--evidence', '--release-report', '--receipt', '--tool-receipt', '--app-ledger',
   // [2026-12-16 01:36 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05b — cờ có giá trị của tool run intake.start / intake.report
   // [2026-12-16 02:39 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-AT-20 — cờ của tool run silk.new (--rule lặp được)
   '--title', '--intent', '--rule', '--keywords', '--related', '--distinct-from', '--language', '--repo-name', '--origin',
   '--task', '--target', '--query', '--decision', '--ids', '--pr', '--contributor', '--attribution', '--mode', '--runs', '--compare', '--required-skipped', '--review', '--manual', '--body', '--rules-used', '--changed-reason', '--profile', '--agent']);
-const MULTI_FLAGS = new Set(['--param', '--rule', '--plan', '--tool-receipt']); // lặp được: --param a=1 --param b=2 ⇒ ['a=1', 'b=2']
+const MULTI_FLAGS = new Set(['--param', '--rule', '--plan', '--tool-receipt', '--app-ledger']); // lặp được: --param a=1 --param b=2 ⇒ ['a=1', 'b=2']
 
 const USAGE = `bizcity <command> [--json]   (alias: opensilk)
 
@@ -143,11 +143,13 @@ Release (PHASE-009 UIU-07, S005-UC-1 — producer side, in an open-silk checkout
                                            may the phase close? Only when the release check report of this core commit and profile is
                                            ĐẠT 7/7 AND UIU-05b (pinned intake.gate on the frozen cohort) is PASS. A missing, edited or
                                            mismatched report is never PASS. Read-only: closes, tags and publishes nothing; exit 1 unless eligible.
-  phase scoreboard PHASE-009 --cohort <file> --evidence <ledger> [--plan <file>]… [--tool-receipt <file>]… [--release-report <file>] [--core <dir>] [--out <file>]
+  phase scoreboard PHASE-009 --cohort <file> --evidence <ledger> [--plan <file>]… [--tool-receipt <file>]… [--app-ledger <dir>]… [--release-report <file>] [--core <dir>] [--out <file>]
                                            PHASE-009 metrics generated from receipts (README §12, addendum §7): intake numbers only from a
                                            trustworthy gate result; pin drift, managed instruction drift and coverage from one "upgrade plan
                                            --out" receipt per app (--plan, repeatable; edited, dirty-tree or duplicate plans are rejected);
-                                           knowledge integrity from "tool run silk.check --receipt" (--tool-receipt, repeatable);
+                                           knowledge integrity from "tool run silk.check --receipt" (--tool-receipt, repeatable); new required
+                                           regressions from each app's evidence ledger (--app-ledger: latest baseline/candidate pair at a clean
+                                           commit, verified and re-compared by the core bizcity-evidence);
                                            metrics with no receipt source are UNKNOWN with the reason. A report,
                                            exit 0; not committed, never edited by hand; close-out is still close-check.
 
@@ -525,12 +527,15 @@ function phaseCloseCmd(pos, flags, env, cwd) {
 }
 
 // [2026-12-16 02:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-09a — bảng chỉ số máy sinh; báo cáo, thoát 0 (cổng đóng phase vẫn là close-check)
-const SCOREBOARD_USAGE = 'bizcity phase scoreboard PHASE-009 --cohort <frozen cohort.json> --evidence <ledger folder with runs/> [--plan <upgrade plan.json>]… [--tool-receipt <silk.check receipt.json>]… [--release-report <file>] [--core <open-silk>] [--platform <dir>] [--out <file>]';
+const SCOREBOARD_USAGE = 'bizcity phase scoreboard PHASE-009 --cohort <frozen cohort.json> --evidence <ledger folder with runs/> [--plan <upgrade plan.json>]… [--tool-receipt <silk.check receipt.json>]… [--app-ledger <app>/.bizcity/evidence]… [--release-report <file>] [--core <open-silk>] [--platform <dir>] [--out <file>]';
 function phaseScoreboardCmd(pos, flags, env, cwd) {
   // [2026-12-16 11:31 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-09b — --plan lặp được: một biên nhận `upgrade plan --out` cho mỗi app
   const plans = planReceipts([].concat(flags.plan ?? []).map((f) => ({ file: f, plan: readJsonOrNull(path.resolve(cwd, f)) })));
   const tools = toolReceipts([].concat(flags['tool-receipt'] ?? []).map((f) => ({ file: f, receipt: readJsonOrNull(path.resolve(cwd, f)) })));
-  const out = phaseScoreboard({ ...closureOf({ cmd: 'scoreboard', usageLine: SCOREBOARD_USAGE, pos }, flags, env, cwd), plans, tools });
+  const base = closureOf({ cmd: 'scoreboard', usageLine: SCOREBOARD_USAGE, pos }, flags, env, cwd);
+  // [2026-12-17 12:04 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-09b — --app-ledger lặp được: hồi quy theo ca, kiểm và so lại bằng bizcity-evidence của bản lõi
+  const regressions = [].concat(flags['app-ledger'] ?? []).map((d) => ledgerRegression(findCoreDir(flags, env, cwd), path.resolve(cwd, d)));
+  const out = phaseScoreboard({ ...base, plans, tools, regressions });
   if (flags.out) writeFileSync(path.resolve(cwd, flags.out), `${JSON.stringify(out, null, 2)}\n`);
   return out;
 }

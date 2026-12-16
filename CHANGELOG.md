@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-17 12:04 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-09b -->
+- **CLI (additive):** `phase scoreboard --app-ledger <app>/.bizcity/evidence` (repeatable) ⇒ **New Required Regressions**. It takes each app's newest committed run that has a baseline (`bizcity-evidence gate`) and was made at a clean commit. The core's own `bizcity-evidence` verifies both runs and re-computes the comparison; a printed result is never trusted. An edited ledger, only dirty-tree runs or no ledger at all give UNKNOWN, never 0. Failures already in the baseline stay listed.
+
 <!-- [2026-12-16 11:53 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-09b -->
 - **CLI (additive):** `bizcity tool run <op> --receipt <file>` writes a receipt outside the app: app, commit and whether the tree is clean, operation, pinned tool commit, status, output, digest. `phase scoreboard --tool-receipt <file>` (repeatable) reads `silk.check` receipts ⇒ **Knowledge Integrity** (findings of the pinned Silk checker, per app). An app with no Silk file is listed as "not counted", never as 0 findings. Edited, dirty-tree, unpinned or duplicate receipts are rejected with the reason.
 

@@ -4,6 +4,9 @@
 //   Kế hoạch bị loại không bao giờ thành số đo; lý do loại được in ra. Không có biên nhận nào ⇒ chỉ số vẫn UNKNOWN có lý do.
 import { canonical, gitState, PLAN_FORMAT, planDigest } from './upgrade.mjs';
 import { sha256 } from './release-check.mjs';
+import { spawnSync } from 'node:child_process';
+import { readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 
 export const PLAN_SOURCE = '`bizcity upgrade plan --out` receipts (digest re-checked)';
 const INSTRUCTION_CODES = new Set(['UIU_AGENTS_MISSING', 'UIU_BLOCK_MISSING', 'UIU_BLOCK_BROKEN', 'UIU_BLOCK_DRIFT']);
@@ -120,4 +123,42 @@ export function toolMetrics(receipts) {
   const checked = apps.filter((a) => a.files > 0); const empty = apps.filter((a) => a.files === 0).map((a) => a.app);
   if (!checked.length) return { knowledge_integrity: { status: 'UNKNOWN', value: null, source: TOOL_SOURCE, reason: `no Silk file to check in ${empty.join(', ')}` } };
   return { knowledge_integrity: { status: 'MEASURED', value: checked.reduce((n, a) => n + a.findings, 0), source: TOOL_SOURCE, apps: checked.map(({ ok, ...a }) => a), not_checked: empty, note: `findings of the pinned Silk checker; cycles and lost inherited invariants only as far as it checks them${empty.length ? `; no Silk to check (not counted): ${empty.join(', ')}` : ''}` } }; // eslint-disable-line no-unused-vars
+}
+
+// ── hồi quy theo ca từ sổ bằng chứng của app — [2026-12-17 12:04 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-09b ──
+//   `--app-ledger <app>/.bizcity/evidence`: lượt mới nhất ĐÃ CHỐT, có lượt nền (relations.comparison_run_id), chạy ở commit sạch. Bảng chỉ số không tin
+//   kết quả in sẵn: `bizcity-evidence` của bản lõi (--core) kiểm toàn vẹn hai lượt (verify) rồi tự so lại (compare). Không kiểm / không so được ⇒ UNKNOWN.
+export const LEDGER_SOURCE = 'app evidence ledgers: latest committed baseline/candidate pair, verified and re-compared by the core `bizcity-evidence`';
+const readManifest = (dir, id) => { try { return JSON.parse(readFileSync(path.join(dir, 'runs', id, 'manifest.json'), 'utf8')); } catch { return null; } }; // nuot-loi: lượt hỏng ⇒ bỏ qua, chọn lượt khác
+
+/** Lượt mới nhất (theo run_id) đủ điều kiện so trong một sổ; null khi không có. */
+export function latestComparedRun(dir) {
+  let ids = []; try { ids = readdirSync(path.join(dir, 'runs')).sort().reverse(); } catch { return null; } // nuot-loi: không có sổ ⇒ null
+  for (const id of ids) {
+    const m = readManifest(dir, id);
+    if (m?.relations?.comparison_run_id && m.source?.dirty === false && ['PASS', 'FAIL'].includes(m.status)) return m;
+  }
+  return null;
+}
+const evidence = (coreDir, dir, args) => spawnSync(process.execPath, [path.join(coreDir, 'packages', 'testing', 'bin', 'bizcity-evidence.mjs'), ...args, '--dir', dir, '--json'], { encoding: 'utf8', timeout: 120_000, windowsHide: true });
+const jsonOf = (r) => { try { return JSON.parse(r.stdout); } catch { return null; } }; // nuot-loi: đầu ra không phải JSON ⇒ UNKNOWN ở nơi gọi
+/** Kết quả một sổ: { ledger, app, candidate, baseline, commit, status, new, existing, fixed, reason }. */
+export function ledgerRegression(coreDir, dir) {
+  const m = latestComparedRun(dir);
+  if (!m) return { ledger: dir, status: 'UNKNOWN', reason: 'no committed run with a baseline at a clean commit' };
+  const base = m.relations.comparison_run_id;
+  const head = { ledger: dir, app: m.repo ?? null, candidate: m.run_id, baseline: base, commit: m.source.commit };
+  const bad = [base, m.run_id].find((id) => !jsonOf(evidence(coreDir, dir, ['verify', id]))?.runs?.[0]?.ok);
+  if (bad) return { ...head, status: 'UNKNOWN', reason: `run ${bad} does not verify (ledger integrity)` };
+  const c = jsonOf(evidence(coreDir, dir, ['compare', base, m.run_id]));
+  if (!c) return { ...head, status: 'UNKNOWN', reason: 'the core bizcity-evidence compare did not answer' };
+  return { ...head, status: c.status, new: c.new, existing: c.existing, fixed: c.fixed, reason: c.reasons?.join('; ') || null };
+}
+/** New Required Regressions: tổng ca MỚI hỏng; app nào UNKNOWN ⇒ cả chỉ số UNKNOWN (không bao giờ 0). */
+export function regressionMetrics(results) {
+  if (!results.length) return null;
+  const unknownApps = results.filter((r) => !['CLEAR', 'REGRESSION'].includes(r.status));
+  if (unknownApps.length) return { new_required_regressions: { status: 'UNKNOWN', value: null, source: LEDGER_SOURCE, reason: unknownApps.map((r) => `${r.app ?? r.ledger}: ${r.reason}`).join(' | ') } };
+  const apps = results.map((r) => ({ app: r.app, commit: r.commit.slice(0, 12), candidate: r.candidate, baseline: r.baseline, new: r.new.length, existing: r.existing.length, fixed: r.fixed.length }));
+  return { new_required_regressions: { status: 'MEASURED', value: apps.reduce((n, a) => n + a.new, 0), source: LEDGER_SOURCE, apps, note: 'failures already in the baseline stay listed per app (existing)' } };
 }

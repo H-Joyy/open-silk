@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { planDigest, upgradePlan } from '../src/upgrade.mjs';
-import { planMetrics, planReceipts, toolMetrics, toolReceipt, toolReceipts } from '../src/phase-receipts.mjs';
+import { latestComparedRun, ledgerRegression, planMetrics, planReceipts, regressionMetrics, toolMetrics, toolReceipt, toolReceipts } from '../src/phase-receipts.mjs';
 import { phaseScoreboard, renderScoreboard } from '../src/phase-scoreboard.mjs';
 import { phaseClosure } from '../src/phase-close.mjs';
 
@@ -19,7 +19,8 @@ const temps = [];
 after(() => { for (const d of temps) rmSync(d, { recursive: true, force: true }); });
 const tmp = () => { const d = mkdtempSync(path.join(tmpdir(), 'oc-rcpt-')); temps.push(d); return d; };
 const put = (dir, rel, body) => { mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true }); writeFileSync(path.join(dir, rel), typeof body === 'string' ? body : `${JSON.stringify(body, null, 2)}\n`); };
-const git = (dir, ...a) => { const r = spawnSync('git', ['-C', dir, ...a], { encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); };
+const git2 = (dir, ...a) => { const r = spawnSync('git', ['-C', dir, ...a], { encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); return r.stdout.trim(); };
+const git = (dir, ...a) => { git2(dir, ...a); };
 const REL = (pkg, v) => `https://github.com/hoanganh8389/open-silk/releases/download/v${v}/bizcity-${pkg}-${v}.tgz`;
 const BLOCK = '<!-- bizcity:loi-truoc@1 — khối chung -->\nDùng `silk.mjs project <id>`, `dupes`, `reconcile`.\n<!-- /bizcity:loi-truoc -->';
 
@@ -143,4 +144,52 @@ test('UIU-09b CLI: tool run silk.check --receipt writes a receipt outside the ap
   assert.match(toolMetrics(rc).knowledge_integrity.reason, /no Silk file to check in cake/, 'the real checker on an app with no Silk: not counted as 0');
   const inside = run(path.join(app, 'r.json'));
   assert.equal(inside.status, 2, inside.stdout + inside.stderr); assert.match(inside.stdout + inside.stderr, /inside the app folder/);
+});
+
+// ── hồi quy theo ca từ sổ của app — [2026-12-17 12:04 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-09b ──
+//   Sổ THẬT do `bizcity-evidence gate` của bản lõi này ghi trên một repo git thật (node:test + JUnit), rồi bảng chỉ số kiểm + so lại.
+const CORE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+const EV = path.join(CORE, 'packages', 'testing', 'bin', 'bizcity-evidence.mjs');
+function ledgerApp() {
+  const d = tmp();
+  put(d, '.gitignore', 'out/\n.bizcity/\n'); put(d, 'package.json', { name: 'demo', private: true });
+  put(d, 't.test.mjs', "import test from 'node:test';\ntest('a', () => {});\ntest('b', () => {});\n");
+  git(d, 'init', '-q', '-b', 'main'); git(d, 'config', 'user.email', 't@example.invalid'); git(d, 'config', 'user.name', 't'); git(d, 'config', 'core.autocrlf', 'false');
+  git(d, 'add', '-A'); git(d, 'commit', '-q', '-m', 'main'); git(d, 'checkout', '-q', '-b', 'feat');
+  return d;
+}
+const gateIn = (d) => spawnSync(process.execPath, [EV, 'gate', '--base', 'main', '--name', 'unit', '--report-file', 'out/junit.xml', '--json', '--', process.execPath, '--test', '--test-reporter=junit', '--test-reporter-destination=out/junit.xml', 't.test.mjs'], { cwd: d, encoding: 'utf8', timeout: 300_000 });
+const commitTest = (d, body, msg) => { put(d, 't.test.mjs', body); git(d, 'add', '-A'); git(d, 'commit', '-q', '-m', msg); };
+
+test('UIU-09b app ledger ⇒ New Required Regressions re-computed by the core bizcity-evidence: CLEAR 0, then a new failure counts 1', () => {
+  const d = ledgerApp(); const ledger = path.join(d, '.bizcity', 'evidence');
+  commitTest(d, "import test from 'node:test';\ntest('a', () => {});\ntest('b', () => {});\ntest('c', () => {});\n", 'feat adds c');
+  assert.equal(gateIn(d).status, 0);
+  const clear = ledgerRegression(CORE, ledger);
+  assert.equal(clear.status, 'CLEAR', clear.reason); assert.equal(clear.app, path.basename(d).toLowerCase(), 'app = repo of the manifest');
+  assert.equal(regressionMetrics([clear]).new_required_regressions.value, 0);
+  commitTest(d, "import test from 'node:test';\nimport assert from 'node:assert';\ntest('a', () => {});\ntest('b', () => assert.equal(1, 2));\n", 'feat breaks b');
+  assert.equal(gateIn(d).status, 1);
+  const reg = ledgerRegression(CORE, ledger);
+  assert.equal(reg.status, 'REGRESSION'); assert.equal(reg.new.length, 1);
+  const m = regressionMetrics([reg]).new_required_regressions;
+  assert.equal(m.value, 1); assert.equal(m.apps[0].commit, git2(d, 'rev-parse', 'HEAD').slice(0, 12));
+  const board = phaseScoreboard({ closure: closure(), intake: null, cohort: null, regressions: [reg] });
+  assert.equal(byId(board).new_required_regressions.value, 1); assert.match(renderScoreboard(board), new RegExp(`ledger {8}${path.basename(d).toLowerCase()}: REGRESSION`));
+});
+
+test('UIU-09b app ledger that cannot be trusted ⇒ UNKNOWN, never 0: edited manifest, only dirty-tree runs, no ledger', () => {
+  const d = ledgerApp(); const ledger = path.join(d, '.bizcity', 'evidence');
+  commitTest(d, "import test from 'node:test';\ntest('a', () => {});\ntest('b', () => {});\n// same\n", 'feat touches');
+  assert.equal(gateIn(d).status, 0);
+  const cand = latestComparedRun(ledger);
+  const f = path.join(ledger, 'runs', cand.run_id, 'manifest.json');
+  writeFileSync(f, readFileSync(f, 'utf8').replace('"status": "PASS"', '"status": "FAIL"'));
+  const edited = ledgerRegression(CORE, ledger);
+  assert.equal(edited.status, 'UNKNOWN'); assert.match(edited.reason, /does not verify/);
+  assert.equal(regressionMetrics([edited]).new_required_regressions.status, 'UNKNOWN');
+  const dirty = ledgerApp(); put(dirty, 'wip.txt', 'uncommitted'); gateIn(dirty);
+  assert.match(ledgerRegression(CORE, path.join(dirty, '.bizcity', 'evidence')).reason, /clean commit/);
+  assert.match(ledgerRegression(CORE, path.join(tmp(), 'none')).reason, /no committed run/);
+  assert.equal(regressionMetrics([]), null);
 });
