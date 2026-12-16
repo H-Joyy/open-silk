@@ -1,6 +1,6 @@
 {
   "_note": "[2026-12-16 09:24 PM Johnny Chu - Chu Hoàng Anh] STAB-P0 (lane I) — catalog 30 thuộc tính ổn định (10 nhóm × 3). Bổ sung cho Trust Engine, KHÔNG phải 10 trụ cột Trust mới; không đổi trọng số T01–T09. Chỉ khai thuộc tính, verifier, oracle, phạm vi — KHÔNG ghi PASS / FAIL ở đây: kết quả do tools/stability-maturity.mjs --run sinh vào stability-evidence-latest.json. `related` = test nền tái dùng được (chưa phải verifier, không tính mức). `review` = chủ duyệt phạm vi + oracle; null ⇒ mức tính M0 dù có bằng chứng (hiện \"chờ duyệt\").",
-  "version": "0.5-draft",
+  "version": "0.6-draft",
   "rubric": {
     "version": "M0-M5 0.1-draft",
     "approved": false,
@@ -39,6 +39,11 @@
       "version": "0.5-draft",
       "date": "2026-12-16",
       "change": "P2 lát 4: verifier RS-02 (pool + pg_stat_activity), RS-03 (hai dispatcher con, chỉ một bị SIGKILL, thăm dò API), PS-02 (Bàn soi, độ dốc số câu); RS-01, PS-01, PS-03 BLOCKED có lý do (chưa có ngân sách / SLO đã duyệt). Công cụ: ngân sách --budget=quick|pr|deep, kiểm chữ ký ảnh chụp (namespace opensilk-stability). Hết P2: 30/30 có verifier hoặc BLOCKED có lý do."
+    },
+    {
+      "version": "0.6-draft",
+      "date": "2026-12-16",
+      "change": "ONE-SILK lát A: mỗi thuộc tính có trường silk (mã Trust Silk trust.*, phiên bản tri thức, tiêu đề, ý định ngắn, từ khoá vi/en, concepts / aliases Neuralese) — nguồn ánh xạ duy nhất; tệp docs/silk/trust.*.silk.md SINH từ đây (tools/stability-silk.mjs), không sửa tay. Mã thuộc tính giữ nguyên."
     }
   ],
   "pillars": [
@@ -185,7 +190,32 @@
       "known_gaps": [
         "Thời điểm giết là thời gian thực: seed cố định lịch, không cố định điểm cắt",
         "Không kiểm sập Postgres / mất đĩa (cần môi trường riêng; RC-01 lo sao lưu)"
-      ]
+      ],
+      "silk": {
+        "id": "trust.data-durability",
+        "version": "0.1.0",
+        "title": "Commit đã xác nhận không mất",
+        "intent": "durable commit còn tồn tại trong failure model đã khai",
+        "keywords": [
+          "bền vững",
+          "mất dữ liệu",
+          "commit",
+          "sập",
+          "durability",
+          "crash",
+          "ack"
+        ],
+        "concepts": [
+          "durability",
+          "commit-ack",
+          "crash-recovery",
+          "data-loss"
+        ],
+        "aliases": [
+          "mất dữ liệu sau khi sập",
+          "đã báo lưu mà mất"
+        ]
+      }
     },
     {
       "id": "DI-02",
@@ -251,7 +281,31 @@
           ]
         }
       ],
-      "plan": "P2 lát 1: nhóm (đơn vị, khoá dùng chung) sinh từ seed; đột biến idempotency 'natural' + rơi mất khoá"
+      "plan": "P2 lát 1: nhóm (đơn vị, khoá dùng chung) sinh từ seed; đột biến idempotency 'natural' + rơi mất khoá",
+      "silk": {
+        "id": "trust.effect-uniqueness",
+        "version": "0.1.0",
+        "title": "Một thao tác, một hiệu ứng",
+        "intent": "một thao tác nghiệp vụ không có nhiều hiệu ứng đã commit",
+        "keywords": [
+          "trùng",
+          "ghi trùng",
+          "nhân đôi",
+          "khoá idempotency",
+          "duplicate",
+          "uniqueness",
+          "idempotency key"
+        ],
+        "concepts": [
+          "effect-uniqueness",
+          "duplicate-effect",
+          "idempotency-key"
+        ],
+        "aliases": [
+          "ghi trùng chứng từ",
+          "tạo hai phiếu"
+        ]
+      }
     },
     {
       "id": "DI-03",
@@ -317,7 +371,32 @@
       "known_gaps": [
         "Chỉ tiền 0 chữ số lẻ, số tới 10^12; chưa sinh tiền nhiều chữ số lẻ / ngoại tệ",
         "Dòng âm hợp lệ theo R-MONEY-11 (giảm giá); oracle ban đầu sai ở điểm này và đã sửa theo hợp đồng"
-      ]
+      ],
+      "silk": {
+        "id": "trust.data-invariants",
+        "version": "0.1.0",
+        "title": "Dữ liệu thoả ràng buộc",
+        "intent": "dữ liệu nhận vào thoả ràng buộc, quan hệ và bất biến đã khai",
+        "keywords": [
+          "ràng buộc",
+          "bất biến dữ liệu",
+          "tổng dòng",
+          "số chứng từ",
+          "constraint",
+          "invariant",
+          "data integrity"
+        ],
+        "concepts": [
+          "data-invariants",
+          "constraints",
+          "line-total",
+          "numbering-gap"
+        ],
+        "aliases": [
+          "tổng dòng lệch tổng chứng từ",
+          "dãy số chứng từ bị hở"
+        ]
+      }
     },
     {
       "id": "TS-01",
@@ -377,7 +456,30 @@
           ]
         }
       ],
-      "plan": "PILOT P1: kế hoạch sinh từ seed, mô hình đếm độc lập, đột biến ghi ngoài giao dịch"
+      "plan": "PILOT P1: kế hoạch sinh từ seed, mô hình đếm độc lập, đột biến ghi ngoài giao dịch",
+      "silk": {
+        "id": "trust.transaction-atomicity",
+        "version": "0.1.0",
+        "title": "Huỷ giao dịch không để lại dấu",
+        "intent": "rollback không để lại hiệu ứng nửa vời",
+        "keywords": [
+          "giao dịch",
+          "rollback",
+          "huỷ",
+          "nửa vời",
+          "atomicity",
+          "transaction"
+        ],
+        "concepts": [
+          "atomicity",
+          "rollback",
+          "partial-write"
+        ],
+        "aliases": [
+          "ghi nửa chừng",
+          "rollback còn sót dữ liệu"
+        ]
+      }
     },
     {
       "id": "TS-02",
@@ -441,7 +543,32 @@
           ]
         }
       ],
-      "plan": "P2 lát 1: đột biến đọc-rồi-ghi không khoá"
+      "plan": "P2 lát 1: đột biến đọc-rồi-ghi không khoá",
+      "silk": {
+        "id": "trust.concurrent-safety",
+        "version": "0.1.0",
+        "title": "Đồng thời không phá bất biến",
+        "intent": "thao tác đồng thời giữ bất biến và chuyển trạng thái hợp lệ",
+        "keywords": [
+          "đồng thời",
+          "tranh chấp",
+          "khoá dòng",
+          "chuyển trạng thái",
+          "concurrency",
+          "race condition",
+          "locking"
+        ],
+        "concepts": [
+          "concurrency",
+          "race-condition",
+          "state-transition",
+          "row-lock"
+        ],
+        "aliases": [
+          "hai người duyệt cùng lúc",
+          "chuyển trạng thái chồng nhau"
+        ]
+      }
     },
     {
       "id": "TS-03",
@@ -510,7 +637,34 @@
           ]
         }
       ],
-      "plan": "PILOT P1: lịch hỏng sinh từ seed, dispatcher song song, đột biến ghi ngoài ctx.tx"
+      "plan": "PILOT P1: lịch hỏng sinh từ seed, dispatcher song song, đột biến ghi ngoài ctx.tx",
+      "silk": {
+        "id": "trust.idempotency",
+        "version": "0.1.0",
+        "title": "Thử lại không nhân đôi",
+        "intent": "retry sau lỗi, hết giờ hay sập không nhân đôi hiệu ứng nghiệp vụ",
+        "keywords": [
+          "thử lại",
+          "retry",
+          "ghi trùng giao dịch",
+          "idempotency",
+          "hết giờ",
+          "timeout",
+          "replay"
+        ],
+        "concepts": [
+          "idempotency",
+          "transaction-retry",
+          "duplicate-effect",
+          "event-replay",
+          "worker-crash"
+        ],
+        "aliases": [
+          "ghi trùng giao dịch",
+          "retry sau commit",
+          "đồng bộ trùng đơn hàng"
+        ]
+      }
     },
     {
       "id": "RS-01",
@@ -547,6 +701,29 @@
           "hồ sơ tải chuẩn (số yêu cầu, thời lượng, cỡ dữ liệu)"
         ],
         "since": "2026-12-16"
+      },
+      "silk": {
+        "id": "trust.memory-stability",
+        "version": "0.1.0",
+        "title": "Bộ nhớ trong ngân sách",
+        "intent": "heap và RSS không tăng ngoài ngân sách theo tải và thời lượng",
+        "keywords": [
+          "bộ nhớ",
+          "rò bộ nhớ",
+          "heap",
+          "rss",
+          "memory leak",
+          "memory"
+        ],
+        "concepts": [
+          "memory-stability",
+          "memory-leak",
+          "heap-budget"
+        ],
+        "aliases": [
+          "rò bộ nhớ",
+          "tiến trình phình ra"
+        ]
       }
     },
     {
@@ -606,7 +783,30 @@
       "known_gaps": [
         "Chưa huỷ yêu cầu từ phía khách (đóng socket HTTP giữa chừng) — chỉ lỗi và hết giờ phía CSDL",
         "Chưa đo cursor / handle tệp — chỉ kết nối CSDL"
-      ]
+      ],
+      "silk": {
+        "id": "trust.connection-lifecycle",
+        "version": "0.1.0",
+        "title": "Kết nối được trả lại",
+        "intent": "kết nối, cursor, handle trở về mức nghỉ; không cạn pool",
+        "keywords": [
+          "kết nối",
+          "pool",
+          "rò kết nối",
+          "cạn pool",
+          "connection leak",
+          "connection pool"
+        ],
+        "concepts": [
+          "connection-lifecycle",
+          "pool-exhaustion",
+          "connection-leak"
+        ],
+        "aliases": [
+          "cạn kết nối cơ sở dữ liệu",
+          "rò kết nối"
+        ]
+      }
     },
     {
       "id": "RS-03",
@@ -671,7 +871,32 @@
       "known_gaps": [
         "Tiến trình API là tiến trình cha cùng máy, không phải máy chủ HTTP thật dưới tải",
         "Chưa giết B / cả hai cùng lúc (đã có ở RC-02: một dispatcher bị giết lặp)"
-      ]
+      ],
+      "silk": {
+        "id": "trust.worker-isolation",
+        "version": "0.1.0",
+        "title": "Worker sập được cô lập",
+        "intent": "worker sập được cô lập và việc bền vững tiếp tục theo chính sách",
+        "keywords": [
+          "worker",
+          "sập worker",
+          "cô lập",
+          "outbox",
+          "dispatcher",
+          "worker crash",
+          "isolation"
+        ],
+        "concepts": [
+          "worker-isolation",
+          "worker-crash",
+          "poison-message",
+          "outbox"
+        ],
+        "aliases": [
+          "một worker chết làm treo hàng đợi",
+          "sự kiện độc"
+        ]
+      }
     },
     {
       "id": "BC-01",
@@ -726,7 +951,29 @@
       "plan": "P2 lát 2: đột biến bộ so bỏ kiểm chữ ký",
       "known_gaps": [
         "Chỉ mức CHỮ KÝ; hành vi khác nhau giữa hai bản cùng chữ ký cần chạy song song hai bản (tools/dien-tap/do-api.mjs) — chưa chạy"
-      ]
+      ],
+      "silk": {
+        "id": "trust.api-compatibility",
+        "version": "0.1.0",
+        "title": "API công khai tương thích",
+        "intent": "hành vi API công khai tương thích trong phạm vi phiên bản đã cam kết",
+        "keywords": [
+          "tương thích",
+          "api công khai",
+          "phá vỡ",
+          "semver",
+          "api compatibility",
+          "breaking change"
+        ],
+        "concepts": [
+          "api-compatibility",
+          "semver",
+          "breaking-change"
+        ],
+        "aliases": [
+          "nâng lõi làm gãy app"
+        ]
+      }
     },
     {
       "id": "BC-02",
@@ -797,7 +1044,29 @@
       "plan": "P2 lát 2: đột biến handler bắt tất",
       "known_gaps": [
         "Sổ nhận chọn handler theo type, KHÔNG theo version: gói version 2 của loại đã biết vào handler version 1 (ca known-gap; yêu cầu LANES §9.4)"
-      ]
+      ],
+      "silk": {
+        "id": "trust.event-compatibility",
+        "version": "0.1.0",
+        "title": "Sự kiện theo phiên bản",
+        "intent": "event phiên bản hỗ trợ xử lý đúng, phiên bản không hỗ trợ bị từ chối rõ",
+        "keywords": [
+          "sự kiện",
+          "phiên bản sự kiện",
+          "đồng bộ",
+          "event version",
+          "schema version",
+          "sync"
+        ],
+        "concepts": [
+          "event-compatibility",
+          "event-version",
+          "sync-contract"
+        ],
+        "aliases": [
+          "gói đồng bộ phiên bản mới bị xử lý sai"
+        ]
+      }
     },
     {
       "id": "BC-03",
@@ -828,6 +1097,28 @@
           "T04.matrix-* chạy --strict trên cùng artifact"
         ],
         "since": "2026-12-16"
+      },
+      "silk": {
+        "id": "trust.app-compatibility",
+        "version": "0.1.0",
+        "title": "App chạy trên artifact lõi",
+        "intent": "app đã chứng nhận chạy đúng trên artifact lõi phù hợp",
+        "keywords": [
+          "app",
+          "chứng nhận app",
+          "artifact lõi",
+          "smoke",
+          "app compatibility",
+          "upgrade"
+        ],
+        "concepts": [
+          "app-compatibility",
+          "app-smoke",
+          "core-artifact"
+        ],
+        "aliases": [
+          "nâng lõi xong app lỗi"
+        ]
       }
     },
     {
@@ -883,7 +1174,28 @@
           "file": "packages/platform/test/at28-core-upgrade-drill.test.mjs"
         }
       ],
-      "plan": "PILOT P1: dữ liệu biên sinh từ seed, lô migration được duyệt, đột biến chuẩn hoá lặng lẽ"
+      "plan": "PILOT P1: dữ liệu biên sinh từ seed, lô migration được duyệt, đột biến chuẩn hoá lặng lẽ",
+      "silk": {
+        "id": "trust.migration-integrity",
+        "version": "0.1.0",
+        "title": "Migration giữ dữ liệu",
+        "intent": "migration chỉ đổi phần được duyệt, giữ dữ liệu cần bảo toàn",
+        "keywords": [
+          "migration",
+          "di trú",
+          "lược đồ",
+          "mất dữ liệu khi nâng",
+          "schema migration"
+        ],
+        "concepts": [
+          "migration-integrity",
+          "schema-change",
+          "data-preservation"
+        ],
+        "aliases": [
+          "nâng cấp làm mất cột dữ liệu"
+        ]
+      }
     },
     {
       "id": "SM-02",
@@ -944,7 +1256,27 @@
           ]
         }
       ],
-      "plan": "P2 lát 2: đột biến bộ chạy quên ghi sổ"
+      "plan": "P2 lát 2: đột biến bộ chạy quên ghi sổ",
+      "silk": {
+        "id": "trust.migration-idempotency",
+        "version": "0.1.0",
+        "title": "Chạy lại migration an toàn",
+        "intent": "chạy lại migration đã áp không lặp hiệu ứng, checksum đúng",
+        "keywords": [
+          "chạy lại migration",
+          "checksum",
+          "migration idempotent",
+          "rerun"
+        ],
+        "concepts": [
+          "migration-idempotency",
+          "checksum",
+          "rerun"
+        ],
+        "aliases": [
+          "chạy migration hai lần"
+        ]
+      }
     },
     {
       "id": "SM-03",
@@ -1009,7 +1341,28 @@
       "known_gaps": [
         "Chỉ đường tiến tiếp (sửa tệp); khôi phục bằng sao lưu thuộc RC-01",
         "Chưa ngắt tiến trình giữa hai tệp (sập thật) — mỗi tệp một giao dịch nên trùng với ca lỗi giữa lô"
-      ]
+      ],
+      "silk": {
+        "id": "trust.migration-recovery",
+        "version": "0.1.0",
+        "title": "Migration lỗi dừng an toàn",
+        "intent": "migration lỗi dừng an toàn và có đường khôi phục hoặc tiến tiếp",
+        "keywords": [
+          "migration lỗi",
+          "khôi phục migration",
+          "tiến tiếp",
+          "migration failure",
+          "roll forward"
+        ],
+        "concepts": [
+          "migration-recovery",
+          "roll-forward",
+          "failed-migration"
+        ],
+        "aliases": [
+          "migration hỏng giữa chừng"
+        ]
+      }
     },
     {
       "id": "RC-01",
@@ -1067,7 +1420,29 @@
       "known_gaps": [
         "Không có container có pg_dump ⇒ ca bị bỏ qua ⇒ BLOCKED, không PASS",
         "Chưa đo RPO / RTO theo ngân sách đã duyệt (chưa có ngân sách)"
-      ]
+      ],
+      "silk": {
+        "id": "trust.restore-integrity",
+        "version": "0.1.0",
+        "title": "Khôi phục giữ bất biến",
+        "intent": "khôi phục từ sao lưu giữ bất biến tại điểm khôi phục",
+        "keywords": [
+          "sao lưu",
+          "khôi phục",
+          "backup",
+          "restore",
+          "pg_dump",
+          "rpo"
+        ],
+        "concepts": [
+          "restore-integrity",
+          "backup",
+          "point-in-time"
+        ],
+        "aliases": [
+          "khôi phục xong lệch số"
+        ]
+      }
     },
     {
       "id": "RC-02",
@@ -1133,7 +1508,28 @@
       "plan": "P2 lát 1: đột biến ghi hiệu ứng bằng kết nối tự commit",
       "known_gaps": [
         "Hiệu ứng ngoài CSDL (HTTP, tin nhắn) vẫn là ít nhất một lần — ngoài phạm vi (docs/uar/50)"
-      ]
+      ],
+      "silk": {
+        "id": "trust.restart-continuity",
+        "version": "0.1.0",
+        "title": "Khởi động lại không mất việc",
+        "intent": "khởi động lại không mất việc bền vững trong failure model đã khai",
+        "keywords": [
+          "khởi động lại",
+          "mất việc",
+          "outbox",
+          "restart",
+          "durable job"
+        ],
+        "concepts": [
+          "restart-continuity",
+          "durable-work",
+          "outbox-delivery"
+        ],
+        "aliases": [
+          "khởi động lại mất sự kiện"
+        ]
+      }
     },
     {
       "id": "RC-03",
@@ -1199,7 +1595,29 @@
       "known_gaps": [
         "Chưa có chủ dữ liệu / epoch trong lịch sinh (đã có ở sync-inbox T12)",
         "Chưa phía GỬI bị ngắt (peer-delivery) — chỉ phía nhận"
-      ]
+      ],
+      "silk": {
+        "id": "trust.sync-recovery",
+        "version": "0.1.0",
+        "title": "Đồng bộ hội tụ sau phục hồi",
+        "intent": "phục hồi đồng bộ hội tụ đúng hợp đồng, không nhân đôi",
+        "keywords": [
+          "đồng bộ",
+          "hội tụ",
+          "gửi trùng",
+          "inbox",
+          "sync recovery",
+          "convergence"
+        ],
+        "concepts": [
+          "sync-recovery",
+          "convergence",
+          "duplicate-delivery"
+        ],
+        "aliases": [
+          "đồng bộ trùng sau khi mạng chập chờn"
+        ]
+      }
     },
     {
       "id": "SI-01",
@@ -1271,7 +1689,31 @@
       "known_gaps": [
         "runAction ngoài ngữ cảnh yêu cầu (việc nền, CLI) không gắn bizcity.tenant_id từ auth ⇒ RLS mở; cô lập chỉ còn ở repo (ca known-gap khoá hiện trạng; yêu cầu LANES §9.4)",
         "action-negative.test.mjs chạy bằng superuser (không DB_SET_ROLE) ⇒ ca \"vượt đơn vị\" ở đó chỉ chứng minh lớp repo, không chứng minh RLS"
-      ]
+      ],
+      "silk": {
+        "id": "trust.tenant-isolation",
+        "version": "0.1.0",
+        "title": "Cô lập đơn vị",
+        "intent": "không truy cập chéo đơn vị trái quyền",
+        "keywords": [
+          "đơn vị",
+          "tenant",
+          "cô lập",
+          "rls",
+          "truy cập chéo",
+          "multi tenant",
+          "isolation"
+        ],
+        "concepts": [
+          "tenant-isolation",
+          "row-level-security",
+          "cross-tenant"
+        ],
+        "aliases": [
+          "xem được dữ liệu công ty khác",
+          "lộ dữ liệu đơn vị khác"
+        ]
+      }
     },
     {
       "id": "SI-02",
@@ -1327,7 +1769,28 @@
           ]
         }
       ],
-      "plan": "P2 lát 1: đột biến khai nhầm quyền lập phiếu"
+      "plan": "P2 lát 1: đột biến khai nhầm quyền lập phiếu",
+      "silk": {
+        "id": "trust.authorization",
+        "version": "0.1.0",
+        "title": "Trái quyền không có hiệu ứng",
+        "intent": "action trái quyền bị từ chối và không có hiệu ứng",
+        "keywords": [
+          "phân quyền",
+          "quyền",
+          "từ chối",
+          "authorization",
+          "permission"
+        ],
+        "concepts": [
+          "authorization",
+          "permission-check",
+          "access-denied"
+        ],
+        "aliases": [
+          "người không có quyền vẫn duyệt được"
+        ]
+      }
     },
     {
       "id": "SI-03",
@@ -1397,7 +1860,28 @@
       "known_gaps": [
         "Đường không phiên bản (extraAuthz không truyền version) giữ vai cũ tới 15 giây — hạn chưa được chủ duyệt (ca known-limit)",
         "Chưa kiểm phiên SSO mang perms trong vé (thu hồi có hiệu lực khi vé hết hạn)"
-      ]
+      ],
+      "silk": {
+        "id": "trust.permission-revocation",
+        "version": "0.1.0",
+        "title": "Thu quyền có hiệu lực",
+        "intent": "quyền bị thu hồi không dùng được sau hạn đã duyệt",
+        "keywords": [
+          "thu hồi quyền",
+          "gỡ vai",
+          "revocation",
+          "permission revoke",
+          "cache quyền"
+        ],
+        "concepts": [
+          "permission-revocation",
+          "authz-cache",
+          "role-removal"
+        ],
+        "aliases": [
+          "đã gỡ quyền mà vẫn thao tác được"
+        ]
+      }
     },
     {
       "id": "PS-01",
@@ -1428,6 +1912,28 @@
           "bộ dữ liệu chuẩn theo cỡ đã khai"
         ],
         "since": "2026-12-16"
+      },
+      "silk": {
+        "id": "trust.latency-budget",
+        "version": "0.1.0",
+        "title": "Độ trễ trong SLO",
+        "intent": "độ trễ và tỉ lệ lỗi trong SLO cho tải và cỡ dữ liệu đã khai",
+        "keywords": [
+          "độ trễ",
+          "slo",
+          "chậm",
+          "p95",
+          "latency",
+          "performance"
+        ],
+        "concepts": [
+          "latency-budget",
+          "slo",
+          "p95"
+        ],
+        "aliases": [
+          "hệ thống chậm khi đông người"
+        ]
       }
     },
     {
@@ -1490,7 +1996,28 @@
       "known_gaps": [
         "Trần tuyệt đối số câu / action chưa được chủ duyệt — chỉ khẳng định độ dốc",
         "Chưa phủ các danh sách của app (chỉ sổ chứng từ lõi)"
-      ]
+      ],
+      "silk": {
+        "id": "trust.query-efficiency",
+        "version": "0.1.0",
+        "title": "Số câu truy vấn trong ngân sách",
+        "intent": "số câu và chi phí truy vấn theo ngân sách, không N+1",
+        "keywords": [
+          "truy vấn",
+          "n+1",
+          "số câu sql",
+          "query count",
+          "query efficiency"
+        ],
+        "concepts": [
+          "query-efficiency",
+          "n-plus-one",
+          "query-budget"
+        ],
+        "aliases": [
+          "trang danh sách chậm theo số dòng"
+        ]
+      }
     },
     {
       "id": "PS-03",
@@ -1520,6 +2047,27 @@
           "hồ sơ tải + ngắt (thời lượng ngắt, tốc độ phát) chuẩn"
         ],
         "since": "2026-12-16"
+      },
+      "silk": {
+        "id": "trust.queue-stability",
+        "version": "0.1.0",
+        "title": "Hàng đợi trong giới hạn",
+        "intent": "hàng đợi, thử lại và tài nguyên trong giới hạn; tồn đọng xả trong hạn",
+        "keywords": [
+          "hàng đợi",
+          "tồn đọng",
+          "thử lại",
+          "backlog",
+          "queue depth"
+        ],
+        "concepts": [
+          "queue-stability",
+          "backlog-drain",
+          "retry-rate"
+        ],
+        "aliases": [
+          "hàng đợi ứ không xả"
+        ]
       }
     },
     {
@@ -1589,7 +2137,29 @@
       "known_gaps": [
         "Khoá ký tạm của test, không phải khoá phát hành thật",
         "Chưa cài gói tgz đã nhận rồi so hành vi (chỉ băm + chữ ký)"
-      ]
+      ],
+      "silk": {
+        "id": "trust.artifact-integrity",
+        "version": "0.1.0",
+        "title": "Phát hành đúng artifact đã kiểm",
+        "intent": "artifact phát hành trùng digest với artifact đã kiểm và có chữ ký hợp lệ",
+        "keywords": [
+          "phát hành",
+          "chữ ký",
+          "digest",
+          "artifact",
+          "release signature",
+          "tamper"
+        ],
+        "concepts": [
+          "artifact-integrity",
+          "release-signature",
+          "digest"
+        ],
+        "aliases": [
+          "gói phát hành bị tráo"
+        ]
+      }
     },
     {
       "id": "RL-02",
@@ -1655,7 +2225,28 @@
       "plan": "P2 lát 3: đột biến bộ phán bỏ qua số ca bỏ qua",
       "known_gaps": [
         "exec giả lập biên nhận — không chạy lệnh thật của từng bước (đã có ở release-gate.test)"
-      ]
+      ],
+      "silk": {
+        "id": "trust.verification-completeness",
+        "version": "0.1.0",
+        "title": "Không bỏ qua phép kiểm bắt buộc",
+        "intent": "mọi phép kiểm bắt buộc được chạy; bỏ qua hay một phần không thành PASS",
+        "keywords": [
+          "kiểm bắt buộc",
+          "bỏ qua test",
+          "release gate",
+          "skipped test",
+          "mandatory check"
+        ],
+        "concepts": [
+          "verification-completeness",
+          "release-gate",
+          "skipped-check"
+        ],
+        "aliases": [
+          "test bị bỏ qua vẫn báo đạt"
+        ]
+      }
     },
     {
       "id": "RL-03",
@@ -1721,7 +2312,28 @@
       "plan": "P2 lát 3: đột biến kết luận theo số đếm (giữ đúng tập)",
       "known_gaps": [
         "Chưa so lượt trên hai commit khác nhau (cùng cây tạm)"
-      ]
+      ],
+      "silk": {
+        "id": "trust.regression-protection",
+        "version": "0.1.0",
+        "title": "Hồi quy đã biết không quay lại",
+        "intent": "hồi quy nghiêm trọng đã biết không tái xuất hiện trong ứng viên",
+        "keywords": [
+          "hồi quy",
+          "regression",
+          "so lượt",
+          "baseline",
+          "regression gate"
+        ],
+        "concepts": [
+          "regression-protection",
+          "baseline-compare",
+          "regression-gate"
+        ],
+        "aliases": [
+          "lỗi cũ quay lại sau khi sửa"
+        ]
+      }
     },
     {
       "id": "FP-01",
@@ -1788,7 +2400,28 @@
       "known_gaps": [
         "Chưa chạy đối chứng đỏ/xanh (đưa lỗi trở lại) cho dòng sổ — dùng fl-doi-chung.json đã có",
         "Nguyên nhân gốc xác nhận bởi người duyệt, không kiểm được bằng máy"
-      ]
+      ],
+      "silk": {
+        "id": "trust.failure-learning",
+        "version": "0.1.0",
+        "title": "Lỗi đã đóng có bảo vệ",
+        "intent": "lỗi nghiêm trọng đã đóng có nguyên nhân gốc, test hồi quy và bằng chứng",
+        "keywords": [
+          "sổ lỗi",
+          "bài học",
+          "test hồi quy",
+          "failure ledger",
+          "lesson learned"
+        ],
+        "concepts": [
+          "failure-learning",
+          "failure-ledger",
+          "regression-test"
+        ],
+        "aliases": [
+          "lỗi đã sửa nhưng không có test"
+        ]
+      }
     },
     {
       "id": "FP-02",
@@ -1865,7 +2498,29 @@
       "plan": "PILOT P1: 10 loại phép sửa sinh từ seed, đột biến bỏ kiểm băm",
       "known_gaps": [
         "Sổ cục bộ không ký: sửa manifest rồi ghi lại băm ở history.jsonl không bị phát hiện (ca known-limit). Ảnh chụp công khai cần chữ ký / CI độc lập trước khi tính mức evidence cao hơn LOCAL_REPORTED"
-      ]
+      ],
+      "silk": {
+        "id": "trust.evidence-integrity",
+        "version": "0.1.0",
+        "title": "Bằng chứng hỏng không thành PASS",
+        "intent": "bằng chứng thiếu, hỏng hay bị sửa không được nhận là PASS",
+        "keywords": [
+          "bằng chứng",
+          "sổ bằng chứng",
+          "giả mạo",
+          "evidence",
+          "evidence ledger",
+          "tamper"
+        ],
+        "concepts": [
+          "evidence-integrity",
+          "evidence-ledger",
+          "tamper-detection"
+        ],
+        "aliases": [
+          "báo đạt mà không có lượt chạy"
+        ]
+      }
     },
     {
       "id": "FP-03",
@@ -1941,7 +2596,28 @@
       "known_gaps": [
         "Kế hoạch không dùng-một-lần: chỗ lệch giống hệt quay lại trong hạn ⇒ áp lại được (known-gap, bàn giao lõi)",
         "Chưa có recipe F1 thật thứ hai; recipe thử thay recipe lõi"
-      ]
+      ],
+      "silk": {
+        "id": "trust.safe-repair",
+        "version": "0.1.0",
+        "title": "Tự sửa trong phạm vi",
+        "intent": "SelfFix chỉ sửa phạm vi được phép và kiểm lại độc lập",
+        "keywords": [
+          "tự sửa",
+          "selffix",
+          "kế hoạch sửa",
+          "repair",
+          "self repair"
+        ],
+        "concepts": [
+          "safe-repair",
+          "selffix",
+          "repair-plan"
+        ],
+        "aliases": [
+          "tự sửa nhầm dữ liệu đơn vị khác"
+        ]
+      }
     }
   ]
 }

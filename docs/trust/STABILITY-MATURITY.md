@@ -2,7 +2,7 @@
 
 <!-- SINH TỰ ĐỘNG bởi tools/stability-maturity.mjs — không sửa tay; sửa catalog ở docs/trust/stability-properties.json rồi chạy lại -->
 
-Catalog **0.5-draft** · thước đo **M0-M5 0.1-draft** (**chưa duyệt**) · cổng **NOT_CONFIGURED**.
+Catalog **0.6-draft** · thước đo **M0-M5 0.1-draft** (**chưa duyệt**) · cổng **NOT_CONFIGURED**.
 Đích: `main@204f1a2810` · node v24.15.0 · CSDL thử có · đo lúc 2026-12-16T16:27:06.688Z. Bản phát hành: **chưa đo** (chưa có lượt nào trên artifact phát hành) ⇒ UNKNOWN.
 Mức bằng chứng: **LOCAL_REPORTED** — run_id trỏ sổ bằng chứng cục bộ của máy đo (`.bizcity/evidence`, không công khai); CI GitHub không chạy. Không phải CI_VERIFIED.
 Ngân sách lượt đo: **deep** (seed: mặc định, 7, 99, 3, 20270101) · chữ ký ảnh chụp: **UNSIGNED** (`docs/trust/stability-evidence-latest.json.sig`, người ký `docs/trust/stability-signers`).
@@ -228,3 +228,4 @@ Health: PASS 26 · FAIL 0 · UNKNOWN 0 · BLOCKED 4 · N/A 0 · mức bằng ch�
 - 0.3-draft (2026-12-16): P2 lát 2: verifier SM-02, SM-03, RC-01, RC-03, BC-01, BC-02 (+ known-gap version); BC-03 BLOCKED có lý do; công cụ nhận khai blocked { reason, needs[], since }.
 - 0.4-draft (2026-12-16): P2 lát 3: verifier RL-01 (chữ ký + băm, khoá tạm), RL-02 (judgeRuns + releaseCheck đầu-cuối), RL-03 (compareRuns trên lượt thật), FP-01 (sổ lỗi + trạng thái học), FP-03 (SelfFix thật + known-gap kế hoạch không dùng-một-lần).
 - 0.5-draft (2026-12-16): P2 lát 4: verifier RS-02 (pool + pg_stat_activity), RS-03 (hai dispatcher con, chỉ một bị SIGKILL, thăm dò API), PS-02 (Bàn soi, độ dốc số câu); RS-01, PS-01, PS-03 BLOCKED có lý do (chưa có ngân sách / SLO đã duyệt). Công cụ: ngân sách --budget=quick|pr|deep, kiểm chữ ký ảnh chụp (namespace opensilk-stability). Hết P2: 30/30 có verifier hoặc BLOCKED có lý do.
+- 0.6-draft (2026-12-16): ONE-SILK lát A: mỗi thuộc tính có trường silk (mã Trust Silk trust.*, phiên bản tri thức, tiêu đề, ý định ngắn, từ khoá vi/en, concepts / aliases Neuralese) — nguồn ánh xạ duy nhất; tệp docs/silk/trust.*.silk.md SINH từ đây (tools/stability-silk.mjs), không sửa tay. Mã thuộc tính giữ nguyên.
