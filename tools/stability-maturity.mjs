@@ -15,6 +15,12 @@
  *   node tools/stability-maturity.mjs --run     chạy mọi tệp verifier (cần pnpm run build + TEST_DATABASE_URL), ghi stability-evidence-latest.json + STABILITY-MATURITY.md
  *   node tools/stability-maturity.mjs           dựng lại STABILITY-MATURITY.md từ bằng chứng đã lưu
  *   node tools/stability-maturity.mjs --check   catalog hợp lệ + bản .md khớp bản dựng lại — thoát 1 nếu sai
+ *   --budget=quick|pr|deep (với --run; mặc định pr) — [2026-12-16 10:43 PM Johnny Chu - Chu Hoàng Anh] STAB-P2 lát 4:
+ *     quick  chỉ ca positive + negative, một seed, KHÔNG ghi bằng chứng (kiểm nhanh trước commit)
+ *     pr     mọi vai, seed mặc định của từng tệp, ghi bằng chứng (mức dùng cho PR)
+ *     deep   mọi vai × 5 seed (STAB_SEED), mỗi seed một lượt sổ bằng chứng; một ca hỏng ở BẤT KỲ seed nào ⇒ ca đó hỏng
+ *   Chữ ký ảnh chụp: docs/trust/stability-evidence-latest.json.sig (ssh-keygen -Y sign, namespace opensilk-stability, người ký trong docs/trust/stability-signers).
+ *     Công cụ chỉ KIỂM, không ký (khoá ở người chủ); --run xoá chữ ký cũ vì bằng chứng đã đổi. VERIFIED ⇒ mức LOCAL_SIGNED, còn lại LOCAL_REPORTED.
  */
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
@@ -27,6 +33,31 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CATALOG = 'docs/trust/stability-properties.json';
 const EVIDENCE = 'docs/trust/stability-evidence-latest.json';
 const OUT = 'docs/trust/STABILITY-MATURITY.md';
+const SIG = `${EVIDENCE}.sig`; const SIGNERS = 'docs/trust/stability-signers';
+export const SIG_NAMESPACE = 'opensilk-stability'; export const SIG_PRINCIPAL = 'hoanganh8389';
+// [2026-12-16 10:43 PM Johnny Chu - Chu Hoàng Anh] STAB-P2 lát 4 — ba mức ngân sách chạy; seed DEEP cố định (tất định, chạy lại được), seed đầu = mặc định của tệp (không đặt STAB_SEED)
+export const BUDGETS = Object.freeze({
+  quick: { roles: ['positive', 'negative'], seeds: [null], persist: false },
+  pr: { roles: ['positive', 'systematic', 'negative', 'limit'], seeds: [null], persist: true },
+  deep: { roles: ['positive', 'systematic', 'negative', 'limit'], seeds: [null, 7, 99, 3, 20270101], persist: true },
+});
+/** Gộp kết quả nhiều seed của một tệp: ca hỏng / bỏ qua ở bất kỳ seed nào thắng; ca thiếu ở một seed ⇒ không PASS. */
+export function mergeSeedRuns(runs) {
+  if (runs.length === 1) return runs[0].tests;
+  const rank = { fail: 3, skip: 2, todo: 2, pass: 1 }; const names = [...new Set(runs.flatMap((r) => r.tests.map((t) => t.name)))];
+  return names.map((name) => {
+    const st = runs.map((r) => r.tests.find((t) => t.name === name)?.status ?? 'skip');
+    return { name, status: st.reduce((a, b) => ((rank[b] ?? 3) > (rank[a] ?? 3) ? b : a)) };
+  });
+}
+/** Trạng thái chữ ký ảnh chụp. Không có .sig ⇒ UNSIGNED; tệp người ký chưa có khoá ⇒ NO_SIGNERS; không có ssh-keygen ⇒ UNKNOWN. */
+export function snapshotSignature({ evidenceFile, sigFile, signersFile, exec = spawnSync }) {
+  if (!existsSync(sigFile)) return 'UNSIGNED';
+  if (!existsSync(signersFile) || !readFileSync(signersFile, 'utf8').split(/\r?\n/).some((l) => l.trim() && !l.trim().startsWith('#'))) return 'NO_SIGNERS';
+  const r = exec('ssh-keygen', ['-Y', 'verify', '-f', signersFile, '-I', SIG_PRINCIPAL, '-n', SIG_NAMESPACE, '-s', sigFile], { input: readFileSync(evidenceFile), encoding: 'utf8' });
+  if (r.error) return 'UNKNOWN';
+  return r.status === 0 ? 'VERIFIED' : 'BAD_SIGNATURE';
+}
 export const ROLES = ['positive', 'systematic', 'negative', 'limit'];
 export const HEALTH = ['PASS', 'FAIL', 'UNKNOWN', 'BLOCKED', 'N/A'];
 
@@ -96,7 +127,7 @@ export function score(results) {
 }
 
 /** Markdown người đọc, tất định từ catalog + bằng chứng. */
-export function render(cat, evidence, current) {
+export function render(cat, evidence, current, signature = 'UNSIGNED') {
   const res = cat.properties.map((p) => propertyResult(p, evidence, current));
   const all = score(res);
   const counts = Object.fromEntries(HEALTH.map((h) => [h, res.filter((x) => x.health === h).length]));
@@ -108,7 +139,8 @@ export function render(cat, evidence, current) {
     '<!-- SINH TỰ ĐỘNG bởi tools/stability-maturity.mjs — không sửa tay; sửa catalog ở docs/trust/stability-properties.json rồi chạy lại -->', '',
     `Catalog **${cat.version}** · thước đo **${cat.rubric.version}** (${cat.rubric.approved ? 'chủ đã duyệt' : '**chưa duyệt**'}) · cổng **${cat.rubric.gate}**.`,
     `Đích: ${evidence ? `\`main@${evidence.commit.slice(0, 10)}\`${evidence.dirty ? ' (cây làm việc có thay đổi chưa commit lúc đo)' : ''} · node ${evidence.node} · CSDL thử ${evidence.db ? 'có' : '**không**'} · đo lúc ${evidence.at}` : '**chưa đo** — chạy `node tools/stability-maturity.mjs --run`'}. Bản phát hành: **chưa đo** (chưa có lượt nào trên artifact phát hành) ⇒ UNKNOWN.`,
-    `Mức bằng chứng: **LOCAL_REPORTED** — run_id trỏ sổ bằng chứng cục bộ của máy đo (\`.bizcity/evidence\`, không công khai); CI GitHub không chạy. Không phải CI_VERIFIED.`, '',
+    `Mức bằng chứng: **${signature === 'VERIFIED' ? 'LOCAL_SIGNED' : 'LOCAL_REPORTED'}** — run_id trỏ sổ bằng chứng cục bộ của máy đo (\`.bizcity/evidence\`, không công khai); CI GitHub không chạy. Không phải CI_VERIFIED.`,
+    `Ngân sách lượt đo: **${evidence?.budget ?? 'pr'}**${evidence?.seeds ? ` (seed: ${evidence.seeds.map((x) => x ?? 'mặc định').join(', ')})` : ''} · chữ ký ảnh chụp: **${signature}** (\`${SIG}\`, người ký \`${SIGNERS}\`).`, '',
     'Stability Maturity KHÔNG phải Trust Score và không đổi trọng số T01–T09. Mức phản ánh độ kiểm chứng, không phải xác suất không có lỗi.', '',
     `**Maturity ${r1(all.maturity)} / 100 · Ready ${r1(all.ready)} / 100 · có kết quả hợp lệ ${all.coverage} / ${all.n} · cổng ${cat.rubric.gate}**`, '',
     `Health: PASS ${counts.PASS} · FAIL ${counts.FAIL} · UNKNOWN ${counts.UNKNOWN} · BLOCKED ${counts.BLOCKED} · N/A ${counts['N/A']} · mức bằng chứng chờ duyệt: ${res.filter((x) => !x.level && x.proven).map((x) => `${x.id} (M${x.proven})`).join(', ') || 'không'}`, '',
@@ -142,32 +174,48 @@ if (isMain) {
   if (bad.length) { for (const b of bad) console.log(`✗ ${b}`); console.log('KẾT LUẬN: KHÔNG ĐẠT (catalog sai)'); process.exit(1); }
   const current = (f) => (existsSync(path.join(ROOT, f)) ? sha256(readFileSync(path.join(ROOT, f))) : null);
   let evidence = existsSync(path.join(ROOT, EVIDENCE)) ? JSON.parse(readFileSync(path.join(ROOT, EVIDENCE), 'utf8')) : null;
+  const budgetName = (process.argv.find((a) => a.startsWith('--budget=')) ?? '--budget=pr').slice(9);
+  const budget = BUDGETS[budgetName];
+  if (!budget) { console.log(`✗ --budget=${budgetName}: chỉ nhận ${Object.keys(BUDGETS).join(' | ')}`); process.exit(1); }
   if (process.argv.includes('--run')) {
     const { recordCommand } = await import(pathToFileURL(path.join(ROOT, 'packages/testing/dist/evidence/index.js')).href);
     const git = (...a) => spawnSync('git', a, { cwd: ROOT, encoding: 'utf8' }).stdout.trim();
     const dirty = git('status', '--porcelain').split(/\r?\n/).filter((l) => l.trim() && !/docs\/trust\/(STABILITY-MATURITY\.md|stability-evidence-latest\.json)$/.test(l.trim())).length > 0;
     const before = evidence ? Object.fromEntries(cat.properties.map((p) => { const x = propertyResult(p, evidence, current); return [p.id, { level: x.level, health: x.health }]; })) : null;
-    const next = { tool: 'tools/stability-maturity.mjs', catalog: cat.version, rubric: cat.rubric.version, commit: git('rev-parse', 'HEAD'), dirty, node: process.version, db: !!process.env.TEST_DATABASE_URL, at: new Date().toISOString(), files: {},
+    const next = { tool: 'tools/stability-maturity.mjs', budget: budgetName, ...(budget.seeds.length > 1 ? { seeds: budget.seeds } : {}), catalog: cat.version, rubric: cat.rubric.version, commit: git('rev-parse', 'HEAD'), dirty, node: process.version, db: !!process.env.TEST_DATABASE_URL, at: new Date().toISOString(), files: {},
       ...(before ? { previous: { at: evidence.at, commit: evidence.commit, levels: before } } : {}) };
     const files = [...new Set(cat.properties.flatMap((p) => (p.verifiers ?? []).map((v) => v.file)))].sort();
     const tmp = mkdtempSync(path.join(tmpdir(), 'stab-run-'));
     try {
+      const pattern = budget.roles.length < ROLES.length ? budget.roles.flatMap((role) => ['--test-name-pattern', `^STAB [A-Z]{2}-0[1-3] ${role}`]) : [];
       for (const [i, f] of files.entries()) {
-        const tap = path.join(tmp, `${i}.tap`); const junit = path.join(tmp, `${i}.xml`);
-        // Một lượt sổ bằng chứng thật cho mỗi tệp verifier: JUnit ⇒ số ca của lượt; TAP ⇒ tên ca để chọn theo verifier.
-        const r = await recordCommand({
-          argv: [process.execPath, '--test', '--test-concurrency=1', '--test-reporter=tap', `--test-reporter-destination=${tap}`, '--test-reporter=junit', `--test-reporter-destination=${junit}`, f],
-          root: path.join(ROOT, '.bizcity', 'evidence'), cwd: ROOT, repo: 'open-silk', kind: 'test', scope: { mode: 'full', name: `stability:${f}` }, reportFile: junit, toolVersion: cat.version, echo: false,
-        });
-        const tests = existsSync(tap) ? parseTap(readFileSync(tap, 'utf8')) : [];
-        next.files[f] = { sha: current(f), exit: r.exitCode ?? -1, run_id: r.run_id, run_status: r.status, tests };
-        console.log(`  ${r.status === 'PASS' ? '✓' : '✗'} ${f} — ${tests.length} ca · lượt ${r.run_id} ${r.status}`);
+        const runs = [];
+        for (const seed of budget.seeds) {
+          const tap = path.join(tmp, `${i}-${runs.length}.tap`); const junit = path.join(tmp, `${i}-${runs.length}.xml`);
+          if (seed === null) delete process.env.STAB_SEED; else process.env.STAB_SEED = String(seed); // tiến trình test kế thừa môi trường
+          // Một lượt sổ bằng chứng thật cho mỗi tệp × seed: JUnit ⇒ số ca của lượt; TAP ⇒ tên ca để chọn theo verifier.
+          const r = await recordCommand({
+            argv: [process.execPath, '--test', '--test-concurrency=1', ...pattern, '--test-reporter=tap', `--test-reporter-destination=${tap}`, '--test-reporter=junit', `--test-reporter-destination=${junit}`, f],
+            root: path.join(ROOT, '.bizcity', 'evidence'), cwd: ROOT, repo: 'open-silk', kind: 'test', scope: { mode: budget.roles.length < ROLES.length ? 'partial' : 'full', name: `stability:${budgetName}:${f}` }, reportFile: junit, toolVersion: cat.version, echo: false,
+          });
+          runs.push({ seed, run_id: r.run_id, run_status: r.status, exit: r.exitCode ?? -1, tests: existsSync(tap) ? parseTap(readFileSync(tap, 'utf8')) : [] });
+        }
+        delete process.env.STAB_SEED;
+        const tests = mergeSeedRuns(runs); const worst = runs.find((x) => x.run_status !== 'PASS') ?? runs[0];
+        next.files[f] = { sha: current(f), exit: worst.exit, run_id: worst.run_id, run_status: worst.run_status, tests, ...(runs.length > 1 ? { seed_runs: runs.map(({ seed, run_id, run_status }) => ({ seed, run_id, run_status })) } : {}) };
+        console.log(`  ${worst.run_status === 'PASS' ? '✓' : '✗'} ${f} — ${tests.length} ca · ${runs.map((x) => `lượt ${x.run_id} ${x.run_status}`).join(' · ')}`);
       }
     } finally { rmSync(tmp, { recursive: true, force: true }); }
+    if (!budget.persist) {
+      const bad = Object.entries(next.files).filter(([, e]) => e.run_status !== 'PASS');
+      console.log(`stability --budget=${budgetName}: ${files.length - bad.length}/${files.length} tệp PASS — không ghi bằng chứng (chỉ một phần vai)`); process.exit(bad.length ? 1 : 0);
+    }
     evidence = next;
     writeFileSync(path.join(ROOT, EVIDENCE), JSON.stringify(evidence, null, 2) + '\n');
+    rmSync(path.join(ROOT, SIG), { force: true }); // bằng chứng đã đổi ⇒ chữ ký cũ không còn đúng
   }
-  const md = render(cat, evidence, current);
+  const signature = evidence ? snapshotSignature({ evidenceFile: path.join(ROOT, EVIDENCE), sigFile: path.join(ROOT, SIG), signersFile: path.join(ROOT, SIGNERS) }) : 'UNSIGNED';
+  const md = render(cat, evidence, current, signature);
   if (process.argv.includes('--check')) {
     const have = existsSync(path.join(ROOT, OUT)) ? readFileSync(path.join(ROOT, OUT), 'utf8') : '';
     if (have !== md) { console.log(`✗ ${OUT} khác bản dựng lại (sửa tay, hoặc catalog / test đổi sau lần đo) — chạy: node tools/stability-maturity.mjs${evidence ? '' : ' --run'}`); console.log('KẾT LUẬN: KHÔNG ĐẠT'); process.exit(1); }

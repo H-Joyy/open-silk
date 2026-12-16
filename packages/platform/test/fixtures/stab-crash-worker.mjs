@@ -1,6 +1,9 @@
 // [2026-12-16 10:05 PM Johnny Chu - Chu Hoàng Anh] STAB-P2 DI-01 / RC-02 (lane I) — tiến trình con bị giết thật (SIGKILL) cho stab-crash-durability.test.mjs. Chỉ dùng trong test.
 //   STAB_MODE=emit     phát STAB_N sự kiện, mỗi sự kiện một giao dịch; in "ACK <i>" SAU commit (đột biến STAB_MUTANT=1: in TRƯỚC commit rồi nghỉ trong giao dịch).
 //   STAB_MODE=dispatch giao sự kiện cho subscriber 'stab.rc02' lặp tới khi bị giết; handler ghi hiệu ứng qua ctx.tx rồi nghỉ (đột biến: ghi qua kết nối tự commit).
+//   STAB_MODE=dispatch-rs03 (RS-03) giao cho 'stab.rs03': sự kiện độc (data.poison) ném lỗi; còn lại ghi hiệu ứng qua ctx.tx. Đột biến STAB_MUTANT=1: đánh dấu "đã nhận"
+//     bằng kết nối tự commit trước khi làm, gặp dấu của tiến trình khác thì từ chối ⇒ bản bị giết để lại dấu không bao giờ gỡ.
+//   [2026-12-16 10:38 PM Johnny Chu - Chu Hoàng Anh] STAB-P2 RS-03 — thêm chế độ dispatch-rs03.
 //   Lịch nghỉ sinh từ STAB_SEED. In "READY" khi sẵn sàng.
 const { emitEvent, defineSubscriber, registerSubscribers, dispatchOnce } = await import('../../dist/core/events.js');
 const { db } = await import('../../dist/db/client.js');
@@ -36,6 +39,26 @@ if (mode === 'emit') {
   out('READY');
   for (;;) {
     const res = await dispatchOnce({ tenantId, consumers: ['stab.rc02'], limit: 5 });
+    if (res.done + res.failed + res.dead === 0) await sleep(20);
+  }
+} else if (mode === 'dispatch-rs03') {
+  registerSubscribers([defineSubscriber({
+    id: 'stab.rs03', module: 'stab', on: ['stab.rs03.da-tao'], retry: { maxAttempts: 3, baseDelayMs: 0, maxDelayMs: 0 },
+    async handle(ctx, e) {
+      if (e.data?.poison) throw new Error('stab-rs03 sự kiện độc');
+      if (mutant) {
+        await sql`INSERT INTO stab_rs03_claims (event_id, pid) VALUES (${e.id}::uuid, ${process.pid}) ON CONFLICT (event_id) DO NOTHING`.execute(db);
+        const owner = (await sql`SELECT pid FROM stab_rs03_claims WHERE event_id = ${e.id}::uuid`.execute(db)).rows[0]?.pid;
+        if (owner !== process.pid) throw new Error('stab-rs03 đã có tiến trình khác nhận');
+        await sleep(30 + Math.floor(r() * 50)); // đột biến giữ dấu trong lúc làm việc dài
+      }
+      await sql`INSERT INTO stab_rs03_effects (event_id, pid) VALUES (${e.id}::uuid, ${process.pid})`.execute(ctx.tx);
+      await sleep(5 + Math.floor(r() * 30));
+    },
+  })]);
+  out('READY');
+  for (;;) {
+    const res = await dispatchOnce({ tenantId, consumers: ['stab.rs03'], limit: 3 });
     if (res.done + res.failed + res.dead === 0) await sleep(20);
   }
 }

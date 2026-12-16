@@ -2,15 +2,16 @@
 
 <!-- SINH TỰ ĐỘNG bởi tools/stability-maturity.mjs — không sửa tay; sửa catalog ở docs/trust/stability-properties.json rồi chạy lại -->
 
-Catalog **0.4-draft** · thước đo **M0-M5 0.1-draft** (**chưa duyệt**) · cổng **NOT_CONFIGURED**.
+Catalog **0.5-draft** · thước đo **M0-M5 0.1-draft** (**chưa duyệt**) · cổng **NOT_CONFIGURED**.
 Đích: `main@221670cc2e` · node v24.15.0 · CSDL thử có · đo lúc 2026-12-16T15:31:48.874Z. Bản phát hành: **chưa đo** (chưa có lượt nào trên artifact phát hành) ⇒ UNKNOWN.
 Mức bằng chứng: **LOCAL_REPORTED** — run_id trỏ sổ bằng chứng cục bộ của máy đo (`.bizcity/evidence`, không công khai); CI GitHub không chạy. Không phải CI_VERIFIED.
+Ngân sách lượt đo: **pr** · chữ ký ảnh chụp: **UNSIGNED** (`docs/trust/stability-evidence-latest.json.sig`, người ký `docs/trust/stability-signers`).
 
 Stability Maturity KHÔNG phải Trust Score và không đổi trọng số T01–T09. Mức phản ánh độ kiểm chứng, không phải xác suất không có lỗi.
 
 **Maturity 0.0 / 100 · Ready 0.0 / 100 · có kết quả hợp lệ 23 / 30 · cổng NOT_CONFIGURED**
 
-Health: PASS 23 · FAIL 0 · UNKNOWN 6 · BLOCKED 1 · N/A 0 · mức bằng chứng chờ duyệt: DI-01 (M3), DI-02 (M3), DI-03 (M3), TS-01 (M3), TS-02 (M3), TS-03 (M3), BC-01 (M3), BC-02 (M3), SM-01 (M3), SM-02 (M3), SM-03 (M3), RC-01 (M3), RC-02 (M3), RC-03 (M3), SI-01 (M3), SI-02 (M3), SI-03 (M3), RL-01 (M3), RL-02 (M3), RL-03 (M3), FP-01 (M3), FP-02 (M3), FP-03 (M3)
+Health: PASS 23 · FAIL 0 · UNKNOWN 3 · BLOCKED 4 · N/A 0 · mức bằng chứng chờ duyệt: DI-01 (M3), DI-02 (M3), DI-03 (M3), TS-01 (M3), TS-02 (M3), TS-03 (M3), BC-01 (M3), BC-02 (M3), SM-01 (M3), SM-02 (M3), SM-03 (M3), RC-01 (M3), RC-02 (M3), RC-03 (M3), SI-01 (M3), SI-02 (M3), SI-03 (M3), RL-01 (M3), RL-02 (M3), RL-03 (M3), FP-01 (M3), FP-02 (M3), FP-03 (M3)
 
 ## 10 nhóm
 
@@ -18,12 +19,12 @@ Health: PASS 23 · FAIL 0 · UNKNOWN 6 · BLOCKED 1 · N/A 0 · mức bằng ch�
 |---|---|---:|---:|---:|---|
 | DI Data Integrity | T02 | 0.0 | 0.0 | 3 / 3 | DI-01 M0 PASS · DI-02 M0 PASS · DI-03 M0 PASS |
 | TS Transaction Safety | T02, T06 | 0.0 | 0.0 | 3 / 3 | TS-01 M0 PASS · TS-02 M0 PASS · TS-03 M0 PASS |
-| RS Runtime Stability | T07 | 0.0 | 0.0 | 0 / 3 | RS-01 M0 UNKNOWN · RS-02 M0 UNKNOWN · RS-03 M0 UNKNOWN |
+| RS Runtime Stability | T07 | 0.0 | 0.0 | 0 / 3 | RS-01 M0 BLOCKED · RS-02 M0 UNKNOWN · RS-03 M0 UNKNOWN |
 | BC Backward Compatibility | T01, T04 | 0.0 | 0.0 | 2 / 3 | BC-01 M0 PASS · BC-02 M0 PASS · BC-03 M0 BLOCKED |
 | SM Safe Migration | T05 | 0.0 | 0.0 | 3 / 3 | SM-01 M0 PASS · SM-02 M0 PASS · SM-03 M0 PASS |
 | RC Recovery | T05, T06 | 0.0 | 0.0 | 3 / 3 | RC-01 M0 PASS · RC-02 M0 PASS · RC-03 M0 PASS |
 | SI Security & Isolation | T03 | 0.0 | 0.0 | 3 / 3 | SI-01 M0 PASS · SI-02 M0 PASS · SI-03 M0 PASS |
-| PS Performance Stability | T02, T07 | 0.0 | 0.0 | 0 / 3 | PS-01 M0 UNKNOWN · PS-02 M0 UNKNOWN · PS-03 M0 UNKNOWN |
+| PS Performance Stability | T02, T07 | 0.0 | 0.0 | 0 / 3 | PS-01 M0 BLOCKED · PS-02 M0 UNKNOWN · PS-03 M0 BLOCKED |
 | RL Release Stability | T04, T09 | 0.0 | 0.0 | 3 / 3 | RL-01 M0 PASS · RL-02 M0 PASS · RL-03 M0 PASS |
 | FP Failure Prevention | T07, T08, T09 | 0.0 | 0.0 | 3 / 3 | FP-01 M0 PASS · FP-02 M0 PASS · FP-03 M0 PASS |
 
@@ -37,9 +38,9 @@ Health: PASS 23 · FAIL 0 · UNKNOWN 6 · BLOCKED 1 · N/A 0 · mức bằng ch�
 | `TS-01` Giao dịch bị huỷ không để lại hiệu ứng nào thuộc giao dịch đó | M0 | M3 | PASS | chưa | REUSE | = | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
 | `TS-02` Thao tác đồng thời không phá bất biến / chuyển trạng thái được bảo vệ | M0 | M3 | PASS | chưa | EXTEND | = | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
 | `TS-03` Thử lại sau lỗi / hết giờ / sập không nhân đôi hiệu ứng nghiệp vụ | M0 | M3 | PASS | chưa | REUSE | = | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
-| `RS-01` Heap / RSS không tăng ngoài ngân sách đã duyệt trong tải và thời lượng xác định | M0 | M0 | UNKNOWN | chưa | NEW | = | cần verifier positive + oracle độc lập + phạm vi |
-| `RS-02` Kết nối / cursor / handle trở về mức đã định sau khi lặng; không cạn pool | M0 | M0 | UNKNOWN | chưa | NEW | = | cần verifier positive + oracle độc lập + phạm vi |
-| `RS-03` Worker sập được cô lập; việc bền vững xử lý theo chính sách sau khởi động lại | M0 | M0 | UNKNOWN | chưa | EXTEND | = | cần verifier positive + oracle độc lập + phạm vi |
+| `RS-01` Heap / RSS không tăng ngoài ngân sách đã duyệt trong tải và thời lượng xác định | M0 | M0 | BLOCKED | chưa | NEW | 0/UNKNOWN → 0/BLOCKED | BLOCKED: chưa có ngân sách heap / RSS đã duyệt cho tải và thời lượng xác định; đo xu hướng mà không có ngân sách thì không có oracle — cần: chủ duyệt ngân sách heap / RSS theo hồ sơ tải; máy đo cố định (cùng cấu hình) để so giữa các lượt; hồ sơ tải chuẩn (số yêu cầu, thời lượng, cỡ dữ liệu) |
+| `RS-02` Kết nối / cursor / handle trở về mức đã định sau khi lặng; không cạn pool | M0 | M0 | UNKNOWN | chưa | NEW | = | verifier positive chưa PASS trên đích |
+| `RS-03` Worker sập được cô lập; việc bền vững xử lý theo chính sách sau khởi động lại | M0 | M0 | UNKNOWN | chưa | EXTEND | = | verifier positive chưa PASS trên đích |
 | `BC-01` Hành vi API công khai tương thích với cặp phiên bản đã tuyên bố, trừ thay đổi đã duyệt | M0 | M3 | PASS | chưa | EXTEND | = | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
 | `BC-02` Payload sự kiện phiên bản được hỗ trợ cho kết quả đúng; phiên bản không hỗ trợ bị từ chối rõ | M0 | M3 | PASS | chưa | EXTEND | = | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
 | `BC-03` App đã chứng nhận qua smoke runtime / nghiệp vụ khi dùng artifact lõi tương thích | M0 | M0 | BLOCKED | chưa | EXTEND | = | BLOCKED: chứng nhận app cần chạy smoke nghiệp vụ của app thật (open-ketoan, open-cake) trên CSDL có dữ liệu, ghim đúng artifact lõi; repo app thuộc lane khác và chưa có bộ smoke dữ liệu được chủ duyệt — cần: chủ duyệt danh sách app được chứng nhận + bộ smoke dữ liệu; môi trường có repo app (OPENSILK_KETOAN_DIR, OPENSILK_CAKE_DIR) + CSDL dữ liệu mẫu; T04.matrix-* chạy --strict trên cùng artifact |
@@ -52,9 +53,9 @@ Health: PASS 23 · FAIL 0 · UNKNOWN 6 · BLOCKED 1 · N/A 0 · mức bằng ch�
 | `SI-01` Đơn vị không đọc / ghi được đối tượng của đơn vị khác ngoài quyền chia sẻ tường minh | M0 | M3 | PASS | chưa | REUSE | = | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
 | `SI-02` Action không được cấp quyền bị từ chối và không có hiệu ứng | M0 | M3 | PASS | chưa | REUSE | = | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
 | `SI-03` Quyền bị thu hồi không dùng được sau hạn thu hồi đã duyệt | M0 | M3 | PASS | chưa | EXTEND | = | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
-| `PS-01` Độ trễ / tỉ lệ lỗi trong SLO cho tải, máy và cỡ dữ liệu đã khai | M0 | M0 | UNKNOWN | chưa | NEW | = | cần verifier positive + oracle độc lập + phạm vi |
-| `PS-02` Số câu / chi phí truy vấn tăng theo ngân sách đã duyệt, không N+1 ngoài dự kiến | M0 | M0 | UNKNOWN | chưa | EXTEND | = | cần verifier positive + oracle độc lập + phạm vi |
-| `PS-03` Độ sâu hàng đợi, tỉ lệ thử lại, tài nguyên trong ngân sách; tồn đọng xả trong hạn sau phục hồi | M0 | M0 | UNKNOWN | chưa | EXTEND | = | cần verifier positive + oracle độc lập + phạm vi |
+| `PS-01` Độ trễ / tỉ lệ lỗi trong SLO cho tải, máy và cỡ dữ liệu đã khai | M0 | M0 | BLOCKED | chưa | NEW | 0/UNKNOWN → 0/BLOCKED | BLOCKED: chưa có SLO độ trễ / tỉ lệ lỗi đã duyệt, chưa có máy tải và cỡ dữ liệu chuẩn; p95 / p99 trên máy dev không phải bằng chứng — cần: chủ duyệt SLO (p95, p99, tỉ lệ lỗi) theo hồ sơ tải; môi trường đo cách ly có cấu hình cố định; bộ dữ liệu chuẩn theo cỡ đã khai |
+| `PS-02` Số câu / chi phí truy vấn tăng theo ngân sách đã duyệt, không N+1 ngoài dự kiến | M0 | M0 | UNKNOWN | chưa | EXTEND | = | verifier positive chưa PASS trên đích |
+| `PS-03` Độ sâu hàng đợi, tỉ lệ thử lại, tài nguyên trong ngân sách; tồn đọng xả trong hạn sau phục hồi | M0 | M0 | BLOCKED | chưa | EXTEND | 0/UNKNOWN → 0/BLOCKED | BLOCKED: chưa có ngân sách độ sâu hàng đợi / tỉ lệ thử lại / hạn xả tồn đọng đã duyệt; phần "việc bền vững xử lý sau phục hồi" đã có ở RC-02 / RS-03 — cần: chủ duyệt ngân sách hàng đợi + hạn xả theo tải; hồ sơ tải + ngắt (thời lượng ngắt, tốc độ phát) chuẩn |
 | `RL-01` Artifact phát hành trùng digest với artifact đã chạy kiểm bắt buộc, chữ ký hợp lệ | M0 | M3 | PASS | chưa | EXTEND | 0/UNKNOWN → 0/PASS | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
 | `RL-02` Mọi phép kiểm bắt buộc được chạy và có bằng chứng hợp lệ; bỏ qua / một phần / rỗng không thành PASS đủ | M0 | M3 | PASS | chưa | REUSE | 0/UNKNOWN → 0/PASS | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
 | `RL-03` Hồi quy nghiêm trọng đã biết không tái xuất hiện trong ứng viên thuộc phạm vi chứng nhận | M0 | M3 | PASS | chưa | REUSE | 0/UNKNOWN → 0/PASS | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
@@ -84,6 +85,12 @@ Health: PASS 23 · FAIL 0 · UNKNOWN 6 · BLOCKED 1 · N/A 0 · mức bằng ch�
 | TS-03 | positive | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | TS-03 | systematic | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | TS-03 | negative | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
+| RS-02 | positive | UNKNOWN | chưa chạy |
+| RS-02 | systematic | UNKNOWN | chưa chạy |
+| RS-02 | negative | UNKNOWN | chưa chạy |
+| RS-03 | positive | UNKNOWN | chưa chạy |
+| RS-03 | systematic | UNKNOWN | chưa chạy |
+| RS-03 | negative | UNKNOWN | chưa chạy |
 | BC-01 | positive | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | BC-01 | systematic | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | BC-01 | negative | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
@@ -120,6 +127,9 @@ Health: PASS 23 · FAIL 0 · UNKNOWN 6 · BLOCKED 1 · N/A 0 · mức bằng ch�
 | SI-03 | systematic | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | SI-03 | negative | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | SI-03 | limit | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
+| PS-02 | positive | UNKNOWN | chưa chạy |
+| PS-02 | systematic | UNKNOWN | chưa chạy |
+| PS-02 | negative | UNKNOWN | chưa chạy |
 | RL-01 | positive | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | RL-01 | systematic | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | RL-01 | negative | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
@@ -168,7 +178,10 @@ Health: PASS 23 · FAIL 0 · UNKNOWN 6 · BLOCKED 1 · N/A 0 · mức bằng ch�
 
 | ID | Lý do | Cần | Từ |
 |---|---|---|---|
+| RS-01 | chưa có ngân sách heap / RSS đã duyệt cho tải và thời lượng xác định; đo xu hướng mà không có ngân sách thì không có oracle | chủ duyệt ngân sách heap / RSS theo hồ sơ tải; máy đo cố định (cùng cấu hình) để so giữa các lượt; hồ sơ tải chuẩn (số yêu cầu, thời lượng, cỡ dữ liệu) | 2026-12-16 |
 | BC-03 | chứng nhận app cần chạy smoke nghiệp vụ của app thật (open-ketoan, open-cake) trên CSDL có dữ liệu, ghim đúng artifact lõi; repo app thuộc lane khác và chưa có bộ smoke dữ liệu được chủ duyệt | chủ duyệt danh sách app được chứng nhận + bộ smoke dữ liệu; môi trường có repo app (OPENSILK_KETOAN_DIR, OPENSILK_CAKE_DIR) + CSDL dữ liệu mẫu; T04.matrix-* chạy --strict trên cùng artifact | 2026-12-16 |
+| PS-01 | chưa có SLO độ trễ / tỉ lệ lỗi đã duyệt, chưa có máy tải và cỡ dữ liệu chuẩn; p95 / p99 trên máy dev không phải bằng chứng | chủ duyệt SLO (p95, p99, tỉ lệ lỗi) theo hồ sơ tải; môi trường đo cách ly có cấu hình cố định; bộ dữ liệu chuẩn theo cỡ đã khai | 2026-12-16 |
+| PS-03 | chưa có ngân sách độ sâu hàng đợi / tỉ lệ thử lại / hạn xả tồn đọng đã duyệt; phần "việc bền vững xử lý sau phục hồi" đã có ở RC-02 / RS-03 | chủ duyệt ngân sách hàng đợi + hạn xả theo tải; hồ sơ tải + ngắt (thời lượng ngắt, tốc độ phát) chuẩn | 2026-12-16 |
 
 ## Giới hạn đã biết (không tính PASS cho phần này)
 
@@ -176,6 +189,10 @@ Health: PASS 23 · FAIL 0 · UNKNOWN 6 · BLOCKED 1 · N/A 0 · mức bằng ch�
 - `DI-01` Không kiểm sập Postgres / mất đĩa (cần môi trường riêng; RC-01 lo sao lưu)
 - `DI-03` Chỉ tiền 0 chữ số lẻ, số tới 10^12; chưa sinh tiền nhiều chữ số lẻ / ngoại tệ
 - `DI-03` Dòng âm hợp lệ theo R-MONEY-11 (giảm giá); oracle ban đầu sai ở điểm này và đã sửa theo hợp đồng
+- `RS-02` Chưa huỷ yêu cầu từ phía khách (đóng socket HTTP giữa chừng) — chỉ lỗi và hết giờ phía CSDL
+- `RS-02` Chưa đo cursor / handle tệp — chỉ kết nối CSDL
+- `RS-03` Tiến trình API là tiến trình cha cùng máy, không phải máy chủ HTTP thật dưới tải
+- `RS-03` Chưa giết B / cả hai cùng lúc (đã có ở RC-02: một dispatcher bị giết lặp)
 - `BC-01` Chỉ mức CHỮ KÝ; hành vi khác nhau giữa hai bản cùng chữ ký cần chạy song song hai bản (tools/dien-tap/do-api.mjs) — chưa chạy
 - `BC-02` Sổ nhận chọn handler theo type, KHÔNG theo version: gói version 2 của loại đã biết vào handler version 1 (ca known-gap; yêu cầu LANES §9.4)
 - `SM-03` Chỉ đường tiến tiếp (sửa tệp); khôi phục bằng sao lưu thuộc RC-01
@@ -189,6 +206,8 @@ Health: PASS 23 · FAIL 0 · UNKNOWN 6 · BLOCKED 1 · N/A 0 · mức bằng ch�
 - `SI-01` action-negative.test.mjs chạy bằng superuser (không DB_SET_ROLE) ⇒ ca "vượt đơn vị" ở đó chỉ chứng minh lớp repo, không chứng minh RLS
 - `SI-03` Đường không phiên bản (extraAuthz không truyền version) giữ vai cũ tới 15 giây — hạn chưa được chủ duyệt (ca known-limit)
 - `SI-03` Chưa kiểm phiên SSO mang perms trong vé (thu hồi có hiệu lực khi vé hết hạn)
+- `PS-02` Trần tuyệt đối số câu / action chưa được chủ duyệt — chỉ khẳng định độ dốc
+- `PS-02` Chưa phủ các danh sách của app (chỉ sổ chứng từ lõi)
 - `RL-01` Khoá ký tạm của test, không phải khoá phát hành thật
 - `RL-01` Chưa cài gói tgz đã nhận rồi so hành vi (chỉ băm + chữ ký)
 - `RL-02` exec giả lập biên nhận — không chạy lệnh thật của từng bước (đã có ở release-gate.test)
@@ -205,3 +224,4 @@ Health: PASS 23 · FAIL 0 · UNKNOWN 6 · BLOCKED 1 · N/A 0 · mức bằng ch�
 - 0.2-draft (2026-12-16): P2 lát 1: verifier ba vai cho DI-01, DI-02, DI-03, TS-02, SI-02, SI-03 (+ known-limit), RC-02 — sập thật (SIGKILL) cho DI-01 / RC-02.
 - 0.3-draft (2026-12-16): P2 lát 2: verifier SM-02, SM-03, RC-01, RC-03, BC-01, BC-02 (+ known-gap version); BC-03 BLOCKED có lý do; công cụ nhận khai blocked { reason, needs[], since }.
 - 0.4-draft (2026-12-16): P2 lát 3: verifier RL-01 (chữ ký + băm, khoá tạm), RL-02 (judgeRuns + releaseCheck đầu-cuối), RL-03 (compareRuns trên lượt thật), FP-01 (sổ lỗi + trạng thái học), FP-03 (SelfFix thật + known-gap kế hoạch không dùng-một-lần).
+- 0.5-draft (2026-12-16): P2 lát 4: verifier RS-02 (pool + pg_stat_activity), RS-03 (hai dispatcher con, chỉ một bị SIGKILL, thăm dò API), PS-02 (Bàn soi, độ dốc số câu); RS-01, PS-01, PS-03 BLOCKED có lý do (chưa có ngân sách / SLO đã duyệt). Công cụ: ngân sách --budget=quick|pr|deep, kiểm chữ ký ảnh chụp (namespace opensilk-stability). Hết P2: 30/30 có verifier hoặc BLOCKED có lý do.
