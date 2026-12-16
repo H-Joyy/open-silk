@@ -15,12 +15,12 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
-import { csdlTrong, skip as skipDb } from '../../../packages/platform/test/_csdl.mjs';
+import { csdlTrong, skip as skipDb } from '../../platform/test/_csdl.mjs';
 
-const pg = createRequire(new URL('../../../packages/platform/package.json', import.meta.url))('pg');
+const pg = createRequire(new URL('../../platform/package.json', import.meta.url))('pg');
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const TPL = path.resolve(HERE, '..');
-const REPO = path.resolve(TPL, '..', '..');
+const REPO = path.resolve(HERE, '..', '..', '..');
+const TPL = path.join(REPO, 'templates', 'tarball-app'); // [2026-12-16 01:00 PM Johnny Chu - Chu Hoàng Anh] UIU-08 — test của monorepo dời ra khỏi mẫu: chép mẫu sang repo riêng không mang theo test chỉ chạy trong monorepo
 const VER = JSON.parse(readFileSync(path.join(REPO, 'packages', 'server', 'package.json'), 'utf8')).version;
 /** Bản đã phát hành gần nhất (điểm xuất phát của lần nâng cấp). */
 const PREV = '0.8.0-beta.7';

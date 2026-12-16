@@ -52,6 +52,12 @@ async function createDatabase(admin: pg.Client, name: string, tries = 40): Promi
 export interface FreshDbOptions {
   /** Nguồn migration của app (ngoài lõi). */
   migrations?: readonly { name: string; dir: string }[];
+  /**
+   * Nguồn migration lấy SAU khi đã trỏ lõi vào CSDL thử (nối sau `migrations`): dùng khi lấy nguồn phải import gói nạp lõi
+   * (vd `catalogModule().sources` của `@bizcity/catalog`) — import trước freshDb là chụp cấu hình cũ.
+   */
+  // [2026-12-16 12:58 PM Johnny Chu - Chu Hoàng Anh] UIU-08 — pilot Starter: nguồn migration của catalog chỉ có sau khi import gói, mà import gói là nạp cấu hình lõi
+  loadMigrations?: () => readonly { name: string; dir: string }[] | Promise<readonly { name: string; dir: string }[]>;
   /** Vai app (NOLOGIN, không superuser, không BYPASSRLS) được cấp DML; đặt DB_SET_ROLE = vai này. Mặc định `app_test`. */
   appRole?: string;
 }
@@ -60,6 +66,9 @@ export interface FreshDbOptions {
  * @bizcity-role TST CTR
  */
 export interface FreshDb { url: string; name: string; appRole: string; applied: string[] }
+
+// [2026-12-16 01:06 PM Johnny Chu - Chu Hoàng Anh] UIU-08 — nguồn của app: danh sách có sẵn rồi nguồn lấy sau khi lõi đã trỏ vào CSDL thử
+const appSources = async (opts: FreshDbOptions): Promise<{ name: string; dir: string }[]> => [...(opts.migrations ?? []), ...((await opts.loadMigrations?.()) ?? [])];
 
 /**
  * Dựng CSDL thử sạch cho MỘT tệp test và trỏ lõi vào đó. Gọi TRƯỚC mọi import lõi / app trong tệp test (lõi đọc DATABASE_URL một lần lúc nạp).
@@ -92,10 +101,11 @@ export async function freshDb(name: string, opts: FreshDbOptions = {}): Promise<
   const { env } = await import('@bizcity/platform/config/env');
   if (env.DATABASE_URL !== url) {
     throw new Error(`freshDb('${name}'): the core configuration was loaded BEFORE the test database was created (env.DATABASE_URL points elsewhere). `
-      + 'Queries through `db` would hit that database. Call freshDb(...) before importing the core or your app in this test file.');
+      + 'Queries through `db` would hit that database. Call freshDb(...) before importing the core or your app in this test file; '
+      + 'when the migration sources come from a package that loads the core, pass them as loadMigrations: freshDb(name, { loadMigrations: async () => (await import(...)).sources }).');
   }
   const { migrate } = await import('@bizcity/server');
-  const applied = await migrate({ migrations: opts.migrations });
+  const applied = await migrate({ migrations: await appSources(opts) });
   const c = new pg.Client({ connectionString: url }); await c.connect();
   try {
     await ddl(c, 'GRANT %I TO CURRENT_USER', role).catch(() => {}); // superuser: thừa; chủ bảng thường: cho phép SET ROLE

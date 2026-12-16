@@ -2,6 +2,12 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-16 01:06 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-08 -->
+- **Starter app fixes** (found in the [PHASE-009](docs/phases/PHASE-009-UNIVERSAL-INHERITANCE-UPGRADE/README.md) UIU-08 Starter pilot):
+  - **@bizcity/catalog (fix):** `catalogModule()` now returns the module with `dir` (new export `CATALOG_PACKAGE_DIR`, the package root). Before, `installModules` refused it ("thiếu băm thư mục mã"), so an app on the Universal App Runner could not install `catalog`. Apps that mount the catalog actions inside their own module (open-kiot, open-cake) are unaffected.
+  - **@bizcity/testing (additive):** `freshDb(name, { loadMigrations })` takes migration sources after the core points at the test database. Sources that come from a package that loads the core (`catalogModule().sources`) can no longer freeze the old configuration.
+  - **templates/tarball-app:** the copy carries its own `pnpm test` (`test/app.test.mjs`, no database, no core import). The monorepo acceptance tests moved to `packages/server/test/at01-tarball-app`, `at33-tarball-app-upgrade` and `at34-tarball-app-perf`. Before, a copied app had tests that imported `../../../packages/…` and no `test` script.
+
 <!-- [2026-12-16 12:37 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-08 -->
 - **CLI (fix):** `upgrade plan` finds installed core packages the way Node does: from each workspace that pins them, up to the app root. Before, it looked only in the root `node_modules`; pnpm installs them in the workspace (`apps/api/node_modules`), so the open-cake pilot plan said “not installed”. A wrong installed version is now reported at its real path. Plans gain an `installed[].at` field (digest changes once).
 

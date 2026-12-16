@@ -6,7 +6,8 @@
   "scripts": {
     "migrate": "node ops.mjs migrate",
     "install-modules": "node ops.mjs install",
-    "start": "node main.mjs"
+    "start": "node main.mjs",
+    "test": "node --test"
   },
   "dependencies": {
     "@bizcity/server": "https://github.com/hoanganh8389/open-silk/releases/download/v0.9.0/bizcity-server-0.9.0.tgz",
