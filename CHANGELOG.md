@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-16 11:01 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-03b -->
+- **Docs:** PHASE-009 UIU-03b — open-ketoan #1916, open-cake #54 and open-kiot #48 carry the managed block of bizcity-platform `07fa723b` (dupes, reconcile). open-ketoan's own LINT-14 note, previously inside the block, now sits just after it. Q009-13 recorded.
+
 <!-- [2026-12-16 09:33 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-03a -->
 - **Inheritance profile:** Platform tooling pin moved to `07fa723b` (bizcity-platform #265: the managed block now names `silk.mjs dupes` before a new Silk and `silk.mjs reconcile` when its sources change); block digest `71040cc020ba…`. `tools/kiem-ke-thua.mjs` ĐẠT against real Platform and AgentLess checkouts. open-silk's own `AGENTS.md` block synced with `agents-block.mjs --write` (nothing outside the block changed).
 
