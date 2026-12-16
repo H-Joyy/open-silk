@@ -46,7 +46,9 @@ export const REPAIR_ACTIONS = Object.freeze({
 });
 const READY_PATH = '/api/v1/system/health/ready';
 const CORE_COMMANDS = ['uif check', 'doctor', 'status', 'module list', 'module enable', 'module disable', 'module install', 'module uninstall', 'migrate plan', 'migrate apply', 'instance export', 'instance restore', 'instance backup', 'instance check', 'instance verify', 'module new', 'module check', 'dev link-core', 'template list', 'template check', 'template digest', 'template create', 'repair list', 'repair plan', 'repair apply', 'upgrade plan', 'upgrade apply', 'upgrade rollback', 'tool list', 'tool run', 'release check', 'phase close-check', 'version', 'help'];
-const VALUE_FLAGS = new Set(['--dir', '--keep', '--prefix', '--admin-url', '--app', '--url', '--key', '--token', '--reason', '--by', '--policy', '--core', '--limit', '--label', '--id', '--owner', '--into', '--template', '--to', '--param', '--recipe', '--out', '--platform', '--release', '--plan', '--level', '--budget', '--ref', '--base', '--head', '--changed', '--kind', '--apps', '--cohort', '--evidence', '--release-report']);
+const VALUE_FLAGS = new Set(['--dir', '--keep', '--prefix', '--admin-url', '--app', '--url', '--key', '--token', '--reason', '--by', '--policy', '--core', '--limit', '--label', '--id', '--owner', '--into', '--template', '--to', '--param', '--recipe', '--out', '--platform', '--release', '--plan', '--level', '--budget', '--ref', '--base', '--head', '--changed', '--kind', '--apps', '--cohort', '--evidence', '--release-report',
+  // [2026-12-16 01:36 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05b — cờ có giá trị của tool run intake.start / intake.report
+  '--task', '--target', '--query', '--decision', '--ids', '--pr', '--contributor', '--attribution', '--mode', '--runs', '--compare', '--required-skipped', '--review', '--manual', '--body', '--rules-used', '--changed-reason', '--profile', '--agent']);
 const MULTI_FLAGS = new Set(['--param']); // lặp được: --param a=1 --param b=2 ⇒ ['a=1', 'b=2']
 
 const USAGE = `bizcity <command> [--json]   (alias: opensilk)

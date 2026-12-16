@@ -91,13 +91,20 @@ function useCandidate(j, { dir, commit, cache, make }) {
 
 // ── chạy một thao tác ─────────────────────────────────────────────────────────────
 /** Điền chỗ giữ của mẫu đối số. Đầu vào sai ⇒ lỗi dùng (thoát 2), không bao giờ chạy. */
+/** Đường dẫn tệp do người dùng đưa: phải nằm trong app, không thì lỗi dùng (thoát 2), không chạy. */
+function insideApp(appDir, raw) {
+  const v = path.resolve(appDir, raw);
+  const rel = path.relative(appDir, v);
+  if (rel.startsWith('..') || path.isAbsolute(rel)) throw fail('CLI_USAGE', `${v} is outside the app`, { exit: 2 });
+  return v;
+}
 function fillArgs(spec, { appDir, positional, core }) {
   const take = (kind) => { const v = positional.shift(); if (v === undefined) throw fail('CLI_USAGE', `missing <${kind}>`, { exit: 2 }); return v; };
   const fill = {
     '<app>': () => appDir,
     '<query>': () => { const q = positional.splice(0).join(' ').trim(); if (!q) throw fail('CLI_USAGE', 'missing <query>', { exit: 2 }); return q; }, // câu nhiều từ = một đối số
     '<id>': () => { const v = take('id'); if (!ID.test(v)) throw fail('CLI_USAGE', `"${v}" is not a Silk id`, { exit: 2 }); return v; },
-    '<file>': () => { const v = path.resolve(appDir, take('file')); if (path.relative(appDir, v).startsWith('..')) throw fail('CLI_USAGE', `${v} is outside the app`, { exit: 2 }); return v; },
+    '<file>': () => insideApp(appDir, take('file')),
     '<core>': () => core() ?? (() => { throw fail('UIU_CORE_UNKNOWN', 'the app does not pin one core version; pass --release <version>', { exit: 2 }); })(),
   };
   const args = spec.args.map((a) => (fill[a] ? fill[a]() : a));
@@ -105,11 +112,12 @@ function fillArgs(spec, { appDir, positional, core }) {
   return args;
 }
 /** Cờ người dùng: chỉ cờ trong options / switches của thao tác. */
-function passFlags(spec, flags) {
+function passFlags(spec, flags, appDir) {
   const out = [];
   for (const [k, v] of Object.entries(flags)) {
     const name = `--${k}`;
-    if (spec.options.includes(name) && typeof v === 'string') out.push(name, v);
+    if (spec.fileOptions.includes(name) && typeof v === 'string') out.push(name, insideApp(appDir, v)); // [2026-12-16 01:36 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05b
+    else if (spec.options.includes(name) && typeof v === 'string') out.push(name, v);
     else if (spec.switches.includes(name) && v === true) out.push(name);
     else throw fail('CLI_USAGE', `${name} is not allowed for this operation (allowed: ${[...spec.options, ...spec.switches].join(', ') || 'none'})`, { exit: 2 });
   }
@@ -140,7 +148,7 @@ function platformSpec(opId) {
 export function runOperation({ appDir, opId, positional = [], flags = {}, env = process.env, platformDir, release, profile = loadInheritanceSource() }) {
   const spec = platformSpec(opId);
   // [2026-12-16 01:24 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05b — bản lõi chỉ đọc khi thao tác cần <core> (intake.gate chạy trên checkout không phải app)
-  const args = [...fillArgs(spec, { appDir, positional: [...positional], core: () => release ?? coreVersionOf(appDir) }), ...passFlags(spec, flags)];
+  const args = [...fillArgs(spec, { appDir, positional: [...positional], core: () => release ?? coreVersionOf(appDir) }), ...passFlags(spec, flags, appDir)];
   return execute(spec, { opId, args, appDir, env, loc: locatePlatform({ appDir, env, platformDir, profile }) });
 }
 function execute(spec, { opId, args, appDir, env, loc }) {

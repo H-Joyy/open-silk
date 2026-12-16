@@ -31,7 +31,8 @@ export const APPLICABILITY = Object.freeze(['app', 'dev', 'release']);
  * [2026-12-16 11:20 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-04a — gọi thật qua `bizcity tool` ở commit đã ghim (toolchain.mjs); thêm --repo cho silk, neuralese.project, library.search.
  */
 const SILK = 'tools/silk.mjs';
-const op = (repo, tool, args, extra = {}) => Object.freeze({ repo, tool, args, options: [], switches: [], exits: {}, lines: {}, assess: null, writes: false, ...extra });
+// [2026-12-16 01:36 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05b — fileOptions: cờ mang đường dẫn tệp; giá trị phải nằm trong app (như <file>)
+const op = (repo, tool, args, extra = {}) => Object.freeze({ repo, tool, args, options: [], switches: [], fileOptions: [], exits: {}, lines: {}, assess: null, writes: false, ...extra });
 export const OPERATIONS = Object.freeze({
   'release.check': op('open-silk', 'bizcity upgrade plan --release', []),
   'agents-block.preview': op('platform_tooling', 'tools/agents-block.mjs', ['--repo', '<app>'], { exits: { 1: 'DRIFT' } }),
@@ -52,6 +53,13 @@ export const OPERATIONS = Object.freeze({
   'lint.check': op('platform_tooling', 'tools/lint.mjs', ['check', '--repo', '<app>'], { options: ['--changed'] }),
   'code-quality.check': op('platform_tooling', 'tools/code-quality-check.mjs', ['check', '--repo', '<app>'], { options: ['--changed'] }),
   // [2026-12-16 01:24 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05b — cổng Native Contributor Intake (bizcity-platform #280): chấm cohort đóng băng trên sổ bằng chứng; chỉ đọc; PASS khi và chỉ khi thoát 0
+  // [2026-12-16 01:36 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05b — ghi bằng chứng Native Intake (bizcity-platform #281): start tra trước mã và ghi docs/silk/intake/<task>.json (contributor commit tệp đó trước commit mã đầu tiên);
+  //   report dựng native-intake-report.json từ Git, gate, check, reconcile, quy tắc đổi — in ra stdout (không có --out: không ghi tệp ngoài app). Không commit, không mạng, không ghi sổ.
+  'intake.start': op('platform_tooling', SILK, ['intake', 'start', '--repo', '<app>'], { options: ['--task', '--ref', '--target', '--query', '--decision', '--ids'], writes: true }),
+  'intake.report': op('platform_tooling', SILK, ['intake', 'report', '--repo', '<app>'], {
+    options: ['--task', '--base', '--head', '--pr', '--contributor', '--attribution', '--mode', '--runs', '--compare', '--required-skipped', '--review', '--manual', '--body', '--rules-used', '--changed-reason', '--profile', '--agent'],
+    fileOptions: ['--review'],
+  }),
   'intake.gate': op('platform_tooling', SILK, ['intake-gate', '--cohort', '<file>', '--evidence', '<file>'], { exits: { 1: 'FAIL' } }),
 });
 
