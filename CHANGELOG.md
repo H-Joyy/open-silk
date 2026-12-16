@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-16 12:37 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-08 -->
+- **CLI (fix):** `upgrade plan` finds installed core packages the way Node does: from each workspace that pins them, up to the app root. Before, it looked only in the root `node_modules`; pnpm installs them in the workspace (`apps/api/node_modules`), so the open-cake pilot plan said “not installed”. A wrong installed version is now reported at its real path. Plans gain an `installed[].at` field (digest changes once).
+
 <!-- [2026-12-16 12:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-06b -->
 - **@bizcity/testing/evidence (additive):** reads standard JUnit (vitest, jest-junit) ([PHASE-009](docs/phases/PHASE-009-UNIVERSAL-INHERITANCE-UPGRADE/README.md) UIU-06b, found in the open-cake pilot).
   - The ledger used to read only the count comments of node:test, so a vitest run of open-cake with 221/221 passing was recorded as UNKNOWN.
