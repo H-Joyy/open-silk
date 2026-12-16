@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-16 08:13 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-06b -->
+- **@bizcity/testing (additive):** `bizcity-evidence gate --base origin/main -- <test command>`, one call for an app's pre-push hook or CI. It reuses or builds (in a detached worktree at the merge-base, with `--setup`) the baseline run, runs the candidate linked to it, and compares failed cases: exit 0 CLEAR, 1 REGRESSION, 3 UNKNOWN. Also exported as `gateRun` / `findBaseline` from `@bizcity/testing/evidence`.
+
 <!-- [2026-12-16 08:00 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-04b -->
 - **CLI (additive):** Platform pin `028fbc9` (bizcity-platform #289). The managed AGENTS block (sha `651ce1e4…`) now points agents at `bizcity tool run …` (`agents-block.write`, `code-quality.check`, `lint.check`, `silk.<cmd>`), so tools run at the Platform commit the app pins instead of a floating `../bizcity-platform` checkout. Apps see `agent_runtime` DRIFT until they sync the block, which needs `@bizcity/cli` >= 0.9.3. The block keeps the old path for older CLIs and for `reconcile --write`, `symbol-inventory`, `i18n-check` and `library-agent --receipt`.
 

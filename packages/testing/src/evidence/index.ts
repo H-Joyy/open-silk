@@ -25,4 +25,5 @@ export {
   type Artifact, type CommitResult, type HistoryEntry, type Manifest, type Problem, type RunInfo,
 } from './store.js';
 export { compareRuns, failedCases, type Comparison } from './compare.js';
+export { findBaseline, gateRun, type GateOptions, type GateResult } from './gate.js';
 export { recordCommand, lockDigest, SAYS_FAIL, TOOL, type RecordOptions, type RecordResult } from './record.js';

@@ -5,6 +5,7 @@
 //   bizcity-evidence run [--kind test] [--scope full|partial] [--name N] [--filter F] [--timeout MS] [--retry-of ID] [--parent ID] [--fl L-123] [--report auto|require|off] [--report-file JUNIT] [--repo R] -- <lệnh…>
 //   bizcity-evidence list [--json] · verify [ID|--all] [--json] · rebuild · latest --kind K [--scope full|partial] [--name N] [--json]
 //   bizcity-evidence gc --older-than-days N [--dry-run] · pin ID [--reason R] · import <thư mục lượt>
+//   bizcity-evidence gate [--base origin/main] [--kind test] [--name N] [--report-file JUNIT] [--setup "<lệnh cài>"] [--json] -- <lệnh…>   (thoát 0 CLEAR · 1 REGRESSION · 3 UNKNOWN)
 //   Thư mục sổ: --dir > $BIZCITY_EVIDENCE_DIR > <gốc git>/.bizcity/evidence.
 //   Mã thoát của `run`: lệnh gốc khác 0 ⇒ giữ nguyên; lệnh thoát 0 mà lượt không PASS ⇒ 1; ghi bằng chứng hỏng ⇒ mã lệnh gốc hoặc 70.
 import { spawnSync } from 'node:child_process';
@@ -12,7 +13,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  compareRuns, EvidenceError, gc, importRun, latestRun, listRuns, pinRun, readHistory, rebuildHistory, recordCommand, verifyRun,
+  compareRuns, EvidenceError, gateRun, gc, importRun, latestRun, listRuns, pinRun, readHistory, rebuildHistory, recordCommand, verifyRun,
 } from '../dist/evidence/index.js';
 
 const PKG = JSON.parse(readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'package.json'), 'utf8'));
@@ -37,19 +38,39 @@ function repoName() {
   return /^[a-z][a-z0-9-]{1,49}$/.test(cand) ? cand : 'unknown-repo';
 }
 
+function recordOpts(extra = {}) {
+  return {
+    argv: tail, root, repo: repoName(), kind: opt('kind') ?? 'test',
+    scope: { mode: opt('scope') ?? 'full', ...(opt('name') ? { name: opt('name') } : {}), ...(opt('filter') ? { filter: opt('filter') } : {}) },
+    ...(opt('report') ? { report: opt('report') } : {}), ...(opt('report-file') ? { reportFile: opt('report-file') } : {}), ...(opt('timeout') ? { timeoutMs: Number(opt('timeout')) } : {}),
+    toolVersion: PKG.version, coreVersion: PKG.version, ...extra,
+  };
+}
+
+// [2026-12-16 08:09 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-06b — hook của app: lượt nền ở điểm rẽ nhánh (dùng lại hoặc chạy trong worktree tách) ↔ lượt mới, so theo từng ca
+async function gate() {
+  if (!tail.length) fail('thiếu lệnh sau `--`');
+  const r = await gateRun({ record: recordOpts(flag('json') ? { echo: false } : {}), base: opt('base') ?? 'origin/main', ...(opt('setup') ? { setup: opt('setup') } : {}) });
+  if (flag('json')) out(r);
+  else {
+    const c = r.comparison;
+    console.log(`gate ${r.status} · nền ${r.baseline ?? '—'}${r.baseline_reused ? ' (dùng lại)' : ''} @ ${r.base_commit?.slice(0, 12) ?? '?'} → mới ${r.candidate ?? '—'}${c ? ` · mới hỏng ${c.new.length} · hỏng sẵn ${c.existing.length} · đã hết hỏng ${c.fixed.length}` : ''}`);
+    for (const [k, list] of [['NEW', c?.new ?? []], ['EXISTING', c?.existing ?? []], ['FIXED', c?.fixed ?? []]]) for (const x of list) console.log(`  ${k.padEnd(8)} ${x}`);
+    for (const x of r.reasons) console.log(`  ? ${x}`);
+  }
+  process.exit({ CLEAR: 0, REGRESSION: 1, UNKNOWN: 3 }[r.status]);
+}
+
 async function run() {
   if (!tail.length) fail('thiếu lệnh sau `--`');
   const ac = new AbortController();
   const onSig = () => ac.abort();
   process.on('SIGINT', onSig); process.on('SIGTERM', onSig);
   const fl = opt('fl');
-  const res = await recordCommand({
-    argv: tail, root, repo: repoName(), kind: opt('kind') ?? 'test',
-    scope: { mode: opt('scope') ?? 'full', ...(opt('name') ? { name: opt('name') } : {}), ...(opt('filter') ? { filter: opt('filter') } : {}) },
-    ...(opt('report') ? { report: opt('report') } : {}), ...(opt('report-file') ? { reportFile: opt('report-file') } : {}), ...(opt('timeout') ? { timeoutMs: Number(opt('timeout')) } : {}),
+  const res = await recordCommand(recordOpts({
     ...(opt('retry-of') ? { retryOf: opt('retry-of') } : {}), ...(opt('parent') ? { parentRunId: opt('parent') } : {}), ...(opt('compare') ? { comparisonRunId: opt('compare') } : {}), ...(fl ? { failureRefs: fl.split(',') } : {}),
-    toolVersion: PKG.version, coreVersion: PKG.version, signal: ac.signal,
-  });
+    signal: ac.signal,
+  }));
   const where = path.relative(process.cwd(), path.join(root, 'runs', res.run_id)) || '.';
   const why = res.reason ? ` (${res.reason.code}${res.reason.message ? `: ${res.reason.message}` : ''})` : '';
   const cnt = res.counts ? ` · ca ${res.counts.passed}/${res.counts.total} đạt, ${res.counts.failed} hỏng, ${res.counts.skipped} bỏ qua, ${res.counts.todo} todo, ${res.counts.cancelled} huỷ` : '';
@@ -67,6 +88,7 @@ async function run() {
 try {
   switch (cmd) {
     case 'run': await run(); break;
+    case 'gate': await gate(); break;
     // [2026-12-16 11:50 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-06a — so lượt nền với lượt mới theo từng ca hỏng; 0 CLEAR · 1 REGRESSION · 3 UNKNOWN
     case 'compare': {
       const [b, c] = positional;
@@ -121,7 +143,7 @@ try {
       console.log(r.imported ? `đã nhập ${r.run_id}` : `${r.run_id} đã có, cùng băm — không làm gì`);
       break;
     }
-    default: fail(`lệnh không biết: ${cmd ?? '(trống)'} — run | compare | list | verify | rebuild | latest | gc | pin | import`);
+    default: fail(`lệnh không biết: ${cmd ?? '(trống)'} — run | gate | compare | list | verify | rebuild | latest | gc | pin | import`);
   }
 } catch (e) {
   if (e instanceof EvidenceError) fail(e.message, 1);
