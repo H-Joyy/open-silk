@@ -2,6 +2,11 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-16 09:16 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-01a -->
+- **Release (additive):** `release-manifest.json` gains an optional `inheritance` profile (`bizcity_inheritance_profile@0`, [PHASE-009](docs/phases/PHASE-009-UNIVERSAL-INHERITANCE-UPGRADE/README.md) UIU-01a, ADR-0019 D2 / Q009-11). It pins Platform tooling (`a87a16c1`, tested core [0.9.0, 0.10.0)), AgentLess `v0.1.1` (`94f4d4b8`) and the managed AGENTS block digest, and lists capabilities for all six dimensions by operation ids of a CLI allowlist. `dong-goi` embeds it from `tools/inheritance.json`; `checkRelease` validates it when present; a release without it stays valid (v0.9.0's own checker passes a release that carries it; Platform's Neuralese reader returns OK for both).
+  - `tools/kiem-ke-thua.mjs` checks the profile against real checkouts (origin repo, commit, block digest at that commit, AgentLess tag); a missing checkout is reported as not checked, never as passed.
+  - `upgrade plan --release`: the managed block is compared with the profile's pinned digest without a Platform checkout.
+
 <!-- [2026-12-16 08:58 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-02c -->
 - **CLI (K1, additive):** `bizcity upgrade apply --plan <file>` and `bizcity upgrade rollback --plan <file>` ([PHASE-009](docs/phases/PHASE-009-UNIVERSAL-INHERITANCE-UPGRADE/README.md) UIU-02c, ADR-0019 D8). Apply re-plans with the same inputs and refuses a stale or edited plan, a dirty tree or a release without provenance; it then rewrites only the `@bizcity/*` pins, journalled in the git folder. Second apply changes nothing; an interrupted apply resumes; rollback restores only unchanged owned files. No install, commit, push or database step.
   - `upgrade plan --core <open-silk>`: release provenance = source commit equals tag `v<version>` (Q009-9); `apply.allowed` is now computed from the blocking reasons; plan changes name the file they edit (`pnpm-workspace.yaml` for catalog pins).

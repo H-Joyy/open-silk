@@ -12,6 +12,7 @@
 import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { sha256 } from '../packages/cli/src/release-check.mjs';
+import { INHERITANCE_SCHEMA } from '../packages/cli/src/inheritance.mjs';
 
 export { MANIFEST, SUMS, SBOM, MANIFEST_SCHEMA, sha256, sha512Integrity, tgzEntries, readFromTgz, sumsText, parseSums, checkRelease } from '../packages/cli/src/release-check.mjs';
 
@@ -66,6 +67,12 @@ export function buildSbom(pkgs, version) {
     components: sorted,
     dependencies: [...deps.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([ref, s]) => ({ ref, dependsOn: [...s].sort() })),
   };
+}
+
+// [2026-12-16 09:16 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-01a — hồ sơ kế thừa: đọc tools/inheritance.json (nguồn đã duyệt qua PR), bỏ chú thích, gắn schema. dong-goi nhúng vào manifest; checkRelease kiểm hình dạng.
+export function loadInheritanceSource(file) {
+  const { $comment, ...body } = JSON.parse(readFileSync(file, 'utf8')); // eslint-disable-line no-unused-vars
+  return { schema: INHERITANCE_SCHEMA, ...body };
 }
 
 /** Sổ migration lõi: tên + checksum (CRLF→LF, như migrationChecksum của db/migrate.ts). */

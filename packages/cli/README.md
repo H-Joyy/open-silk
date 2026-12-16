@@ -206,6 +206,8 @@ bizcity upgrade plan --release ./v0.9.0             # gh release download v0.9.0
 
 <!-- [2026-12-16 08:58 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-02c -->
 
+- **Release profile:** <!-- [2026-12-16 09:16 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-01a --> from the release after 0.9.0, `release-manifest.json` carries an `inheritance` profile: the Platform tooling and AgentLess commits, the sha256 of the managed AGENTS block, and the capabilities per dimension (only operation ids from the CLI's allowlist). With `--release`, the app's managed block is compared with that pinned digest, so no Platform checkout is needed. An invalid profile, or a core outside the profile's tested range, makes the release BLOCKED.
+
 ### Apply and roll back — `upgrade apply`, `upgrade rollback`
 
 ```bash

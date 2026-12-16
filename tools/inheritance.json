@@ -1,0 +1,29 @@
+{
+  "$comment": "PHASE-009 UIU-01a (ADR-0019 D2, D3) — nguồn hồ sơ kế thừa: dong-goi.mjs nhúng nguyên văn vào release-manifest.json › inheritance (kèm schema). Sửa qua PR; kiểm nguồn: node tools/kiem-ke-thua.mjs --platform <bizcity-platform> --agentless <agentless-skill>. Không ghi phiên bản gói ở đây (manifest đã có).",
+  "platform_tooling": {
+    "repo": "hoanganh8389/bizcity-platform",
+    "commit": "a87a16c1d339f7de72f8a2e213852c26fae77f2a",
+    "tested_core": { "min": "0.9.0", "below": "0.10.0" }
+  },
+  "agentless": {
+    "repo": "hoanganh8389/agentless-skill",
+    "release": "v0.1.1",
+    "commit": "94f4d4b8ad8e5ed1f5a7a9441821728d26c43d55"
+  },
+  "managed_templates": {
+    "agents_block": {
+      "repo": "platform_tooling",
+      "path": "templates/loi-truoc/AGENTS-khoi.md",
+      "sha256": "ed058a5500fa51df396065ecbaf0d47d7a13312c596c798adbd7497006a5fd62"
+    }
+  },
+  "capabilities": [
+    { "id": "runtime.core-packages", "dimension": "software_runtime", "standard": "bizcity_release_manifest@1", "applicability": "app", "entrypoint": "release.check", "checks": ["release.check"] },
+    { "id": "agent.managed-block", "dimension": "agent_runtime", "standard": null, "applicability": "dev", "entrypoint": "agents-block.preview", "checks": ["agents-block.preview"] },
+    { "id": "knowledge.neuralese", "dimension": "neuralese", "standard": "open_neuralese@1", "applicability": "dev", "entrypoint": "silk.project", "checks": ["silk.find", "silk.dupes"] },
+    { "id": "knowledge.silk-ledger", "dimension": "knowledge", "standard": "bizcity_silk_thread@1", "applicability": "app", "entrypoint": "silk.index", "checks": ["silk.check", "silk.stale", "silk.reconcile"] },
+    { "id": "trust.lint", "dimension": "trust", "standard": "bizcity_lint@1", "applicability": "dev", "entrypoint": "lint.check", "checks": ["lint.check"] },
+    { "id": "trust.code-quality", "dimension": "trust", "standard": "bizcity_code_quality@1", "applicability": "dev", "entrypoint": "code-quality.check", "checks": ["code-quality.check"] },
+    { "id": "compat.release-integrity", "dimension": "compatibility", "standard": "bizcity_release_manifest@1", "applicability": "release", "entrypoint": "release.check", "checks": ["release.check"] }
+  ]
+}

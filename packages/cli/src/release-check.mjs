@@ -7,6 +7,8 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { gunzipSync } from 'node:zlib';
+// [2026-12-16 09:16 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-01a — trường tuỳ chọn `inheritance` (hồ sơ kế thừa): có thì phải hợp lệ; không có (bản phát hành cũ) vẫn đạt
+import { validateInheritance } from './inheritance.mjs';
 
 // [2026-12-07 10:53 AM Johnny Chu - Chu Hoàng Anh] S005-ML-3 (cll:0002) — phát hành 0.8.0-beta.10 — bộ phát hành phải có @bizcity/cli
 export const RELEASE_PACKAGES = ['contracts', 'platform', 'module-sdk', 'server', 'testing', 'catalog', 'web-shell', 'cli'];
@@ -73,8 +75,10 @@ function manifestErrors(m, pk, expect) {
   if (!/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/.test(m.version ?? '')) errs.push(`${MANIFEST}: phiên bản sai khuôn: ${m.version}`);
   if (!/^[0-9a-f]{40}$/.test(m.source?.commit ?? '')) errs.push(`${MANIFEST}: thiếu commit nguồn`);
   for (const need of expect ?? []) if (!pk.some((p) => p.name === `@bizcity/${need}`)) errs.push(`${MANIFEST}: thiếu gói @bizcity/${need}`);
-  return errs;
+  return [...errs, ...inheritanceErrors(m)];
 }
+/** Hồ sơ kế thừa (tuỳ chọn): có thì phải hợp lệ cho đúng phiên bản lõi này. */
+const inheritanceErrors = (m) => (m.inheritance === undefined ? [] : validateInheritance(m.inheritance, { coreVersion: m.version }).map((e) => `${MANIFEST}: ${e}`));
 
 /** SHA256SUMS: đọc được, có băm đúng của manifest, không có tệp lạ. */
 function sumsOf(dir, mPath, pk, errs) {

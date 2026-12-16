@@ -117,6 +117,8 @@ try {
     apiSurface: existsSync(surface) ? { file: 'docs/scoreboard/api-surface.json', sha256: B.sha256(readFileSync(surface)) } : null,
     migrations: B.coreMigrations(path.join('packages', 'platform', 'db', 'migrations')),
     sbom: { file: B.SBOM, format: 'CycloneDX 1.5', sha256: B.sha256(Buffer.from(sbom)) },
+    // [2026-12-16 09:16 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-01a — trường tuỳ chọn, bộ đọc @1 cũ bỏ qua (ADR-0019 D2); checkRelease dưới đây kiểm hình dạng và dải lõi đã thử
+    inheritance: B.loadInheritanceSource(path.join('tools', 'inheritance.json')),
   };
   const mText = JSON.stringify(manifest, null, 2) + '\n';
   writeFileSync(path.join(out, B.MANIFEST), mText);
