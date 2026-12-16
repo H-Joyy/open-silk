@@ -1,17 +1,25 @@
 {
   "tool": "tools/stability-maturity.mjs",
-  "catalog": "0.4-draft",
+  "budget": "deep",
+  "seeds": [
+    null,
+    7,
+    99,
+    3,
+    20270101
+  ],
+  "catalog": "0.5-draft",
   "rubric": "M0-M5 0.1-draft",
-  "commit": "221670cc2e14051baba97611c025cdb2275011e1",
+  "commit": "204f1a2810b9d7a6153f62821266e468eb7303dc",
   "dirty": false,
   "node": "v24.15.0",
   "db": true,
-  "at": "2026-12-16T15:31:48.874Z",
+  "at": "2026-12-16T16:27:06.688Z",
   "files": {
     "packages/cli/test/stab-rl01-rl02-release.test.mjs": {
       "sha": "908a2dc4227805dfcae6bf3c482eb0bff378d946535b22a38ea7b84136a0113d",
       "exit": 0,
-      "run_id": "20261216T153148946Z-7b7949fce49b43d9",
+      "run_id": "20261216T162706745Z-12c4930491d6fe34",
       "run_status": "PASS",
       "tests": [
         {
@@ -19,7 +27,7 @@
           "status": "pass"
         },
         {
-          "name": "STAB RL-01 systematic: 35 bộ phát hành, cách sửa sinh từ seed 20261216 ⇒ chỉ bộ nguyên vẹn + đúng chữ ký được nhận",
+          "name": "STAB RL-01 systematic: 35 bộ phát hành, cách sửa sinh từ seed <seed> ⇒ chỉ bộ nguyên vẹn + đúng chữ ký được nhận",
           "status": "pass"
         },
         {
@@ -31,19 +39,46 @@
           "status": "pass"
         },
         {
-          "name": "STAB RL-02 systematic: 200 bộ biên nhận + 40 báo cáo releaseCheck sinh từ seed 20261216 ⇒ bước và kết luận khớp oracle; không gì ngoài PASS đủ thành ĐẠT",
+          "name": "STAB RL-02 systematic: 200 bộ biên nhận + 40 báo cáo releaseCheck sinh từ seed <seed> ⇒ bước và kết luận khớp oracle; không gì ngoài PASS đủ thành ĐẠT",
           "status": "pass"
         },
         {
           "name": "STAB RL-02 negative: đột biến bộ phán bỏ qua số ca bỏ qua ⇒ lượt có ca bỏ qua thành pass, thuộc tính bắt được",
           "status": "pass"
         }
+      ],
+      "seed_runs": [
+        {
+          "seed": null,
+          "run_id": "20261216T162706745Z-12c4930491d6fe34",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 7,
+          "run_id": "20261216T162715157Z-9a793d3a25970320",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 99,
+          "run_id": "20261216T162723235Z-f49edc13a4e8b3fc",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 3,
+          "run_id": "20261216T162731461Z-03ec10e4363aeef6",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 20270101,
+          "run_id": "20261216T162740525Z-3f223420b8439c80",
+          "run_status": "PASS"
+        }
       ]
     },
     "packages/platform/test/stab-bc01-public-surface.test.mjs": {
       "sha": "255e32af4bf899c8d09dc109b21d9015ef71a625154c70fde9ce54e817c1af1b",
       "exit": 0,
-      "run_id": "20261216T153157974Z-a29fcbe4b697a0ab",
+      "run_id": "20261216T162748823Z-a80230a1b9a31060",
       "run_status": "PASS",
       "tests": [
         {
@@ -51,19 +86,46 @@
           "status": "pass"
         },
         {
-          "name": "STAB BC-01 systematic: 60 \"bản kế tiếp\" sinh từ seed 20261216 trên chữ ký thật ⇒ cổng báo đúng từng khoá phá vỡ, không báo thêm tên mới",
+          "name": "STAB BC-01 systematic: 60 \"bản kế tiếp\" sinh từ seed <seed> trên chữ ký thật ⇒ cổng báo đúng từng khoá phá vỡ, không báo thêm tên mới",
           "status": "pass"
         },
         {
           "name": "STAB BC-01 negative: đột biến bộ so bỏ kiểm chữ ký ⇒ đổi chữ ký lọt, thuộc tính bắt được",
           "status": "pass"
         }
+      ],
+      "seed_runs": [
+        {
+          "seed": null,
+          "run_id": "20261216T162748823Z-a80230a1b9a31060",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 7,
+          "run_id": "20261216T162753401Z-7edfea58d51e4a7f",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 99,
+          "run_id": "20261216T162758466Z-2bb3149f05747f0b",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 3,
+          "run_id": "20261216T162803027Z-e95c744e3fe03705",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 20270101,
+          "run_id": "20261216T162808065Z-b1909e2be6798e58",
+          "run_status": "PASS"
+        }
       ]
     },
     "packages/platform/test/stab-crash-durability.test.mjs": {
       "sha": "755e68e4a3715db7da4375eb95456ad970d736a69f6dd5b03f20ea75a5feff98",
       "exit": 0,
-      "run_id": "20261216T153202663Z-d0805a20a10e4940",
+      "run_id": "20261216T162812240Z-67864453833366da",
       "run_status": "PASS",
       "tests": [
         {
@@ -71,7 +133,7 @@
           "status": "pass"
         },
         {
-          "name": "STAB DI-01 systematic: 8 lần giết ở thời điểm sinh từ seed 20261216 ⇒ không mất sự kiện nào đã ACK",
+          "name": "STAB DI-01 systematic: 8 lần giết ở thời điểm sinh từ seed <seed> ⇒ không mất sự kiện nào đã ACK",
           "status": "pass"
         },
         {
@@ -83,19 +145,46 @@
           "status": "pass"
         },
         {
-          "name": "STAB RC-02 systematic: 24 sự kiện, dispatcher bị giết lặp ở thời điểm sinh từ seed 20261216 ⇒ mỗi sự kiện đúng một hiệu ứng, 'done' trong hạn 60 s",
+          "name": "STAB RC-02 systematic: 24 sự kiện, dispatcher bị giết lặp ở thời điểm sinh từ seed <seed> ⇒ mỗi sự kiện đúng một hiệu ứng, 'done' trong hạn 60 s",
           "status": "pass"
         },
         {
           "name": "STAB RC-02 negative: đột biến ghi hiệu ứng bằng kết nối tự commit ⇒ giết giữa handler gây trùng, thuộc tính bắt được",
           "status": "pass"
         }
+      ],
+      "seed_runs": [
+        {
+          "seed": null,
+          "run_id": "20261216T162812240Z-67864453833366da",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 7,
+          "run_id": "20261216T162843975Z-f6cd154d3c33187d",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 99,
+          "run_id": "20261216T162913714Z-99ace305e64aab9b",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 3,
+          "run_id": "20261216T162939102Z-842fbdc3dd9caa86",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 20270101,
+          "run_id": "20261216T163011924Z-fec23553311e078b",
+          "run_status": "PASS"
+        }
       ]
     },
     "packages/platform/test/stab-di02-idempotency.test.mjs": {
       "sha": "bfb8cc4ff3bed53eaf83c18e674eada5b0f501f7d06afd4faf888d892680a779",
       "exit": 0,
-      "run_id": "20261216T153235082Z-62840829ababe208",
+      "run_id": "20261216T163039272Z-15875ec56851c787",
       "run_status": "PASS",
       "tests": [
         {
@@ -103,19 +192,46 @@
           "status": "pass"
         },
         {
-          "name": "STAB DI-02 systematic: 40 nhóm (2 đơn vị × khoá dùng chung, 2…4 lần gọi, lần lượt / song song) sinh từ seed 20261216 ⇒ tối đa một hiệu ứng mỗi nhóm",
+          "name": "STAB DI-02 systematic: 40 nhóm (2 đơn vị × khoá dùng chung, 2…4 lần gọi, lần lượt / song song) sinh từ seed <seed> ⇒ tối đa một hiệu ứng mỗi nhóm",
           "status": "pass"
         },
         {
           "name": "STAB DI-02 negative: đột biến bỏ khoá idempotency ⇒ gửi lại tạo phiếu thứ hai, thuộc tính bắt được",
           "status": "pass"
         }
+      ],
+      "seed_runs": [
+        {
+          "seed": null,
+          "run_id": "20261216T163039272Z-15875ec56851c787",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 7,
+          "run_id": "20261216T163043116Z-d3def87a4f56b1f2",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 99,
+          "run_id": "20261216T163046941Z-284f481692de2280",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 3,
+          "run_id": "20261216T163050501Z-933d0b0f281ad053",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 20270101,
+          "run_id": "20261216T163054350Z-5047dad967d1e0ad",
+          "run_status": "PASS"
+        }
       ]
     },
     "packages/platform/test/stab-di03-data-invariants.test.mjs": {
       "sha": "15c03eaf115288c036d2e000487eefffbbe042e7b4261bf9105de27791cd8bb4",
       "exit": 0,
-      "run_id": "20261216T153240084Z-379949953927df15",
+      "run_id": "20261216T163057929Z-d488321c42481311",
       "run_status": "PASS",
       "tests": [
         {
@@ -123,19 +239,46 @@
           "status": "pass"
         },
         {
-          "name": "STAB DI-03 systematic: 60 chứng từ sinh từ seed 20261216 (khớp / lệch 1 / lệch nhiều / dòng âm / số lẻ) khớp oracle BigInt; ràng buộc + dãy số liền",
+          "name": "STAB DI-03 systematic: 60 chứng từ sinh từ seed <seed> (khớp / lệch 1 / lệch nhiều / dòng âm / số lẻ) khớp oracle BigInt; ràng buộc + dãy số liền",
           "status": "pass"
         },
         {
           "name": "STAB DI-03 negative: đột biến quên truyền dòng ⇒ chứng từ lệch được nhận, thuộc tính bắt được",
           "status": "pass"
         }
+      ],
+      "seed_runs": [
+        {
+          "seed": null,
+          "run_id": "20261216T163057929Z-d488321c42481311",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 7,
+          "run_id": "20261216T163102004Z-71576ab4ecc89525",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 99,
+          "run_id": "20261216T163105224Z-db3418746fccecad",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 3,
+          "run_id": "20261216T163108711Z-aa8f2ff158a05391",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 20270101,
+          "run_id": "20261216T163111864Z-2dcd112e59315443",
+          "run_status": "PASS"
+        }
       ]
     },
     "packages/platform/test/stab-fp01-failure-ledger.test.mjs": {
       "sha": "d628947b3af358a1df8520335149b57c92a05125b11b982465130bab49da1191",
       "exit": 0,
-      "run_id": "20261216T153244686Z-8ac22c9dadbb445e",
+      "run_id": "20261216T163114821Z-27e1e97629b8597c",
       "run_status": "PASS",
       "tests": [
         {
@@ -143,19 +286,46 @@
           "status": "pass"
         },
         {
-          "name": "STAB FP-01 systematic: 150 sổ lỗi + 300 bản ghi tri thức sinh từ seed 20261216 ⇒ lỗi khuôn, nợ \"chưa có test\" và trạng thái verified khớp oracle",
+          "name": "STAB FP-01 systematic: 150 sổ lỗi + 300 bản ghi tri thức sinh từ seed <seed> ⇒ lỗi khuôn, nợ \"chưa có test\" và trạng thái verified khớp oracle",
           "status": "pass"
         },
         {
           "name": "STAB FP-01 negative: đột biến bỏ luật \"P vượt bằng chứng\" ⇒ P cao không có bằng chứng lọt; đột biến nhận biên nhận dirty/stale ⇒ verified giả — đều bị bắt",
           "status": "pass"
         }
+      ],
+      "seed_runs": [
+        {
+          "seed": null,
+          "run_id": "20261216T163114821Z-27e1e97629b8597c",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 7,
+          "run_id": "20261216T163115271Z-1c5b171fc25ecd50",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 99,
+          "run_id": "20261216T163115726Z-e24631ae0d34a548",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 3,
+          "run_id": "20261216T163116165Z-d8d132be5a598ef6",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 20270101,
+          "run_id": "20261216T163116592Z-174f43c7ee650e53",
+          "run_status": "PASS"
+        }
       ]
     },
     "packages/platform/test/stab-fp03-selffix-scope.test.mjs": {
       "sha": "8d4c420af41297b4b0b0688aa545e14b573ef4e77eaee4b8c7f78dadd4e9befd",
       "exit": 0,
-      "run_id": "20261216T153245070Z-ca8939a7ff7b6a1e",
+      "run_id": "20261216T163117083Z-73f020613f00192a",
       "run_status": "PASS",
       "tests": [
         {
@@ -163,7 +333,7 @@
           "status": "pass"
         },
         {
-          "name": "STAB FP-03 systematic: 44 ca SelfFix sinh từ seed 20261216 (11 biến thể) ⇒ trạng thái, số lần chạy, phạm vi đơn vị và bảng bảo vệ khớp oracle",
+          "name": "STAB FP-03 systematic: 44 ca SelfFix sinh từ seed <seed> (11 biến thể) ⇒ trạng thái, số lần chạy, phạm vi đơn vị và bảng bảo vệ khớp oracle",
           "status": "pass"
         },
         {
@@ -174,12 +344,86 @@
           "name": "STAB FP-03 known-gap: kế hoạch đã dùng, chỗ lệch giống hệt quay lại trong hạn ⇒ áp lại được (kế hoạch không dùng-một-lần)",
           "status": "pass"
         }
+      ],
+      "seed_runs": [
+        {
+          "seed": null,
+          "run_id": "20261216T163117083Z-73f020613f00192a",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 7,
+          "run_id": "20261216T163119719Z-6064ec389e531b85",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 99,
+          "run_id": "20261216T163122384Z-7b949bbfef2e6ec7",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 3,
+          "run_id": "20261216T163125111Z-cb6fe269e1f7e3ac",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 20270101,
+          "run_id": "20261216T163127522Z-31bdd6e5b1d29495",
+          "run_status": "PASS"
+        }
+      ]
+    },
+    "packages/platform/test/stab-ps02-query-budget.test.mjs": {
+      "sha": "1bcfb8dc43ad49145036255a768ab5ba2f31c2fec37163628096d6a7f878d12f",
+      "exit": 0,
+      "run_id": "20261216T163129892Z-433579ec20990233",
+      "run_status": "PASS",
+      "tests": [
+        {
+          "name": "STAB PS-02 positive: đọc hoạt động với 1 và 25 ghi chú ⇒ cùng số câu, không nhóm n1",
+          "status": "pass"
+        },
+        {
+          "name": "STAB PS-02 systematic: ba thao tác × lực lượng sinh từ seed <seed> (1…60) ⇒ số câu không đổi theo lực lượng, không N+1",
+          "status": "pass"
+        },
+        {
+          "name": "STAB PS-02 negative: đột biến đọc hoạt động kiểu N+1 ⇒ số câu tăng theo N, thuộc tính bắt được",
+          "status": "pass"
+        }
+      ],
+      "seed_runs": [
+        {
+          "seed": null,
+          "run_id": "20261216T163129892Z-433579ec20990233",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 7,
+          "run_id": "20261216T163134427Z-462c2b5832bdf9b8",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 99,
+          "run_id": "20261216T163138548Z-5f27fed030df9e9d",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 3,
+          "run_id": "20261216T163142471Z-b9fb86ae642a012a",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 20270101,
+          "run_id": "20261216T163146598Z-00b3ee69bd8a9b2e",
+          "run_status": "PASS"
+        }
       ]
     },
     "packages/platform/test/stab-rc01-restore.test.mjs": {
       "sha": "0e83b448ed34865780ac49b89cb43545dc4c2cc41760a9fbade5860256f9d825",
       "exit": 0,
-      "run_id": "20261216T153248401Z-88f2572a54834799",
+      "run_id": "20261216T163151085Z-332bd4085c292249",
       "run_status": "PASS",
       "tests": [
         {
@@ -187,19 +431,140 @@
           "status": "pass"
         },
         {
-          "name": "STAB RC-01 systematic: 3 vòng dữ liệu sinh từ seed 20261216 (tiền âm / dương, Unicode, NULL, jsonb) + ghi sau ảnh chụp ⇒ khôi phục đúng ảnh chụp",
+          "name": "STAB RC-01 systematic: 3 vòng dữ liệu sinh từ seed <seed> (tiền âm / dương, Unicode, NULL, jsonb) + ghi sau ảnh chụp ⇒ khôi phục đúng ảnh chụp",
           "status": "pass"
         },
         {
           "name": "STAB RC-01 negative: đột biến sao lưu bỏ dữ liệu một bảng ⇒ thuộc tính bắt được (và đối soát của drill cũng báo)",
           "status": "pass"
         }
+      ],
+      "seed_runs": [
+        {
+          "seed": null,
+          "run_id": "20261216T163151085Z-332bd4085c292249",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 7,
+          "run_id": "20261216T163223225Z-baf8a19b20ea4488",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 99,
+          "run_id": "20261216T163250369Z-1cf973621426d299",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 3,
+          "run_id": "20261216T163320736Z-96ec25c39b9fd61b",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 20270101,
+          "run_id": "20261216T163352706Z-5cee0f609a6a81e1",
+          "run_status": "PASS"
+        }
+      ]
+    },
+    "packages/platform/test/stab-rs02-connection-hygiene.test.mjs": {
+      "sha": "97220e0c9ebf3f89ff2fbe1eb1b7b5a46670bda0337edd02e9a6641b37662003",
+      "exit": 0,
+      "run_id": "20261216T163426583Z-55c6d0cc4c1f6370",
+      "run_status": "PASS",
+      "tests": [
+        {
+          "name": "STAB RS-02 positive: thành công + lỗi + hết giờ ⇒ sau khi lặng không kết nối nào đang mượn, không phiên treo",
+          "status": "pass"
+        },
+        {
+          "name": "STAB RS-02 systematic: 8 lô thao tác sinh từ seed <seed> (có lô vượt cỡ pool) ⇒ đúng kết cục trong hạn, pool và máy chủ về mức nghỉ",
+          "status": "pass"
+        },
+        {
+          "name": "STAB RS-02 negative: đột biến mượn kết nối thô quên trả khi lỗi ⇒ còn kết nối đang mượn sau khi lặng — thuộc tính bắt được",
+          "status": "pass"
+        }
+      ],
+      "seed_runs": [
+        {
+          "seed": null,
+          "run_id": "20261216T163426583Z-55c6d0cc4c1f6370",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 7,
+          "run_id": "20261216T163441254Z-b5ae74044addd9f1",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 99,
+          "run_id": "20261216T163447876Z-ab897d96b8f73943",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 3,
+          "run_id": "20261216T163454957Z-4ea3dbb162ff1da2",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 20270101,
+          "run_id": "20261216T163501631Z-b279584a67825534",
+          "run_status": "PASS"
+        }
+      ]
+    },
+    "packages/platform/test/stab-rs03-worker-isolation.test.mjs": {
+      "sha": "2e49841011c9abb33d22cf94cf17d93c405b67fa8d323df488038d837d8386cb",
+      "exit": 0,
+      "run_id": "20261216T163508209Z-cf5c47cfb3307f38",
+      "run_status": "PASS",
+      "tests": [
+        {
+          "name": "STAB RS-03 positive: 4 sự kiện, A bị giết một lần, B chạy tiếp ⇒ xong đúng một lần, API không gián đoạn",
+          "status": "pass"
+        },
+        {
+          "name": "STAB RS-03 systematic: 30 sự kiện (có sự kiện độc), A bị giết 8 lần ở thời điểm sinh từ seed <seed>, B không bị giết ⇒ đúng chính sách, API ≤ 2 s, hồi phục ≤ 20 s",
+          "status": "pass"
+        },
+        {
+          "name": "STAB RS-03 negative: (60 sự kiện, 12 lần giết) đột biến đánh dấu \"đã nhận\" bằng kết nối tự commit ⇒ bản bị giết để lại dấu, sự kiện thường bị bỏ — thuộc tính bắt được",
+          "status": "pass"
+        }
+      ],
+      "seed_runs": [
+        {
+          "seed": null,
+          "run_id": "20261216T163508209Z-cf5c47cfb3307f38",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 7,
+          "run_id": "20261216T163537256Z-83812c342a7f0c44",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 99,
+          "run_id": "20261216T163607210Z-ad4959ee79a98fd5",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 3,
+          "run_id": "20261216T163636660Z-b9357c8f6d36ccc6",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 20270101,
+          "run_id": "20261216T163706921Z-8b488303d0422a30",
+          "run_status": "PASS"
+        }
       ]
     },
     "packages/platform/test/stab-si01-tenant-isolation.test.mjs": {
       "sha": "0d557ae38a612c5bf32dccd1da288c806fdebe63666b00e022b1e47946221109",
       "exit": 0,
-      "run_id": "20261216T153321704Z-2221fdca90d2165b",
+      "run_id": "20261216T163735079Z-2254118361e0df58",
       "run_status": "PASS",
       "tests": [
         {
@@ -207,7 +572,7 @@
           "status": "pass"
         },
         {
-          "name": "STAB SI-01 systematic: 48 thao tác chéo đơn vị sinh từ seed 20261216 (3 đơn vị × 4 loại thao tác) ⇒ không thao tác nào vượt đơn vị",
+          "name": "STAB SI-01 systematic: 48 thao tác chéo đơn vị sinh từ seed <seed> (3 đơn vị × 4 loại thao tác) ⇒ không thao tác nào vượt đơn vị",
           "status": "pass"
         },
         {
@@ -218,12 +583,39 @@
           "name": "STAB SI-01 known-gap: gọi action NGOÀI yêu cầu (việc nền / CLI) ⇒ RLS không gắn đơn vị, đầu đọc quên lọc thấy chứng từ đơn vị khác",
           "status": "pass"
         }
+      ],
+      "seed_runs": [
+        {
+          "seed": null,
+          "run_id": "20261216T163735079Z-2254118361e0df58",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 7,
+          "run_id": "20261216T163741611Z-a5684765c951cae9",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 99,
+          "run_id": "20261216T163747948Z-b68779f26788667a",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 3,
+          "run_id": "20261216T163754485Z-a2cfa9f753461e44",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 20270101,
+          "run_id": "20261216T163800768Z-7d06893d7afc03c6",
+          "run_status": "PASS"
+        }
       ]
     },
     "packages/platform/test/stab-si02-authorization.test.mjs": {
-      "sha": "a5048138ff22bcfba4fc505f0836a751f2f2260d0a9cfd63ceacdb9203a72790",
+      "sha": "9e831b921f0cf05aa59b4d68c4023dbdbea73f8cb8ef64941f14149c2fadb8c3",
       "exit": 0,
-      "run_id": "20261216T153329213Z-8bbc0835e0dae31d",
+      "run_id": "20261216T163807151Z-3023e69af6b7b67e",
       "run_status": "PASS",
       "tests": [
         {
@@ -231,19 +623,46 @@
           "status": "pass"
         },
         {
-          "name": "STAB SI-02 systematic: 72 ca quyền × thao tác × đường (REST / MCP) sinh từ seed 20261216 khớp bảng chính sách",
+          "name": "STAB SI-02 systematic: 72 ca quyền × thao tác × đường (REST / MCP) sinh từ seed <seed> khớp bảng chính sách",
           "status": "pass"
         },
         {
           "name": "STAB SI-02 negative: đột biến khai nhầm quyền lập phiếu ⇒ thuộc tính bắt được",
           "status": "pass"
         }
+      ],
+      "seed_runs": [
+        {
+          "seed": null,
+          "run_id": "20261216T163807151Z-3023e69af6b7b67e",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 7,
+          "run_id": "20261216T163813133Z-c7277b3df13af253",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 99,
+          "run_id": "20261216T163819206Z-743d70cdd3bf09f9",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 3,
+          "run_id": "20261216T163824943Z-4233feb53b6fdd2f",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 20270101,
+          "run_id": "20261216T163830285Z-50eb189c23620187",
+          "run_status": "PASS"
+        }
       ]
     },
     "packages/platform/test/stab-si03-revocation.test.mjs": {
       "sha": "de9412a9febc582d4b372b9aaa6c16866f064c625e42707222fed912e0d9c6a3",
       "exit": 0,
-      "run_id": "20261216T153335420Z-7e1cdb3ee09ed8ed",
+      "run_id": "20261216T163836113Z-3c21da9914f5dd7b",
       "run_status": "PASS",
       "tests": [
         {
@@ -251,7 +670,7 @@
           "status": "pass"
         },
         {
-          "name": "STAB SI-03 systematic: 40 bước gán / thu hồi sinh từ seed 20261216, mỗi yêu cầu khớp sự thật CSDL",
+          "name": "STAB SI-03 systematic: 40 bước gán / thu hồi sinh từ seed <seed>, mỗi yêu cầu khớp sự thật CSDL",
           "status": "pass"
         },
         {
@@ -262,12 +681,39 @@
           "name": "STAB SI-03 known-limit: đường không phiên bản giữ vai cũ trong hạn 15 giây (hạn chưa duyệt)",
           "status": "pass"
         }
+      ],
+      "seed_runs": [
+        {
+          "seed": null,
+          "run_id": "20261216T163836113Z-3c21da9914f5dd7b",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 7,
+          "run_id": "20261216T163839877Z-091c9182e609c961",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 99,
+          "run_id": "20261216T163843019Z-f475f42263bf0b1d",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 3,
+          "run_id": "20261216T163846294Z-8cedc16b840a61a0",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 20270101,
+          "run_id": "20261216T163849286Z-f1db088082c57fab",
+          "run_status": "PASS"
+        }
       ]
     },
     "packages/platform/test/stab-sm01-migration-integrity.test.mjs": {
       "sha": "3a0fadb92a143787c11c805b2fc22c9b604b780cafb3674d0fab50a5119f488e",
       "exit": 0,
-      "run_id": "20261216T153339357Z-a6f23db582227fed",
+      "run_id": "20261216T163852213Z-d7595c8d931a018a",
       "run_status": "PASS",
       "tests": [
         {
@@ -275,19 +721,46 @@
           "status": "pass"
         },
         {
-          "name": "STAB SM-01 systematic: 12 lô migration được duyệt sinh từ seed 20261216 trên dữ liệu biên ⇒ dấu vân dữ liệu cần bảo toàn không đổi",
+          "name": "STAB SM-01 systematic: 12 lô migration được duyệt sinh từ seed <seed> trên dữ liệu biên ⇒ dấu vân dữ liệu cần bảo toàn không đổi",
           "status": "pass"
         },
         {
           "name": "STAB SM-01 negative: ba đột biến \"chuẩn hoá lặng lẽ\" (trim, làm tròn tiền, NULL → rỗng) ⇒ mỗi đột biến đều bị bắt",
           "status": "pass"
         }
+      ],
+      "seed_runs": [
+        {
+          "seed": null,
+          "run_id": "20261216T163852213Z-d7595c8d931a018a",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 7,
+          "run_id": "20261216T163856716Z-c42b7a11c09b5245",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 99,
+          "run_id": "20261216T163900867Z-3f8ecc51da26100f",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 3,
+          "run_id": "20261216T163905741Z-dd8fd66214f35210",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 20270101,
+          "run_id": "20261216T163910164Z-e0b282dfba4af081",
+          "run_status": "PASS"
+        }
       ]
     },
     "packages/platform/test/stab-sm02-sm03-migration-runner.test.mjs": {
-      "sha": "8e0456c1871ea83abc7d79e6208a10be58419d57087a2d59c6fec3a046486a43",
+      "sha": "031147d15a689ec66767d81b4ab13acdfcc08020ff7a1612f6911dbb7f3ef703",
       "exit": 0,
-      "run_id": "20261216T153344224Z-457f15b461017968",
+      "run_id": "20261216T163914653Z-bf9f12dec31bbafd",
       "run_status": "PASS",
       "tests": [
         {
@@ -295,7 +768,7 @@
           "status": "pass"
         },
         {
-          "name": "STAB SM-02 systematic: 24 thao tác chạy lại / song song / đổi xuống dòng / sửa tệp đã áp / thêm tệp sinh từ seed 20261216 ⇒ mỗi tệp một hiệu ứng, checksum không đổi",
+          "name": "STAB SM-02 systematic: 24 thao tác chạy lại / song song / đổi xuống dòng / sửa tệp đã áp / thêm tệp sinh từ seed <seed> ⇒ mỗi tệp một hiệu ứng, checksum không đổi",
           "status": "pass"
         },
         {
@@ -307,19 +780,46 @@
           "status": "pass"
         },
         {
-          "name": "STAB SM-03 systematic: 16 lô, tệp lỗi + điểm lỗi sinh từ seed 20261216 ⇒ dừng sạch; tiến tiếp trùng CSDL mới",
+          "name": "STAB SM-03 systematic: 16 lô, tệp lỗi + điểm lỗi sinh từ seed <seed> ⇒ dừng sạch; tiến tiếp trùng CSDL mới",
           "status": "pass"
         },
         {
           "name": "STAB SM-03 negative: đột biến tệp lỗi có COMMIT giữa chừng ⇒ hiệu ứng nửa vời còn lại, thuộc tính bắt được",
           "status": "pass"
         }
+      ],
+      "seed_runs": [
+        {
+          "seed": null,
+          "run_id": "20261216T163914653Z-bf9f12dec31bbafd",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 7,
+          "run_id": "20261216T163927712Z-dd7651d9851f2e48",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 99,
+          "run_id": "20261216T163940702Z-555939a365c210cc",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 3,
+          "run_id": "20261216T163953895Z-b1b1eb20dba40873",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 20270101,
+          "run_id": "20261216T164006858Z-08ff46fc902e54e8",
+          "run_status": "PASS"
+        }
       ]
     },
     "packages/platform/test/stab-sync-recovery-contract.test.mjs": {
       "sha": "148f49bbfe3d9864e48274271b0094e0a3181fc9363a62d5ee3bcd49c797e386",
       "exit": 0,
-      "run_id": "20261216T153358903Z-bd42dca897817f75",
+      "run_id": "20261216T164019204Z-414be527ce6d5fde",
       "run_status": "PASS",
       "tests": [
         {
@@ -327,7 +827,7 @@
           "status": "pass"
         },
         {
-          "name": "STAB RC-03 systematic: 4 subject × 5 sự kiện, gửi trùng / đảo thứ tự / xử lý dở / hỏng lần đầu sinh từ seed 20261216 ⇒ hội tụ đúng một lần, đúng thứ tự trong subject",
+          "name": "STAB RC-03 systematic: 4 subject × 5 sự kiện, gửi trùng / đảo thứ tự / xử lý dở / hỏng lần đầu sinh từ seed <seed> ⇒ hội tụ đúng một lần, đúng thứ tự trong subject",
           "status": "pass"
         },
         {
@@ -339,7 +839,7 @@
           "status": "pass"
         },
         {
-          "name": "STAB BC-02 systematic: 42 vector sinh từ seed 20261216 (hợp lệ / trường lạ / loại sai khuôn / thiếu data / loại không hỗ trợ / gửi lại) khớp bảng hợp đồng",
+          "name": "STAB BC-02 systematic: 42 vector sinh từ seed <seed> (hợp lệ / trường lạ / loại sai khuôn / thiếu data / loại không hỗ trợ / gửi lại) khớp bảng hợp đồng",
           "status": "pass"
         },
         {
@@ -350,12 +850,39 @@
           "name": "STAB BC-02 known-gap: sự kiện version 2 của loại đã biết vào handler version 1 (sổ nhận không chọn theo phiên bản)",
           "status": "pass"
         }
+      ],
+      "seed_runs": [
+        {
+          "seed": null,
+          "run_id": "20261216T164019204Z-414be527ce6d5fde",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 7,
+          "run_id": "20261216T164024394Z-ff5a43a911e81c6f",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 99,
+          "run_id": "20261216T164029405Z-8362a4b21a2bc1ca",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 3,
+          "run_id": "20261216T164034771Z-7ff0e76c1d401963",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 20270101,
+          "run_id": "20261216T164039744Z-7a9ddb7bd9b1442f",
+          "run_status": "PASS"
+        }
       ]
     },
     "packages/platform/test/stab-ts-transaction.test.mjs": {
       "sha": "f26f43f29da99c7454971fce8024463d06180826197b03d811c0305cb4b3d3df",
       "exit": 0,
-      "run_id": "20261216T153405320Z-f11ae842acda4ac4",
+      "run_id": "20261216T164044736Z-fec1f827382e0994",
       "run_status": "PASS",
       "tests": [
         {
@@ -363,7 +890,7 @@
           "status": "pass"
         },
         {
-          "name": "STAB TS-01 systematic: 60 kế hoạch sinh từ seed 20261216 khớp mô hình (huỷ ở đầu / giữa / cuối + commit)",
+          "name": "STAB TS-01 systematic: 60 kế hoạch sinh từ seed <seed> khớp mô hình (huỷ ở đầu / giữa / cuối + commit)",
           "status": "pass"
         },
         {
@@ -375,19 +902,46 @@
           "status": "pass"
         },
         {
-          "name": "STAB TS-03 systematic: 24 sự kiện, lịch hỏng sinh từ seed 20261216 (0…3 lần × trước ghi / sau ghi / sau phát), dispatcher song song ⇒ mỗi sự kiện đúng một hiệu ứng",
+          "name": "STAB TS-03 systematic: 24 sự kiện, lịch hỏng sinh từ seed <seed> (0…3 lần × trước ghi / sau ghi / sau phát), dispatcher song song ⇒ mỗi sự kiện đúng một hiệu ứng",
           "status": "pass"
         },
         {
           "name": "STAB TS-03 negative: đột biến ghi hiệu ứng ngoài ctx.tx ⇒ thử lại nhân đôi, thuộc tính bắt được",
           "status": "pass"
         }
+      ],
+      "seed_runs": [
+        {
+          "seed": null,
+          "run_id": "20261216T164044736Z-fec1f827382e0994",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 7,
+          "run_id": "20261216T164049399Z-168643c2b0bf8a16",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 99,
+          "run_id": "20261216T164053889Z-87f60009c439ed5a",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 3,
+          "run_id": "20261216T164058280Z-2397df5abdd131d3",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 20270101,
+          "run_id": "20261216T164102934Z-d2ed676aa4d8b07f",
+          "run_status": "PASS"
+        }
       ]
     },
     "packages/platform/test/stab-ts02-concurrent-transition.test.mjs": {
       "sha": "de674143cf1d849c08f87d174ff5a30be1cc805f542599d5c2bacd6cc0e8643b",
       "exit": 0,
-      "run_id": "20261216T153411260Z-2410dbbc6e6d02c8",
+      "run_id": "20261216T164107801Z-7336d36a7664d729",
       "run_status": "PASS",
       "tests": [
         {
@@ -395,19 +949,46 @@
           "status": "pass"
         },
         {
-          "name": "STAB TS-02 systematic: 8 phiếu × tới 4 vòng, 2…4 lệnh song song mỗi vòng (seed 20261216) ⇒ lịch sử là đường đi hợp lệ, không thắng im lặng",
+          "name": "STAB TS-02 systematic: 8 phiếu × tới 4 vòng, 2…4 lệnh song song mỗi vòng (seed <seed>) ⇒ lịch sử là đường đi hợp lệ, không thắng im lặng",
           "status": "pass"
         },
         {
           "name": "STAB TS-02 negative: đột biến chuyển trạng thái đọc-rồi-ghi không khoá ⇒ hai lệnh cùng thắng, thuộc tính bắt được",
           "status": "pass"
         }
+      ],
+      "seed_runs": [
+        {
+          "seed": null,
+          "run_id": "20261216T164107801Z-7336d36a7664d729",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 7,
+          "run_id": "20261216T164111567Z-73ba68ed090de99e",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 99,
+          "run_id": "20261216T164115423Z-50049503f886154c",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 3,
+          "run_id": "20261216T164119414Z-6d6d73777c8486fe",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 20270101,
+          "run_id": "20261216T164122901Z-8180c29ed49aed64",
+          "run_status": "PASS"
+        }
       ]
     },
     "packages/testing/test/stab-fp02-evidence-integrity.test.mjs": {
       "sha": "436e65b3af59704f6d50890a31812ef575ddc133716343e2831d23a1b2f56171",
       "exit": 0,
-      "run_id": "20261216T153415877Z-c5cabfad19a90f92",
+      "run_id": "20261216T164126403Z-8c6c884f90a1eae5",
       "run_status": "PASS",
       "tests": [
         {
@@ -415,7 +996,7 @@
           "status": "pass"
         },
         {
-          "name": "STAB FP-02 systematic: 140 phép sửa sinh từ seed 20261216 ⇒ không phép nào được nhận là PASS, đủ 10 loại phép sửa",
+          "name": "STAB FP-02 systematic: 140 phép sửa sinh từ seed <seed> ⇒ không phép nào được nhận là PASS, đủ 10 loại phép sửa",
           "status": "pass"
         },
         {
@@ -426,12 +1007,39 @@
           "name": "STAB FP-02 known-limit: sửa manifest RỒI ghi lại băm ở chỉ mục ⇒ sổ cục bộ KHÔNG phát hiện (sổ không ký) — giới hạn đã khai trong catalog",
           "status": "pass"
         }
+      ],
+      "seed_runs": [
+        {
+          "seed": null,
+          "run_id": "20261216T164126403Z-8c6c884f90a1eae5",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 7,
+          "run_id": "20261216T164129061Z-d178bc27ec40874b",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 99,
+          "run_id": "20261216T164131756Z-405e7bf39f8f83f6",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 3,
+          "run_id": "20261216T164134529Z-bbbadb861f460193",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 20270101,
+          "run_id": "20261216T164137269Z-6f197d57900854f3",
+          "run_status": "PASS"
+        }
       ]
     },
     "packages/testing/test/stab-rl03-regression-gate.test.mjs": {
       "sha": "10f6d46aeb5318673e59cb5606a66efcdd015a782dd382bf44793e6a3c4902f4",
       "exit": 0,
-      "run_id": "20261216T153419274Z-1002a05e840c6a77",
+      "run_id": "20261216T164140043Z-b69ab438e8bd8e07",
       "run_status": "PASS",
       "tests": [
         {
@@ -439,19 +1047,46 @@
           "status": "pass"
         },
         {
-          "name": "STAB RL-03 systematic: 15 cặp lượt thật (giữ nguyên / sửa một / hỏng thêm / đổi chỗ / ngẫu nhiên) sinh từ seed 20261216 ⇒ đúng từng ca theo oracle tập hợp",
+          "name": "STAB RL-03 systematic: 15 cặp lượt thật (giữ nguyên / sửa một / hỏng thêm / đổi chỗ / ngẫu nhiên) sinh từ seed <seed> ⇒ đúng từng ca theo oracle tập hợp",
           "status": "pass"
         },
         {
           "name": "STAB RL-03 negative: đột biến bộ so chỉ so số ca hỏng ⇒ ca đổi chỗ lọt, thuộc tính bắt được",
           "status": "pass"
         }
+      ],
+      "seed_runs": [
+        {
+          "seed": null,
+          "run_id": "20261216T164140043Z-b69ab438e8bd8e07",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 7,
+          "run_id": "20261216T164159590Z-3a948738b11f653a",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 99,
+          "run_id": "20261216T164218749Z-7bcac30e0304116f",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 3,
+          "run_id": "20261216T164238016Z-f933094c58c0a571",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 20270101,
+          "run_id": "20261216T164256935Z-a5cf8bd71ec20484",
+          "run_status": "PASS"
+        }
       ]
     }
   },
   "previous": {
-    "at": "2026-12-16T15:19:16.887Z",
-    "commit": "ca591406ba9ea9991143c9c959b40ff4110b5598",
+    "at": "2026-12-16T15:31:48.874Z",
+    "commit": "221670cc2e14051baba97611c025cdb2275011e1",
     "levels": {
       "DI-01": {
         "level": 0,
@@ -479,7 +1114,7 @@
       },
       "RS-01": {
         "level": 0,
-        "health": "UNKNOWN"
+        "health": "BLOCKED"
       },
       "RS-02": {
         "level": 0,
@@ -507,11 +1142,11 @@
       },
       "SM-02": {
         "level": 0,
-        "health": "PASS"
+        "health": "UNKNOWN"
       },
       "SM-03": {
         "level": 0,
-        "health": "PASS"
+        "health": "UNKNOWN"
       },
       "RC-01": {
         "level": 0,
@@ -531,7 +1166,7 @@
       },
       "SI-02": {
         "level": 0,
-        "health": "PASS"
+        "health": "UNKNOWN"
       },
       "SI-03": {
         "level": 0,
@@ -539,7 +1174,7 @@
       },
       "PS-01": {
         "level": 0,
-        "health": "UNKNOWN"
+        "health": "BLOCKED"
       },
       "PS-02": {
         "level": 0,
@@ -547,23 +1182,23 @@
       },
       "PS-03": {
         "level": 0,
-        "health": "UNKNOWN"
+        "health": "BLOCKED"
       },
       "RL-01": {
         "level": 0,
-        "health": "UNKNOWN"
+        "health": "PASS"
       },
       "RL-02": {
         "level": 0,
-        "health": "UNKNOWN"
+        "health": "PASS"
       },
       "RL-03": {
         "level": 0,
-        "health": "UNKNOWN"
+        "health": "PASS"
       },
       "FP-01": {
         "level": 0,
-        "health": "UNKNOWN"
+        "health": "PASS"
       },
       "FP-02": {
         "level": 0,
@@ -571,7 +1206,7 @@
       },
       "FP-03": {
         "level": 0,
-        "health": "UNKNOWN"
+        "health": "PASS"
       }
     }
   }
