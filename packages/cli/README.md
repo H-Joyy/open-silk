@@ -201,7 +201,25 @@ bizcity upgrade plan --release ./v0.9.0             # gh release download v0.9.0
 - **Pins:** every workspace (pnpm `packages` / package.json `workspaces`, `*` and `**` per segment, `!` excludes). Each `@bizcity/*` spec is classified: release tarball, `*` (inherits the root), `workspace:`, `catalog:`, exact, range, git, url, local. A `@bizcity/*` name that is one of the app's own workspaces is not core.
 - **Six dimensions,** each with a state of ADR-0019 D5: software runtime (mixed / floating / non-immutable pins, installed ≠ declared), agent runtime (managed `bizcity:loi-truoc@1` block compared with bizcity-platform's template when `--platform` is given; without it UNKNOWN), Neuralese (guidance names `project`, `dupes`, `reconcile`), knowledge (`docs/silk` and its index), trust (Lint config, test script, hooks; checks are not run = SKIP), compatibility (pin changes to `--to`; without `--release` never above UNKNOWN; with `--release` the folder is checked like `tools/kiem-ban-phat-hanh.mjs` — broken release or missing package ⇒ BLOCKED, valid ⇒ AVAILABLE: integrity verified, publisher authenticity not yet).
 - **Digest:** same inputs ⇒ same `plan digest`; the app's location does not change it, an uncommitted change does.
-- **Apply** comes in a later slice; the plan always says why it cannot be applied yet. `--out` inside the app folder is refused (exit 2).
+- **Provenance:** `--core <open-silk checkout>` (or `OPENSILK_CORE_DIR`) checks that the release's source commit is the commit of tag `v<version>` there and that it was built from a clean official tree. Without it the plan works, but apply is not allowed; a mismatch is BLOCKED.
+- `--out` inside the app folder is refused (exit 2). The plan lists every reason that blocks apply; none ⇒ `apply: allowed`.
+
+<!-- [2026-12-16 08:58 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-02c -->
+
+### Apply and roll back — `upgrade apply`, `upgrade rollback`
+
+```bash
+gh release download v0.9.0 -R hoanganh8389/open-silk -D ../v0.9.0
+bizcity upgrade plan --release ../v0.9.0 --core ../open-silk --out ../plan.json   # review it
+bizcity upgrade apply --plan ../plan.json --release ../v0.9.0 --core ../open-silk  # same inputs as the plan
+pnpm install && pnpm test                                                           # yourself; apply never installs
+bizcity upgrade rollback --plan ../plan.json                                        # only if you want it undone
+```
+
+- **Only a reviewed, current plan.** Apply makes the plan again on the current tree with the same inputs and needs the same digest. A dirty tree, another HEAD, branch or app, a different `--release` / `--platform` / `--core` ⇒ `UIU_PLAN_STALE` and the parts that differ. A plan file edited by hand ⇒ `UIU_PLAN_TAMPERED`. Nothing is written in either case.
+- **What it changes:** only the `@bizcity/*` pin text in `package.json` files and the pnpm catalog; every other byte stays. It does not install, stash, reset, commit, push, migrate a database or deploy.
+- **Journal:** in the work tree's git folder (`bizcity-upgrade/`), written before any file. A second apply ⇒ `ALREADY_APPLIED` and no write; an interrupted apply finishes on the next run (`RESUMED`); a file edited since ⇒ `UIU_APPLY_CONCURRENT_EDIT`, never overwritten.
+- **Rollback** restores only the files apply changed, and only while they still have the post-apply hash; anything else (e.g. the lockfile after your install) is listed and left alone.
 
 ## App commands (ADR-0014 D3)
 

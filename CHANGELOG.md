@@ -2,6 +2,11 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-16 08:58 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-02c -->
+- **CLI (K1, additive):** `bizcity upgrade apply --plan <file>` and `bizcity upgrade rollback --plan <file>` ([PHASE-009](docs/phases/PHASE-009-UNIVERSAL-INHERITANCE-UPGRADE/README.md) UIU-02c, ADR-0019 D8). Apply re-plans with the same inputs and refuses a stale or edited plan, a dirty tree or a release without provenance; it then rewrites only the `@bizcity/*` pins, journalled in the git folder. Second apply changes nothing; an interrupted apply resumes; rollback restores only unchanged owned files. No install, commit, push or database step.
+  - `upgrade plan --core <open-silk>`: release provenance = source commit equals tag `v<version>` (Q009-9); `apply.allowed` is now computed from the blocking reasons; plan changes name the file they edit (`pnpm-workspace.yaml` for catalog pins).
+  - Pilot copies with real v0.9.0 assets: open-cake 3 files / 6 pins, open-kiot 5 files / 9 pins applied, re-applied (0 bytes) and rolled back to a clean tree; open-ketoan already at 0.9.0 ⇒ nothing to apply.
+
 <!-- [2026-12-16 12:50 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-02b -->
 - **CLI (K1, additive):** `bizcity upgrade plan --release <folder>` checks the downloaded release (manifest, SHA256SUMS, SBOM, sha256 + sha512 of every .tgz) with the same `checkRelease` as UAR-AT-33. Broken release, a package the app uses but the release lacks, or a manifest version ≠ `--to` ⇒ compatibility BLOCKED; a valid release ⇒ AVAILABLE with the digest of each new pin (integrity only — publisher authenticity is UIU-01). Without `--to`, the target is the manifest's version.
   - `checkRelease`, the tgz reader, SHA256SUMS helpers and `RELEASE_PACKAGES` moved from `tools/ban-phat-hanh.mjs` / `tools/kiem-ban-phat-hanh.mjs` to `packages/cli/src/release-check.mjs` (shipped with the CLI). The tools re-export them: one implementation, every existing caller unchanged. `checkRelease` split into small steps (same errors, same order) to meet `bizcity_code_quality@1` now that it lives under `packages/*/src`.

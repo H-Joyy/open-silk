@@ -15,6 +15,15 @@ The owner asked on 2026-12-15 to implement PHASE-009 as specified, starting from
 | Q009-7 | Release conditions | Existing release policy plus pilot evidence, recovery proof and a compatible profile. No version or date promised. |
 | Q009-8 | Performance | Measure first; no guaranteed savings or scale claims. ON-07 benchmark spend needs its own approval. |
 
+<!-- [2026-12-16 08:58 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-02c — quyết định triển khai trong phạm vi chủ đã giao (tự động hoàn toàn); chủ có thể ghi đè bằng dòng mới -->
+
+Implementation decisions taken under the owner's delegation of 2026-12-15 ("tự động hoàn toàn"). The owner can override any of them with a new row.
+
+| ID | Decision | Decided |
+|---|---|---|
+| Q009-9 | What establishes release provenance for `apply` before UIU-01 (ADR-0019 D3) | The manifest's `source` must say `hoanganh8389/open-silk`, `dirty: false`, and a commit equal to tag `v<version>` in an open-silk checkout the operator names (`--core` / `OPENSILK_CORE_DIR`). Not checked ⇒ `apply` is refused; mismatch ⇒ BLOCKED. This links tag and commit; it is not a signature, so the plan says "no signature yet" until UIU-01. |
+| Q009-10 | Where the apply journal lives | `<git dir of the work tree>/bizcity-upgrade/<plan digest>.json` — never tracked, one per worktree, no new ignore rule, no database or service. It holds pre / post hashes and the pre-image of each file apply changes (only `package.json` / `pnpm-workspace.yaml` today: no secrets). |
+
 ## Standing limits (not open questions)
 
 - Self-merge covers **open-silk documentation and CLI pull requests of this phase**. Consumer pull requests in open-ketoan, open-cake and open-kiot keep their owners' review (§11 of the specification; open-kiot is paused and only merges pull requests the owner names).
