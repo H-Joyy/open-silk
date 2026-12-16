@@ -2,6 +2,11 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-16 03:12 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-AT-20 -->
+- **CLI (additive):** Platform tooling pin moved to `94749dbf` (bizcity-platform #286, #287, #288).
+  - `tool run silk.new` accepts `--repo-name owner/name` (required when the repository has no remote; one that differs from the remote is refused) and `--origin native|retrospective` (Never Waste Discovery). It no longer writes `repo: unknown/unknown`.
+  - The managed AGENTS block template changed (sha `9db16cd7…`): apps show `agent_runtime` DRIFT until their block is synced (UIU-04b).
+
 <!-- [2026-12-16 03:09 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-01b -->
 - **CLI (UIU-01b, Q009-18):** release publisher signatures. `release-manifest.json.sig` is an SSH signature (`ssh-keygen -Y`, namespace `opensilk-release`) checked against `packages/cli/release-signers`. From 0.9.1 on, `upgrade plan --release` and `kiem-ban-phat-hanh` block when the signature is missing, bad or unverifiable (`kiem-ban-phat-hanh --chua-ky` checks a folder before the owner signs it). Releases up to 0.9.0 are unsigned and only noted.
 
