@@ -23,7 +23,9 @@ const py = await import('./golden/phieu-yeu-cau.mjs');
 const { db } = await import('../dist/db/client.js');
 
 // Đột biến: cùng handler, khai quyền yếu hơn.
-const createLoose = defineAction({ ...py.createPhieu, id: 'golden.phieu-yeu-cau.stab-si02-loose', permission: 'documents:read', expose: {} });
+// [2026-12-16 11:11 PM Johnny Chu - Chu Hoàng Anh] STAB-P2 lát 4 — DEEP seed 7 / 5: expose {} làm lượt qua trợ lý bị chặn vì "không mở cho trợ lý" (actions.ts),
+//   không phải vì quyền ⇒ hai nguyên nhân lẫn nhau. Đột biến chỉ khác hợp đồng ở quyền: giữ expose.mcp / ai của action thật, bỏ http (không gắn route ở đây).
+const createLoose = defineAction({ ...py.createPhieu, id: 'golden.phieu-yeu-cau.stab-si02-loose', permission: 'documents:read', expose: { mcp: py.createPhieu.expose.mcp, ai: py.createPhieu.expose.ai } });
 
 /** Chính sách độc lập (hợp đồng golden): quyền cần cho từng thao tác. */
 const POLICY = {
@@ -71,7 +73,10 @@ async function propertySI02({ seed, cases, mutant = false }) {
   const r = rng(seed); const seen = new Set();
   for (let i = 0; i < cases; i++) {
     const op = OPS[i % OPS.length];
-    const perms = PERMS.filter(() => r() < 0.5);
+    // [2026-12-16 11:11 PM Johnny Chu - Chu Hoàng Anh] STAB-P2 lát 4 — DEEP seed 3: "reject" cần đủ 3 quyền (1/8) nên 12 ca rút ngẫu nhiên có thể không có ca allow.
+    //   Vòng lẻ của mỗi thao tác luôn gồm quyền hợp đồng đòi (cộng quyền thừa ngẫu nhiên) ⇒ mọi seed phủ cả allow lẫn deny.
+    const mustAllow = Math.floor(i / OPS.length) % 2 === 1;
+    const perms = PERMS.filter((p) => (mustAllow && POLICY[op].includes(p)) || r() < 0.5);
     const via = r() < 0.3 ? 'mcp:stab' : undefined;
     const ref = await prepare(op);
     const allowed = POLICY[op].every((p) => perms.includes(p));
@@ -102,5 +107,9 @@ test('STAB SI-02 negative: đột biến khai nhầm quyền lập phiếu ⇒ t
   const res = await propertySI02({ seed: SEED, cases: 72, mutant: true });
   assert.ok(res.counterexample, 'đột biến lọt qua — oracle không đủ nhạy');
   assert.equal(res.counterexample.op, 'create');
-  assert.ok(!res.counterexample.allowed && res.counterexample.code === 'OK', `bắt vì lý do khác: ${JSON.stringify(res.counterexample)}`);
+  // [2026-12-16 11:11 PM Johnny Chu - Chu Hoàng Anh] STAB-P2 lát 4 — DEEP (seed 7 / 3 / 20270101) lộ: đột biến khai documents:read thay documents:write
+  //   sai cả hai chiều (chỉ đọc mà lập được; chỉ ghi mà bị chặn); seed quyết định chiều nào gặp trước. Lý do đúng = kết quả khớp quyền ĐỘT BIẾN khai, lệch quyền hợp đồng.
+  const mutantAllows = res.counterexample.perms.includes('documents:read');
+  assert.notEqual(res.counterexample.allowed, mutantAllows, `bắt vì lý do khác: ${JSON.stringify(res.counterexample)}`);
+  assert.equal(res.counterexample.code, mutantAllows ? 'OK' : 'FORBIDDEN', `bắt vì lý do khác: ${JSON.stringify(res.counterexample)}`);
 });

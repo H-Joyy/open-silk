@@ -72,10 +72,46 @@ test('blocked có lý do ⇒ BLOCKED, mức 0, nêu điều cần; khai thiếu 
   assert.equal(M.score([{ level: r.level, health: r.health }]).coverage, 0, 'BLOCKED không tính là có kết quả hợp lệ');
   const cat = JSON.parse(readFileSync(new URL('../../../docs/trust/stability-properties.json', import.meta.url), 'utf8'));
   const broken = structuredClone(cat);
-  const i = broken.properties.findIndex((p) => !p.verifiers?.length && !p.blocked);
+  const i = broken.properties.findIndex((p) => !p.verifiers?.length); // hết P2 mọi thuộc tính không verifier đều đã blocked — làm hỏng khai báo của một cái
   broken.properties[i].blocked = { reason: 'x' };
   const j = broken.properties.findIndex((p) => p.verifiers?.length);
   broken.properties[j].blocked = b;
   const bad = M.validateCatalog(broken);
   assert.ok(bad.some((x) => /blocked cần/.test(x)) && bad.some((x) => /không khai blocked/.test(x)), bad.join('\n'));
+});
+
+// [2026-12-16 10:43 PM Johnny Chu - Chu Hoàng Anh] STAB-P2 lát 4 — ngân sách QUICK / PR / DEEP + chữ ký ảnh chụp (chỉ kiểm, khoá tạm của test)
+test('ngân sách: quick chỉ positive + negative và không ghi; pr mọi vai một seed; deep mọi vai ≥ 5 seed khác nhau; gộp seed — hỏng ở một seed là hỏng', () => {
+  assert.deepEqual([M.BUDGETS.quick.roles, M.BUDGETS.quick.persist], [['positive', 'negative'], false]);
+  assert.deepEqual([M.BUDGETS.pr.roles, M.BUDGETS.pr.seeds, M.BUDGETS.pr.persist], [M.ROLES, [null], true]);
+  assert.ok(M.BUDGETS.deep.seeds.length >= 5 && new Set(M.BUDGETS.deep.seeds).size === M.BUDGETS.deep.seeds.length);
+  const run = (...st) => ({ tests: st.map(([name, status]) => ({ name, status })) });
+  assert.deepEqual(M.mergeSeedRuns([run(['a', 'pass'], ['b', 'pass']), run(['a', 'fail'], ['b', 'pass'])]).map((x) => x.status), ['fail', 'pass']);
+  assert.deepEqual(M.mergeSeedRuns([run(['a', 'pass']), run(['a', 'skip'])]).map((x) => x.status), ['skip'], 'bỏ qua ở một seed ⇒ không PASS');
+  assert.deepEqual(M.mergeSeedRuns([run(['a', 'pass'], ['b', 'pass']), run(['a', 'pass'])]).map((x) => x.status), ['pass', 'skip'], 'thiếu ca ở một seed ⇒ không PASS');
+  assert.deepEqual(M.mergeSeedRuns([run(['STAB X-01 systematic: seed 1 ⇒ ok', 'pass']), run(['STAB X-01 systematic: seed 7 ⇒ ok', 'pass'])]).map((x) => [x.name, x.status]), [['STAB X-01 systematic: seed <seed> ⇒ ok', 'pass']], 'số seed trong tên ca không tách thành ca riêng');
+});
+
+const hasKeygen = !spawnSync('ssh-keygen', ['-?'], { encoding: 'utf8' }).error;
+test('chữ ký ảnh chụp: không .sig ⇒ UNSIGNED; người ký chưa có khoá ⇒ NO_SIGNERS; đúng khoá ⇒ VERIFIED; sửa bằng chứng / khoá khác / namespace phát hành ⇒ BAD_SIGNATURE', { skip: hasKeygen ? false : 'không có ssh-keygen' }, async () => {
+  const { mkdtempSync, writeFileSync, rmSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os'); const path = await import('node:path');
+  const d = mkdtempSync(path.join(tmpdir(), 'stab-sig-'));
+  try {
+    const ev = path.join(d, 'ev.json'); const sig = `${ev}.sig`; const signers = path.join(d, 'signers');
+    writeFileSync(ev, '{"a":1}\n'); writeFileSync(signers, '# chưa có khoá\n');
+    const st = () => M.snapshotSignature({ evidenceFile: ev, sigFile: sig, signersFile: signers });
+    assert.equal(st(), 'UNSIGNED');
+    const key = (n) => { const k = path.join(d, n); spawnSync('ssh-keygen', ['-q', '-t', 'ed25519', '-N', '', '-C', '', '-f', k]); return k; };
+    const good = key('good'); const other = key('other');
+    const sign = (k, ns = M.SIG_NAMESPACE) => { rmSync(sig, { force: true }); spawnSync('ssh-keygen', ['-Y', 'sign', '-f', k, '-n', ns, ev]); };
+    sign(good); assert.equal(st(), 'NO_SIGNERS');
+    writeFileSync(signers, `${M.SIG_PRINCIPAL} namespaces="${M.SIG_NAMESPACE}" ${readFileSync(`${good}.pub`, 'utf8').trim()}\n`);
+    assert.equal(st(), 'VERIFIED');
+    writeFileSync(ev, '{"a":2}\n'); assert.equal(st(), 'BAD_SIGNATURE', 'sửa bằng chứng sau khi ký');
+    writeFileSync(ev, '{"a":1}\n'); sign(other); assert.equal(st(), 'BAD_SIGNATURE', 'khoá không có trong danh sách');
+    sign(good, 'opensilk-release'); assert.equal(st(), 'BAD_SIGNATURE', 'chữ ký namespace phát hành không dùng được cho ảnh chụp');
+    const md = M.render(JSON.parse(readFileSync(new URL('../../../docs/trust/stability-properties.json', import.meta.url), 'utf8')), null, () => null, 'VERIFIED');
+    assert.match(md, /Mức bằng chứng: \*\*LOCAL_SIGNED\*\*/);
+  } finally { rmSync(d, { recursive: true, force: true }); }
 });

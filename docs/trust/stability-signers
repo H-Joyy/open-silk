@@ -1,0 +1,6 @@
+# Người ký ảnh chụp Stability Maturity (docs/trust/stability-evidence-latest.json) — định dạng allowed_signers của ssh-keygen.
+# [2026-12-16 10:43 PM Johnny Chu - Chu Hoàng Anh] STAB-P2 lát 4 — tệp rỗng khoá: chưa ai được cấp quyền ký ⇒ công cụ báo NO_SIGNERS khi có .sig.
+# Chủ thêm một dòng (namespace riêng, KHÔNG dùng lại khoá / namespace phát hành opensilk-release):
+#   hoanganh8389 namespaces="opensilk-stability" ssh-ed25519 AAAA...
+# Ký sau khi chạy `node tools/stability-maturity.mjs --run` trên commit sạch:
+#   ssh-keygen -Y sign -f <khoá riêng> -n opensilk-stability docs/trust/stability-evidence-latest.json
