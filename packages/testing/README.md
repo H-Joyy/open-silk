@@ -128,6 +128,22 @@ bizcity-evidence compare <baseline run_id> <candidate run_id> [--json]
 - Read-only: it adds no file. `--compare` on `run` stores the link as `relations.comparison_run_id`, which must name a committed run of the same ledger.
 - Also reports whether the two runs share commit, lock digest and command.
 
+#### In a dev hook: `gate` <!-- [2026-12-16 08:13 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-06b -->
+
+```sh
+bizcity-evidence gate --base origin/main --name unit --report-file .bizcity/junit/unit.xml \
+  --setup "pnpm install --frozen-lockfile --prefer-offline" -- <test command that writes that JUnit file>
+```
+
+- One call for a pre-push hook or CI. It compares the branch with the commit where it left `--base` (the merge-base):
+  - **Baseline:** reuses the newest committed run at that commit, from a clean tree, with the same kind, name and command (PASS or FAIL). If there is none, it adds a detached worktree at that commit, runs `--setup` there (to install dependencies), records the baseline, and always removes the worktree. Your working folder is not touched.
+  - **Candidate:** runs the same command in your working folder, linked by `relations.comparison_run_id`.
+  - **Verdict:** `compare` on the two runs. Exit 0 `CLEAR`, 1 `REGRESSION`, 3 `UNKNOWN`.
+- `UNKNOWN` also when there is no merge-base, the setup fails, or the baseline run is neither PASS nor FAIL. A hook may warn on `UNKNOWN`, but must not report it as passed.
+- Keep the JUnit file in a git-ignored folder: the baseline is reused only when its tree was clean.
+- It changes no git configuration. Which hook calls it, and whether `REGRESSION` blocks a push, is the app's choice.
+- `--json` prints the verdict as JSON and keeps the test output only in the run's log.
+
 The ledger lives in `<git root>/.bizcity/evidence/`; add it to `.gitignore`. Set `BIZCITY_EVIDENCE_DIR` or `--dir` to put it elsewhere.
 
 ```
