@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-16 03:04 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-AT-20 -->
+- **Docs:** UIU-AT-20 met technically. The Starter pilot was rerun with `tool run silk.new`, and the Silk was created and committed without any hand edit; the intake report shows `routine_silk_authoring` 0. Evidence runs are listed in the PHASE-009 CHECKLIST. It is an owner pilot with no independent review, so it is not native contributor evidence (UIU-05b).
+
 <!-- [2026-12-16 02:39 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-AT-20 -->
 - **CLI (additive):** `bizcity tool run silk.new` (UIU-AT-20, bizcity-platform #284) creates a Silk by command from rules whose sources exist at HEAD. It writes `docs/silk/<id>.silk.md` and, with `--task`, a scaffold receipt. `--rule` is repeatable, and `tool run` now passes repeatable flags declared by an operation. The Platform tooling pin moved to `a1e3bf20` (bizcity-platform #284, #285) (managed block unchanged).
 
