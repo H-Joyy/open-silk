@@ -26,23 +26,28 @@ export const APPLICABILITY = Object.freeze(['app', 'dev', 'release']);
  * Danh sách thao tác cho phép (ADR-0019 D3, D9; §4.1 "allowlisted operation registry"): mã → công cụ ở repo nào, đối số cố định.
  * Chỗ giữ: `<app>` thư mục app · `<query>` câu tra (một đối số, không qua shell) · `<id>` mã sợi · `<file>` tệp trong app · `<core>` bản lõi app đang ghim.
  * `options` = cờ có giá trị được phép · `switches` = cờ không giá trị được phép · `exits` = nghĩa mã thoát riêng của công cụ · `writes` = có ghi vào app.
+ * `lines` = chữ đầu dòng đầu của đầu ra → trạng thái · `assess` = cách CLI xét thêm đầu ra JSON ('projection': quyết định mở, bất biến thiếu, nguồn cũ ⇒ INCOMPLETE).
+ * [2026-12-16 11:43 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05a — gate luôn chạy --json (bản chữ luôn thoát 0 ⇒ trước đây MISSING hiện thành OK); thêm show / impact / readme; find chỉ thấy ở Library ⇒ LIBRARY_ONLY.
  * [2026-12-16 11:20 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-04a — gọi thật qua `bizcity tool` ở commit đã ghim (toolchain.mjs); thêm --repo cho silk, neuralese.project, library.search.
  */
 const SILK = 'tools/silk.mjs';
-const op = (repo, tool, args, extra = {}) => Object.freeze({ repo, tool, args, options: [], switches: [], exits: {}, writes: false, ...extra });
+const op = (repo, tool, args, extra = {}) => Object.freeze({ repo, tool, args, options: [], switches: [], exits: {}, lines: {}, assess: null, writes: false, ...extra });
 export const OPERATIONS = Object.freeze({
   'release.check': op('open-silk', 'bizcity upgrade plan --release', []),
   'agents-block.preview': op('platform_tooling', 'tools/agents-block.mjs', ['--repo', '<app>'], { exits: { 1: 'DRIFT' } }),
   'agents-block.write': op('platform_tooling', 'tools/agents-block.mjs', ['--repo', '<app>', '--write'], { writes: true }),
   'silk.check': op('platform_tooling', SILK, ['check', '--repo', '<app>'], { exits: { 1: 'INVALID' } }),
   'silk.index': op('platform_tooling', SILK, ['index', '--repo', '<app>'], { switches: ['--check'], writes: true, exits: { 1: 'INDEX_STALE' } }),
-  'silk.find': op('platform_tooling', SILK, ['find', '<query>', '--repo', '<app>']),
+  'silk.find': op('platform_tooling', SILK, ['find', '<query>', '--repo', '<app>'], { lines: { 'Repo này chưa có': 'LIBRARY_ONLY' } }),
+  'silk.show': op('platform_tooling', SILK, ['show', '<id>', '--repo', '<app>'], { options: ['--level'] }),
   'silk.dupes': op('platform_tooling', SILK, ['dupes', '<query>', '--repo', '<app>'], { exits: { 3: 'DUPLICATES' } }),
-  'silk.project': op('platform_tooling', SILK, ['project', '<id>', '--repo', '<app>'], { options: ['--level', '--budget'], switches: ['--stale'], exits: { 1: 'NOT_FOUND', 3: 'BUDGET_TOO_SMALL' } }),
+  'silk.project': op('platform_tooling', SILK, ['project', '<id>', '--repo', '<app>'], { options: ['--level', '--budget'], switches: ['--stale'], exits: { 1: 'NOT_FOUND', 3: 'BUDGET_TOO_SMALL' }, assess: 'projection' }),
+  'silk.impact': op('platform_tooling', SILK, ['impact', '--repo', '<app>'], { options: ['--base', '--head'], lines: { NO_OP: 'NO_OP', IMPACTED: 'IMPACTED' } }),
+  'silk.readme': op('platform_tooling', SILK, ['readme', '--repo', '<app>'], { switches: ['--write', '--print'], writes: true, exits: { 1: 'DRIFT' } }),
   'silk.reconcile': op('platform_tooling', SILK, ['reconcile', '--repo', '<app>'], { options: ['--ref'], switches: ['--json'], exits: { 3: 'REVIEW' } }),
   'silk.stale': op('platform_tooling', SILK, ['stale', '--repo', '<app>'], { options: ['--ref'] }),
-  'silk.gate': op('platform_tooling', SILK, ['gate', '--repo', '<app>'], { options: ['--base', '--head'], switches: ['--json'] }),
-  'neuralese.project': op('platform_tooling', 'tools/neuralese.mjs', ['project', '<file>', '--repo', '<app>'], { options: ['--level', '--budget'], exits: { 1: 'INVALID', 3: 'BUDGET_TOO_SMALL' } }),
+  'silk.gate': op('platform_tooling', SILK, ['gate', '--repo', '<app>', '--json'], { options: ['--base', '--head'] }),
+  'neuralese.project': op('platform_tooling', 'tools/neuralese.mjs', ['project', '<file>', '--repo', '<app>'], { options: ['--level', '--budget'], exits: { 1: 'INVALID', 3: 'BUDGET_TOO_SMALL' }, assess: 'projection' }),
   'library.search': op('platform_tooling', 'tools/library-agent.mjs', ['search', '<query>', '--release', '<core>', '--json'], { options: ['--limit', '--kind'], exits: { 3: 'INDEX_STALE' } }),
   'lint.check': op('platform_tooling', 'tools/lint.mjs', ['check', '--repo', '<app>'], { options: ['--changed'] }),
   'code-quality.check': op('platform_tooling', 'tools/code-quality-check.mjs', ['check', '--repo', '<app>'], { options: ['--changed'] }),

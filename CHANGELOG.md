@@ -2,6 +2,15 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-16 11:44 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05a -->
+- **CLI (K1, additive):** Native Intake through `bizcity tool` ([PHASE-009](docs/phases/PHASE-009-UNIVERSAL-INHERITANCE-UPGRADE/README.md) UIU-05a):
+  - `silk.gate` now always runs with `--json` and reports NOT_BUSINESS / COVERED / MISSING / INVALID / UNKNOWN. The text mode of the tool exits 0, so a MISSING decision used to show as OK.
+  - New operations `silk.show`, `silk.impact` (NO_OP · IMPACTED) and `silk.readme` (writes the README block).
+  - `silk.find` with hits only in the Open Library ⇒ LIBRARY_ONLY.
+  - `silk.project` / `neuralese.project` ⇒ INCOMPLETE, with each gap named, when the projection carries open decisions, required invariants that could not be loaded, unresolved conflicts or changed sources. The tool alone said OK.
+  - `upgrade plan` states that it compares Silk ids only and names the commands that check content.
+  - New acceptance `silk-intake.test.mjs` runs the real pinned Silk tooling on a sample app (UIU-AT-09, 10, 12, 13). Without the tooling it is SKIPPED with the reason, never passed.
+
 <!-- [2026-12-16 11:20 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-04a -->
 - **CLI (K1, additive):** `bizcity tool list` and `bizcity tool run <operation> …` ([PHASE-009](docs/phases/PHASE-009-UNIVERSAL-INHERITANCE-UPGRADE/README.md) UIU-04a, ADR-0019 D9). Runs Silk / Neuralese / Library tooling of bizcity-platform at the commit pinned by this CLI's own `inheritance.json` (now shipped in the package, moved from `tools/`). The tool comes from a verified cache, or a checkout at the pin, or a `git archive` of the pin. It never pulls or picks another version: if none is found ⇒ UNAVAILABLE. Only allowlisted operations and flags; input is passed as argv, output is data. Explicit states: NOT_FOUND, BUDGET_TOO_SMALL, INDEX_STALE, DUPLICATES, UNSUPPORTED…
   - The tar reader of `release-check.mjs` is now `tarEntries` (also reads pax `x` headers); `tgzEntries` is unchanged for callers.

@@ -266,7 +266,9 @@ function knowledge(dir) {
   const findings = [...idx.findings, ...staleFindings(ids, idx.items)];
   const n = idx.items?.length ?? null;
   const summary = `${ids.length} Silk file(s), index ${n === null ? 'unreadable / missing' : `${n} item(s)`}${ids.length === 0 && n === 0 ? ' (empty and valid)' : ''}`;
-  return { state: findings.length ? 'DRIFT' : 'CONFIGURED', summary, files: ids.length, items: n, schema: idx.schema, findings };
+  // [2026-12-16 11:43 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05a — kế hoạch chỉ so mã sợi với index; nội dung do công cụ ghim kiểm (không đo thì nói không đo, không coi là đạt)
+  const verify = ['bizcity tool run silk.index --check', 'bizcity tool run silk.check'];
+  return { state: findings.length ? 'DRIFT' : 'CONFIGURED', summary: `${summary}; ids compared only, content not checked here (${verify.join(' · ')})`, files: ids.length, items: n, schema: idx.schema, verify, findings };
 }
 
 function trust(dir, pj) {
