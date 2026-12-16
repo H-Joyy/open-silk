@@ -2,6 +2,13 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-16 12:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-06b -->
+- **@bizcity/testing/evidence (additive):** reads standard JUnit (vitest, jest-junit) ([PHASE-009](docs/phases/PHASE-009-UNIVERSAL-INHERITANCE-UPGRADE/README.md) UIU-06b, found in the open-cake pilot).
+  - The ledger used to read only the count comments of node:test, so a vitest run of open-cake with 221/221 passing was recorded as UNKNOWN.
+  - It now counts every `<testcase>` and cross-checks the root totals; a mismatch, a missing total or a truncated file is still UNKNOWN.
+  - `runner` says `vitest`; `compare` names a vitest case by the file in `classname` and treats `<error>` as a failure.
+  - New exports: `parseJunit`, `junitRunner`. `parseNodeJunit` is unchanged.
+
 <!-- [2026-12-16 12:18 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-07a -->
 - **CLI (K1, additive):** `bizcity release check` ([PHASE-009](docs/phases/PHASE-009-UNIVERSAL-INHERITANCE-UPGRADE/README.md) UIU-07a, S005-UC-1).
   - Seven pre-release steps, one `bizcity_conformance_report@1` (tool `release-check`, standard `bizcity_release@1`; schema extended in bizcity-platform #272). Reuses `checkRelease`, `api-surface`, `kiem-ranh-gioi`, `kiem-khung`, the AT-19 / AT-28 / AT-32 / backup / dien-tap suites and `migration-app-tren-ung-vien`.

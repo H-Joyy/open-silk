@@ -17,7 +17,7 @@ export function checkRun(run: unknown): RunError[] {
   return checkRunWith(VR_SCHEMA, run);
 }
 // [2026-12-07 Johnny Chu - Chu Hoàng Anh] EL-P2 (ADR-0016 D3, D5, D8) — bộ ghi lượt + sổ cục bộ + lọc riêng tư + đọc JUnit của node:test.
-export { parseNodeJunit, parseRunnerSummaries, type CaseCounts } from './junit.js';
+export { junitRunner, parseJunit, parseNodeJunit, parseRunnerSummaries, type CaseCounts } from './junit.js';
 export { redactText, redactCommand, type RedactOptions } from './redact.js';
 export {
   EvidenceError, RUN_ID_RE, newRunId, runDir, beginRun, addArtifact, commitRun, appendHistory, readHistory, rebuildHistory, listRuns, latestRun,

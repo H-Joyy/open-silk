@@ -10,7 +10,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync, unlinkSync } from 'node:fs';
 import path from 'node:path';
 import { performance } from 'node:perf_hooks';
-import { parseNodeJunit, parseRunnerSummaries, type CaseCounts } from './junit.js';
+import { junitRunner, parseJunit, parseRunnerSummaries, type CaseCounts } from './junit.js';
 import { redactCommand, redactText, type RedactOptions } from './redact.js';
 import { addArtifact, beginRun, commitRun, EvidenceError, newRunId, sha256Of, type Artifact, type Manifest } from './store.js';
 
@@ -111,13 +111,14 @@ export function lockDigest(gitRoot: string | null): string | null {
 function reportFormat(reader: RecordOptions['readReport']) {
   if (!reader) {
     return {
-      parse: parseNodeJunit, summary: parseRunnerSummaries, file: 'junit.xml', media: 'application/xml',
-      runner: (counts: CaseCounts | null): string => (counts ? 'node:test' : 'command'), version: process.version,
+      // [2026-12-16 12:27 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-06b — JUnit chuẩn (vitest) cũng đọc được; runner ghi đúng tên công cụ đã viết báo cáo
+      parse: parseJunit, summary: parseRunnerSummaries, file: 'junit.xml', media: 'application/xml',
+      runner: (counts: CaseCounts | null, junit: string | null): string => (junit ? junitRunner(junit) : counts ? 'node:test' : 'command'), version: process.version,
     };
   }
   return {
     parse: reader.parse, summary: () => ({ found: 0, counts: null }), file: 'report.txt', media: 'text/plain',
-    runner: (): string => reader.runner, version: reader.version ?? process.version,
+    runner: (_counts: CaseCounts | null, _junit: string | null): string => reader.runner, version: reader.version ?? process.version,
   };
 }
 
@@ -222,7 +223,7 @@ export async function recordCommand(o: RecordOptions): Promise<RecordResult> {
     const manifest: Manifest = {
       schema: 'bizcity_verification_run@1', run_id, repo: o.repo,
       scope: { mode: scope.mode, ...(scope.name ? { name: redactText(scope.name, redactOpt).slice(0, 400) } : {}), ...(scope.filter ? { filter: redactText(scope.filter, redactOpt).slice(0, 400) } : {}), ...(scope.checks?.length ? { checks: scope.checks } : {}) },
-      kind: o.kind, runner: format.runner(counts), runner_version: format.version,
+      kind: o.kind, runner: format.runner(counts, junitCounts ? junitXml : null), runner_version: format.version,
       source: { ...(commit ? { commit } : {}), dirty, ...(lock ? { lock_digest: lock } : {}), ...(o.coreVersion ? { core_version: o.coreVersion } : {}), ...(o.appVersion ? { app_version: o.appVersion } : {}) },
       recipe: { command: redactCommand(o.argv, redactOpt), missing: ['config_digest', 'test_digest', 'fixture_digest', 'source_digest'] },
       environment: { type: env.CI ? 'ci' : 'local', os: process.platform, arch: process.arch, runtime: `node ${process.version}`, ...(/^postgres/.test(env.TEST_DATABASE_URL ?? '') ? { db_engine: 'postgres' } : {}) },
