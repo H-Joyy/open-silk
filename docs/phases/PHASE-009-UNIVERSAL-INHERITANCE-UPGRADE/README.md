@@ -241,6 +241,8 @@ After work: run `impact`, `reconcile` as needed; review changed/unknown rules; a
 
 Acceptance: unchanged UI-only task => NO-OP; existing business rule update => EVOLVE with same ID; new independent intent => CREATE after duplicate check; reuse of applicable knowledge => REUSE and evidence; missing required decision => blocked/review; rebuild index deterministically; duplicate/cycle tests; reconcile after code changes; no cross-repo/private consent leakage. Native intake success must be demonstrated by actual contributor task receipts, not retrospective owner-authored Silks only.
 
+<!-- [2026-12-16 01:28 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05b --> **UIU-05b is a hard gate for closing this phase** (Q009-14, addendum [55-NATIVE-CONTRIBUTOR-INTAKE.md](55-NATIVE-CONTRIBUTOR-INTAKE.md)): real contributor tasks of a frozen cohort, pre-code discovery, same-PR decision, tests and independent review, scored by the pinned Platform `intake.gate`. Ordinary Silk checks stay advisory.
+
 ## 9. UIU-06 — Trust Tooling Synchronization
 
 Detect existing app hook/test integration. Reuse `standard-check`, `lint.mjs`, app SelfCheck, `failure-check`, `verification-run-check`, `@bizcity/testing` and their policy files. Keep app-specific tests and checks. Existing accounting pre-push implementation is a pilot, not a template to copy wholesale into every repo. Expose one reusable dev hook adapter or the existing supported hook entry point; avoid duplicate checks. Preserve existing hooks and user hook choices; no global git config changes. CI configuration update is a managed diff subject to owner review.
@@ -329,6 +331,8 @@ Use existing Trust/DX/adoption and Evidence infrastructure. Add a generated capa
 | Rollback Proof | Applicable recovery cases demonstrated on isolated copies; no irreversible downgrade claimed. |
 | Agent Efficiency | ON-07 benchmark B0–B3 per existing harness; total tokens, cost per correct task, elapsed time, questions, required-invariant accuracy. Unknown until real matched runs. |
 
+<!-- [2026-12-16 01:28 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05b --> Native Contributor Capture and the UIU-05b gate result (status, digest, criteria not met, run ids) come from `bizcity phase close-check` / `intake.gate` output on the frozen cohort (addendum §7); an empty or missing cohort is UNKNOWN and blocks closure.
+
 No invented percentages of maturity or unmeasured "90% done" performance claims. Scale benchmark across synthetic and real repo sets separately; 10,000 apps is a design goal, not proven capacity. Do not run a bulk fleet rollout in this phase. Include failure reasons, confidence limitations and reproducibility. Preserve the three Less: Less Rebuilding, Less Rewriting, Less Rediscovery.
 
 ## 13. Execution sequence and responsibility
@@ -344,7 +348,7 @@ No invented percentages of maturity or unmeasured "90% done" performance claims.
 | UIU-06 | Trust Tooling sync and evidence adapter | 02/03 | lane R + Trust owner | Proposed |
 | UIU-07 | Compatibility, migration rehearsal, safe recovery | 02/06; design before apply | lane R + app owners | Proposed |
 | UIU-08 | Existing/new app pilots with evidence | 03–07 | consumer owners | Proposed |
-| UIU-09 | Generated scoreboard, close-out, release decision | 08 | lane R + owner | Proposed |
+| UIU-09 | Generated scoreboard, close-out, release decision | 08, **UIU-05b PASS** <!-- [2026-12-16 01:28 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05b --> | lane R + owner | Proposed |
 
 Suggested slices (no dates promised):
 - **A: Inventory + contract.** UIU-00/01, design producer and consumer boundaries, claim files and ADR number. No runtime release until compatibility plan approved.
@@ -388,6 +392,7 @@ These are proposed decisions, not approved ADRs. The owner has requested the pha
 - [ ] Trust tools/evidence integrate without duplicated implementations, missing checks or fabricated success.
 - [ ] Required pilot regressions, existing-data migration and recovery verified on isolated fixtures; full run receipts linked.
 - [ ] Actual business task receipts show contributors can produce and evolve knowledge natively. No forced creation or consent violations.
+- [ ] <!-- [2026-12-16 01:28 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05b --> UIU-05b PASS on the owner-frozen cohort, checked by `bizcity phase close-check PHASE-009` (release check ĐẠT 7/7 on the same core commit and profile + `intake.gate` PASS); no closure on a Trust score, a release check or tool tests alone (addendum [55](55-NATIVE-CONTRIBUTOR-INTAKE.md) §9).
 - [ ] Scoreboard generated from receipts, differentiates available/configured/verified/unknown; old baseline and unsupported cases visible.
 - [ ] Owner approves release and separate app adoption/deployment decisions. No production rollout implied by completing dev upgrade.
 

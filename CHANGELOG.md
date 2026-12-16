@@ -2,6 +2,13 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-16 01:28 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05b -->
+- **CLI (K1, additive):** UIU-05b, Native Contributor Intake as the gate for closing PHASE-009 ([addendum](docs/phases/PHASE-009-UNIVERSAL-INHERITANCE-UPGRADE/55-NATIVE-CONTRIBUTOR-INTAKE.md), Q009-14).
+  - `bizcity phase close-check PHASE-009 --cohort <frozen cohort> --evidence <ledger> --release-report <release check report>` answers eligible only when the release check report of this core commit and profile is ĐẠT 7/7 and UIU-05b is PASS. A missing report, an edited result (digest), another cohort, SKIP or UNKNOWN is never eligible. Read-only: it closes, tags and publishes nothing.
+  - `bizcity tool run intake.gate <cohort> <ledger>`: the Platform scorer (bizcity-platform #280) at the pin; tool states PASS, FAIL, BLOCKED added.
+  - Inheritance profile: Platform tooling pin moved to `02a5a3bb` (managed block unchanged).
+  - `tool run` reads the app's core version only for operations that need it.
+
 <!-- [2026-12-16 01:06 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-08 -->
 - **Starter app fixes** (found in the [PHASE-009](docs/phases/PHASE-009-UNIVERSAL-INHERITANCE-UPGRADE/README.md) UIU-08 Starter pilot):
   - **@bizcity/catalog (fix):** `catalogModule()` now returns the module with `dir` (new export `CATALOG_PACKAGE_DIR`, the package root). Before, `installModules` refused it ("thiếu băm thư mục mã"), so an app on the Universal App Runner could not install `catalog`. Apps that mount the catalog actions inside their own module (open-kiot, open-cake) are unaffected.
@@ -68,6 +75,15 @@
   - `ScopePanel` / `ScopeSelector` take `allowNone`. Without it, Apply is disabled while nothing is ticked (before, it committed an empty list, read as "all"). With it, Apply commits `{ none: true }`; the trigger shows "0 branches".
   - `FilterSheet` takes `resetDraftOnly`: "Clear all" empties the draft rows and applies nothing until the primary button. Default unchanged.
   - Tests: `packages/web-shell/test/suc-03-g5.test.mjs` (5). open-ketoan uses it in S047-47.
+
+<!-- [2026-12-15 04:15 PM Võ Hoàng] PHASE-008 SUC-01a (đóng góp) -->
+- **Added (`@bizcity/web-shell` `DataGrid`; K1, patch):** what open-ketoan's grid has and Silk lacked, before the open-ketoan swap (SUC-01b = S047-45).
+  - `sortable`: in client mode a header button sorts ascending → descending → off; `noSort` columns excluded; `aria-sort` set. `defaultSort` opens the grid sorted. Off by default, so existing grids keep their markup. Server mode is unchanged.
+  - `nextSort` (grid-model): the click cycle as a pure function.
+  - `empty`: a slot drawn instead of `emptyText` when there are no rows.
+  - Export of a slim grid labels the footer row like the screen ("Cộng"); `exportSheet` takes `slim`, `GridWords` gains optional `sum`. An explicit `footerLabel` still wins.
+- **Fixed (`DataGrid` height fit):** the grid no longer jitters when the frame still overflows after fitting (tall → frame scrolls → shrink → fits → tall again). `fitGridHeight` shrinks by the overflow and remembers it until the window resizes. The fit also subtracts what stands below the scroll area inside the grid (the slim count bar) and below each wrapper up to the frame; fixed / absolute layers and side-by-side blocks are not counted.
+
 <!-- [2026-12-16 12:50 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-02b -->
 - **CLI (K1, additive):** `bizcity upgrade plan --release <folder>` checks the downloaded release (manifest, SHA256SUMS, SBOM, sha256 + sha512 of every .tgz) with the same `checkRelease` as UAR-AT-33. Broken release, a package the app uses but the release lacks, or a manifest version ≠ `--to` ⇒ compatibility BLOCKED; a valid release ⇒ AVAILABLE with the digest of each new pin (integrity only — publisher authenticity is UIU-01). Without `--to`, the target is the manifest's version.
   - `checkRelease`, the tgz reader, SHA256SUMS helpers and `RELEASE_PACKAGES` moved from `tools/ban-phat-hanh.mjs` / `tools/kiem-ban-phat-hanh.mjs` to `packages/cli/src/release-check.mjs` (shipped with the CLI). The tools re-export them: one implementation, every existing caller unchanged. `checkRelease` split into small steps (same errors, same order) to meet `bizcity_code_quality@1` now that it lives under `packages/*/src`.

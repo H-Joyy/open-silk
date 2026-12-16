@@ -51,6 +51,8 @@ export const OPERATIONS = Object.freeze({
   'library.search': op('platform_tooling', 'tools/library-agent.mjs', ['search', '<query>', '--release', '<core>', '--json'], { options: ['--limit', '--kind'], exits: { 3: 'INDEX_STALE' } }),
   'lint.check': op('platform_tooling', 'tools/lint.mjs', ['check', '--repo', '<app>'], { options: ['--changed'] }),
   'code-quality.check': op('platform_tooling', 'tools/code-quality-check.mjs', ['check', '--repo', '<app>'], { options: ['--changed'] }),
+  // [2026-12-16 01:24 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05b — cổng Native Contributor Intake (bizcity-platform #280): chấm cohort đóng băng trên sổ bằng chứng; chỉ đọc; PASS khi và chỉ khi thoát 0
+  'intake.gate': op('platform_tooling', SILK, ['intake-gate', '--cohort', '<file>', '--evidence', '<file>'], { exits: { 1: 'FAIL' } }),
 });
 
 const HEX40 = /^[0-9a-f]{40}$/;
