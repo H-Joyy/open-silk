@@ -9,8 +9,8 @@ keywords: [PS-03, hàng đợi, tồn đọng, thử lại, backlog, queue depth
 version: 0.1.0
 language: vi
 repo: hoanganh8389/open-silk
-commit: 9ed0e6e9f2b93400c4a4e037927ca6c62193e5c5
-updated: 2026-12-16
+commit: 0cf7d1d5c8cbbc4e08474ceed52d0aaef4e1cb29
+updated: 2026-12-17
 origin: retrospective
 spec: proposed
 implementation: spec-only
