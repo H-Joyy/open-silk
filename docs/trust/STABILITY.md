@@ -110,7 +110,7 @@ Mỗi thuộc tính trong catalog có trường `silk` (mã `trust.*`, phiên b�
 | P0 MAP | ☑ catalog 30 ID + công cụ + bảng máy sinh | ◐ chủ duyệt rubric / review từng thuộc tính |
 | P1 DISCOVER | ☑ 5 pilot: positive PASS, systematic PASS đủ biến thể, đột biến bị bắt, replay theo seed, lượt trong sổ bằng chứng | đo chi phí: ~13 s cho 17 ca trên máy dev |
 | P2 PROTECT | ☑ lát (1) DI / TS-02 / SI-02…03 · (2) SM-02…03 / RC / BC · (3) RL / FP-01 / FP-03 · (4) RS / PS; ngân sách QUICK / PR / DEEP; ký ảnh chụp (công cụ kiểm; chủ ký) — PR #772, #773, #774 + lát 4 | 30/30 verifier hoặc BLOCKED có lý do — **đạt** (26 verifier, 4 BLOCKED: BC-03, RS-01, PS-01, PS-03) <!-- [2026-12-16 10:45 PM Johnny Chu - Chu Hoàng Anh] STAB-P2 xong --> |
-| P3 INHERIT | ☐ một app thật (đề xuất open-ketoan, chủ duyệt) chạy verifier lõi trên cấu hình của app, ghim phiên bản lõi | hồi quy lõi giả bị cổng app bắt |
+| P3 INHERIT | ☑ open-ketoan chạy bất biến SI-02 trên chính các action của app, lõi ghim `@bizcity/platform@0.9.4` (băm artifact), oracle + fixture của app; sợi trust `hoanganh8389/open-ketoan:trust.action-authorization` khai `derived_from` gốc `trust.authorization` — open-ketoan#1981 <!-- [2026-12-17 12:23 AM Johnny Chu - Chu Hoàng Anh] STAB-P3 xong (chủ chỉ đạo: tự hoàn thiện P3) --> | hồi quy lõi giả (bỏ kiểm quyền trong runAction đã cài) bị cổng app bắt — **đạt**: cổng PASS `20261216T171348137Z-b0d887bc2bf1923c`, hồi quy giả FAIL đúng lý do `20261216T171417870Z-868bae8a31678a3e`, cả hai trên commit sạch open-ketoan `9f1a1982c` (sổ bằng chứng của app, LOCAL_REPORTED). Mới một thuộc tính (SI-02) và một app; dùng lại đã kiểm chứng (CR4) BLOCKED chờ thư viện ký + đồng ý (Q-SILK-3) |
 
 ## Chấm hằng ngày
 
