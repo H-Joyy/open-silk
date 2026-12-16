@@ -2,6 +2,13 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-16 12:18 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-07a -->
+- **CLI (K1, additive):** `bizcity release check` ([PHASE-009](docs/phases/PHASE-009-UNIVERSAL-INHERITANCE-UPGRADE/README.md) UIU-07a, S005-UC-1).
+  - Seven pre-release steps, one `bizcity_conformance_report@1` (tool `release-check`, standard `bizcity_release@1`; schema extended in bizcity-platform #272). Reuses `checkRelease`, `api-surface`, `kiem-ranh-gioi`, `kiem-khung`, the AT-19 / AT-28 / AT-32 / backup / dien-tap suites and `migration-app-tren-ung-vien`.
+  - Every command runs through the Evidence Ledger; the report carries run ids, the core commit, the release commit and both inheritance-profile digests, and fails when they do not match.
+  - SKIP, a missing receipt or a run with skipped cases is never PASS. Database steps run only on a local disposable server that is not the `DATABASE_URL` server; children never get `DATABASE_URL`. Nothing is tagged, pushed or published.
+  - First full run: ĐẠT 7/7 on a local candidate from `b44d651c` (not published), including open-ketoan origin/dev migrations on the candidate.
+
 <!-- [2026-12-16 11:53 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-06a -->
 - **@bizcity/testing/evidence (additive):** `bizcity-evidence compare <baseline> <candidate>` and `compareRuns` / `failedCases` ([PHASE-009](docs/phases/PHASE-009-UNIVERSAL-INHERITANCE-UPGRADE/README.md) UIU-06a).
   - Compares failed cases from each run's JUnit report and reports NEW / EXISTING / FIXED.

@@ -240,6 +240,31 @@ bizcity upgrade rollback --plan ../plan.json                                    
 - **Journal:** in the work tree's git folder (`bizcity-upgrade/`), written before any file. A second apply ⇒ `ALREADY_APPLIED` and no write; an interrupted apply finishes on the next run (`RESUMED`); a file edited since ⇒ `UIU_APPLY_CONCURRENT_EDIT`, never overwritten.
 - **Rollback** restores only the files apply changed, and only while they still have the post-apply hash; anything else (e.g. the lockfile after your install) is listed and left alone.
 
+## Before a core release — `release check` (S005-UC-1, PHASE-009 UIU-07a) <!-- [2026-12-16 12:18 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-07a -->
+
+Producer side, in an open-silk checkout. One command runs the seven pre-release steps and writes one `bizcity_conformance_report@1` (tool `release-check`, standard `bizcity_release@1`).
+
+```bash
+pnpm run build && node tools/dong-goi.mjs 0.9.1 ../rel-0.9.1                     # candidate folder, outside the repo
+docker run -d --name oc-test-pg --shm-size=1g -e POSTGRES_USER=octest -e POSTGRES_PASSWORD=octest -p 127.0.0.1:55499:5432 postgres:16-alpine
+TEST_DATABASE_URL=postgres://octest:octest@127.0.0.1:55499/postgres \
+  bizcity release check --core . --release ../rel-0.9.1 --apps ../open-ketoan@origin/dev --out ../release-report.json
+```
+
+| Step | What runs (existing checks only) |
+|---|---|
+| SC-UC-1 | release folder: manifest, SHA256SUMS, SBOM, every .tgz, inheritance profile |
+| SC-UC-2 | dependency graph: every `@bizcity/*` dependency points at a file of the same release |
+| SC-UC-3 | `api-surface --check`, `kiem-ranh-gioi --check`, `kiem-khung` |
+| SC-UC-4 | migrations: empty database, three concurrent jobs, a job killed mid-file (AT-19); upgrade of an older core with data on a copy (AT-28) |
+| SC-UC-5 | data invariants (dien-tap), backup verified by restore (backup-3c1), export → restore into an empty target (AT-32) |
+| SC-UC-6 | each `--apps` app: its real migrations on the candidate, on a new database (`migration-app-tren-ung-vien`) |
+| SC-UC-7 | ready only when 1–6 passed and the release commit, the inheritance profile and every run match the core HEAD on a clean tree |
+
+- **Evidence:** every command runs through the Evidence Ledger; the report carries the run ids. A missing receipt, a run with skipped cases, or a step that did not run is **not** PASS. Exit 1 unless all seven passed.
+- **Databases:** only `TEST_DATABASE_URL` on a local disposable server (127.0.0.1 / localhost / ::1), never the server of `DATABASE_URL`, never with `NODE_ENV=production`; child processes do not receive `DATABASE_URL`. The restore tests need a container with `pg_dump` (`TEST_PG_CONTAINER`, default `oc-test-pg`), otherwise those cases are skipped and the step is SKIP.
+- **Never** tags, pushes, publishes or migrates a real instance. A database that has been migrated is recovered from a verified backup, not by a code downgrade.
+
 ## App commands (ADR-0014 D3)
 
 ```json
