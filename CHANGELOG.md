@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-16 08:00 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-04b -->
+- **CLI (additive):** Platform pin `028fbc9` (bizcity-platform #289). The managed AGENTS block (sha `651ce1e4…`) now points agents at `bizcity tool run …` (`agents-block.write`, `code-quality.check`, `lint.check`, `silk.<cmd>`), so tools run at the Platform commit the app pins instead of a floating `../bizcity-platform` checkout. Apps see `agent_runtime` DRIFT until they sync the block, which needs `@bizcity/cli` >= 0.9.3. The block keeps the old path for older CLIs and for `reconcile --write`, `symbol-inventory`, `i18n-check` and `library-agent --receipt`.
+
 ## [0.9.3] — 2026-12-16
 
 <!-- [2026-12-16 05:41 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.9.3 -->
