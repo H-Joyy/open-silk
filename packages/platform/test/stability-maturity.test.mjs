@@ -62,3 +62,20 @@ test('STABILITY-MATURITY.md đã commit khớp bản dựng lại từ catalog +
   const r = spawnSync(process.execPath, ['tools/stability-maturity.mjs', '--check'], { cwd: ROOT, encoding: 'utf8' });
   assert.equal(r.status, 0, r.stdout + r.stderr);
 });
+
+// [2026-12-16 10:17 PM Johnny Chu - Chu Hoàng Anh] STAB-P2 — BLOCKED có lý do: health BLOCKED, mức 0, câu "cần" nêu điều kiện; khai thiếu / kèm verifier bị bắt
+test('blocked có lý do ⇒ BLOCKED, mức 0, nêu điều cần; khai thiếu hoặc kèm verifier ⇒ catalog sai', () => {
+  const b = { reason: 'cần repo app + dữ liệu', needs: ['OPENSILK_KETOAN_DIR', 'CSDL có dữ liệu'], since: '2026-12-16' };
+  const r = M.propertyResult(prop({ verifiers: [], blocked: b }), null, cur);
+  assert.deepEqual([r.health, r.level, r.proven], ['BLOCKED', 0, 0]);
+  assert.match(r.next, /^BLOCKED: cần repo app.*OPENSILK_KETOAN_DIR/);
+  assert.equal(M.score([{ level: r.level, health: r.health }]).coverage, 0, 'BLOCKED không tính là có kết quả hợp lệ');
+  const cat = JSON.parse(readFileSync(new URL('../../../docs/trust/stability-properties.json', import.meta.url), 'utf8'));
+  const broken = structuredClone(cat);
+  const i = broken.properties.findIndex((p) => !p.verifiers?.length && !p.blocked);
+  broken.properties[i].blocked = { reason: 'x' };
+  const j = broken.properties.findIndex((p) => p.verifiers?.length);
+  broken.properties[j].blocked = b;
+  const bad = M.validateCatalog(broken);
+  assert.ok(bad.some((x) => /blocked cần/.test(x)) && bad.some((x) => /không khai blocked/.test(x)), bad.join('\n'));
+});

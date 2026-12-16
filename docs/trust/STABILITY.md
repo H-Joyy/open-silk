@@ -53,12 +53,22 @@ Chạy lại một phản ví dụ: `STAB_SEED=<seed> TEST_DATABASE_URL=… node
 | SI-02 | `packages/platform/test/stab-si02-authorization.test.mjs` | bảng chính sách viết tay từ hợp đồng | khai nhầm quyền lập phiếu |
 | SI-03 | `packages/platform/test/stab-si03-revocation.test.mjs` | SQL dòng vai còn hiệu lực | dùng phiên bản phân quyền cũ |
 | RC-02 | `packages/platform/test/stab-crash-durability.test.mjs` | đúng một hiệu ứng + 'done' trong hạn 60 s | ghi hiệu ứng bằng kết nối tự commit |
+| SM-02 | `packages/platform/test/stab-sm02-sm03-migration-runner.test.mjs` | một dòng log + một dòng sổ mỗi tệp, checksum giữ nguyên | bộ chạy quên ghi sổ |
+| SM-03 | cùng tệp | dừng sạch tại tệp lỗi; tiến tiếp trùng CSDL mới | tệp lỗi có COMMIT giữa chừng |
+| RC-01 | `packages/platform/test/stab-rc01-restore.test.mjs` | mô hình JS tại điểm sao lưu + Σ tiền = bảng tổng | pg_dump bỏ dữ liệu một bảng |
+| RC-03 | `packages/platform/test/stab-sync-recovery-contract.test.mjs` | một hiệu ứng + một biên nhận, thứ tự nhận lần đầu trong subject | handler ghi bằng kết nối tự commit |
+| BC-01 | `packages/platform/test/stab-bc01-public-surface.test.mjs` | hợp đồng semver viết tay trên chữ ký thật | bộ so bỏ kiểm chữ ký |
+| BC-02 | `packages/platform/test/stab-sync-recovery-contract.test.mjs` | bảng hợp đồng bizcity_sync@1 viết tay | handler "bắt tất" |
+| BC-03 | — | **BLOCKED có lý do**: cần smoke nghiệp vụ của app thật trên CSDL dữ liệu, ghim artifact lõi (chủ duyệt danh sách app + bộ smoke) | — |
 
 Bài học khi viết P2 (áp cho mọi verifier mới):
 
 - **Ca negative phải kiểm LÝ DO bị bắt**, không chỉ "có phản ví dụ". Bản đầu của SI-02 / DI-02 "bắt" đột biến nhờ một lỗi khác (luật module chặn action `stab.*` tạo chứng từ `golden.*`), tức đột biến chưa từng chạy.
 - **Oracle lấy từ hợp đồng, không từ trực giác**: DI-03 bản đầu coi dòng tiền âm là sai; R-MONEY-11 cho phép (dòng giảm giá), chỉ Nợ / Có cấm âm. Phản ví dụ đầu tiên là lỗi của oracle, không phải của lõi.
 - `business_documents.status` là NHÓM trạng thái; trạng thái workflow ở `status_raw` (TS-02).
+- <!-- [2026-12-16 10:17 PM Johnny Chu - Chu Hoàng Anh] STAB-P2 lát 2 --> Sổ nhận đồng bộ chọn handler theo `type`, không theo `version` (BC-02 known-gap; yêu cầu LANES §9.4).
+- RC-01 cần container có `pg_dump`: `TEST_PG_CONTAINER=<tên> node tools/stability-maturity.mjs --run`; không có ⇒ ca bị bỏ qua ⇒ BLOCKED, không PASS.
+- Thuộc tính chưa kiểm được trong môi trường hiện có khai `blocked: { reason, needs[], since }` trong catalog (không verifier) ⇒ bảng hiện BLOCKED + điều cần.
 
 ## Phản biện đặc tả — chỗ đã làm gọn
 
