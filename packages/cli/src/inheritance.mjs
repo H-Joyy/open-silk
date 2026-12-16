@@ -27,6 +27,7 @@ export const APPLICABILITY = Object.freeze(['app', 'dev', 'release']);
  * Chỗ giữ: `<app>` thư mục app · `<query>` câu tra (một đối số, không qua shell) · `<id>` mã sợi · `<file>` tệp trong app · `<core>` bản lõi app đang ghim.
  * `options` = cờ có giá trị được phép · `switches` = cờ không giá trị được phép · `exits` = nghĩa mã thoát riêng của công cụ · `writes` = có ghi vào app.
  * `document` = đầu ra là một tài liệu JSON: chế độ chữ in đúng đầu ra khi OK (không dòng tiêu đề) để `> tệp` cho JSON hợp lệ.
+ * `multiOptions` = cờ có giá trị được LẶP (mỗi lần một giá trị, giữ thứ tự).
  * `stamp` = CLI tự thêm `--platform-commit <commit đã ghim>` và `--profile <băm hồ sơ kế thừa>` (người dùng không tự khai hai giá trị này).
  * `lines` = chữ đầu dòng đầu của đầu ra → trạng thái · `assess` = cách CLI xét thêm đầu ra JSON ('projection': quyết định mở, bất biến thiếu, nguồn cũ ⇒ INCOMPLETE).
  * [2026-12-16 11:43 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05a — gate luôn chạy --json (bản chữ luôn thoát 0 ⇒ trước đây MISSING hiện thành OK); thêm show / impact / readme; find chỉ thấy ở Library ⇒ LIBRARY_ONLY.
@@ -34,7 +35,7 @@ export const APPLICABILITY = Object.freeze(['app', 'dev', 'release']);
  */
 const SILK = 'tools/silk.mjs';
 // [2026-12-16 01:36 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05b — fileOptions: cờ mang đường dẫn tệp; giá trị phải nằm trong app (như <file>)
-const op = (repo, tool, args, extra = {}) => Object.freeze({ repo, tool, args, options: [], switches: [], fileOptions: [], exits: {}, lines: {}, assess: null, writes: false, stamp: false, document: false, ...extra });
+const op = (repo, tool, args, extra = {}) => Object.freeze({ repo, tool, args, options: [], multiOptions: [], switches: [], fileOptions: [], exits: {}, lines: {}, assess: null, writes: false, stamp: false, document: false, ...extra });
 export const OPERATIONS = Object.freeze({
   'release.check': op('open-silk', 'bizcity upgrade plan --release', []),
   'agents-block.preview': op('platform_tooling', 'tools/agents-block.mjs', ['--repo', '<app>'], { exits: { 1: 'DRIFT' } }),
@@ -64,6 +65,11 @@ export const OPERATIONS = Object.freeze({
     // [2026-12-16 02:15 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05b — bizcity-platform #283: báo cáo ghi đúng commit Platform đã ghim (bản cache không phải repo git ⇒ trước đây 'unknown') và băm hồ sơ kế thừa của lõi
     stamp: true,
     document: true,
+  }),
+  // [2026-12-16 02:39 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-AT-20 — tạo sợi bằng lệnh (bizcity-platform #284): ghi docs/silk/<id>.silk.md, có --task thì thêm biên nhận
+  //   docs/silk/intake/<task>.scaffold.<id>.json; nguồn của mỗi quy tắc phải có ở HEAD; không mạng, không commit. Sợi commit lần đầu khác biên nhận ⇒ report tính là viết tay.
+  'silk.new': op('platform_tooling', SILK, ['new', '--repo', '<app>'], {
+    options: ['--id', '--title', '--intent', '--keywords', '--related', '--distinct-from', '--task', '--language'], multiOptions: ['--rule'], writes: true,
   }),
   'intake.gate': op('platform_tooling', SILK, ['intake-gate', '--cohort', '<file>', '--evidence', '<file>'], { exits: { 1: 'FAIL' } }),
 });
