@@ -20,6 +20,8 @@ import { moduleCheck } from './module-check.mjs';
 import { template } from './template.mjs';
 // [2026-12-15 11:14 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-02a (ADR-0019) — `upgrade plan`: kế hoạch nâng cấp chỉ đọc, sáu chiều kế thừa
 import { renderPlan, upgradePlan } from './upgrade.mjs';
+// [2026-12-16 08:58 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-02c — apply / rollback một kế hoạch đã duyệt (nhật ký trong thư mục git của worktree)
+import { readPlanFile, renderApply, upgradeApply, upgradeRollback } from './upgrade-apply.mjs';
 
 export const EXIT = Object.freeze({ OK: 0, FAILED: 1, USAGE: 2 });
 // [2026-12-07 06:41 PM Johnny Chu - Chu Hoàng Anh] S005-ML-3 (cll:0002) — phiên bản của chính gói CLI (package.json cạnh src/)
@@ -38,8 +40,8 @@ export const REPAIR_ACTIONS = Object.freeze({
   'repair apply': { action: 'core.repair.apply', method: 'POST', path: '/api/v1/system/repair/apply' },
 });
 const READY_PATH = '/api/v1/system/health/ready';
-const CORE_COMMANDS = ['uif check', 'doctor', 'status', 'module list', 'module enable', 'module disable', 'module install', 'module uninstall', 'migrate plan', 'migrate apply', 'instance export', 'instance restore', 'instance backup', 'instance check', 'instance verify', 'module new', 'module check', 'dev link-core', 'template list', 'template check', 'template digest', 'template create', 'repair list', 'repair plan', 'repair apply', 'upgrade plan', 'version', 'help'];
-const VALUE_FLAGS = new Set(['--dir', '--keep', '--prefix', '--admin-url', '--app', '--url', '--key', '--token', '--reason', '--by', '--policy', '--core', '--limit', '--label', '--id', '--owner', '--into', '--template', '--to', '--param', '--recipe', '--out', '--platform', '--release']);
+const CORE_COMMANDS = ['uif check', 'doctor', 'status', 'module list', 'module enable', 'module disable', 'module install', 'module uninstall', 'migrate plan', 'migrate apply', 'instance export', 'instance restore', 'instance backup', 'instance check', 'instance verify', 'module new', 'module check', 'dev link-core', 'template list', 'template check', 'template digest', 'template create', 'repair list', 'repair plan', 'repair apply', 'upgrade plan', 'upgrade apply', 'upgrade rollback', 'version', 'help'];
+const VALUE_FLAGS = new Set(['--dir', '--keep', '--prefix', '--admin-url', '--app', '--url', '--key', '--token', '--reason', '--by', '--policy', '--core', '--limit', '--label', '--id', '--owner', '--into', '--template', '--to', '--param', '--recipe', '--out', '--platform', '--release', '--plan']);
 const MULTI_FLAGS = new Set(['--param']); // lặp được: --param a=1 --param b=2 ⇒ ['a=1', 'b=2']
 
 const USAGE = `bizcity <command> [--json]   (alias: opensilk)
@@ -95,14 +97,20 @@ Templates (bizcity_template@1 — same rules as tools/opensilk-template.mjs; nev
   template create <name> --template <id|folder> [--to <folder>] [--param k=v]… [--by <name>] [--dry-run]
                                            copy the template's files into a NEW folder, fill {{params}}, write bizcity.template.lock.json
 
-Upgrade (PHASE-009, ADR-0019 — read-only in this release; apply comes later):
-  upgrade plan [--to <version>] [--release <folder>] [--platform <dir>] [--out <file>]
+Upgrade (PHASE-009, ADR-0019 — development work trees only; never installs, commits, migrates a database or deploys):
+  upgrade plan [--to <version>] [--release <folder>] [--platform <dir>] [--core <open-silk>] [--out <file>]
                                            plan the upgrade of this app without changing it: every workspace's @bizcity/* pins (release,
                                            "*", range…), mixed or floating versions, installed vs declared, the managed AGENTS block (compared
                                            with bizcity-platform's template when --platform is given), Silk index, Lint / test / hooks, and
                                            the pin changes to --to. --release checks the downloaded release folder (manifest,
                                            SHA256SUMS, SBOM, every .tgz) and blocks on a broken release or a package it lacks. States: CONFIGURED · DRIFT · BLOCKED · UNKNOWN (never PASS without a run).
                                            Prints a plan digest; same inputs ⇒ same digest. --out must be outside the app folder.
+                                           --core (or OPENSILK_CORE_DIR) matches the release source commit with its tag; apply needs it.
+  upgrade apply --plan <file> [--release <folder>] [--platform <dir>] [--core <open-silk>]
+                                           apply a reviewed plan on a clean work tree: re-plans with the same inputs and refuses a stale or
+                                           edited plan, then rewrites only the @bizcity/* pins. Journal in the git folder; a second apply
+                                           changes nothing; an interrupted apply finishes on the next run. Then run the install yourself.
+  upgrade rollback --plan <file>           restore the files that apply changed, only while they are unchanged since; never other edits.
 
 Checks and lookup:
   doctor                                   check this app before running it: node, core, DATABASE_URL, app modules, database, runtime role,
@@ -383,8 +391,7 @@ function uifCheck(pos, flags, env, cwd) {
 function upgradePlanCmd(pos, flags, env, cwd) {
   if (pos.length) throw usage(`upgrade plan takes no arguments (got "${pos.join(' ')}")`, 'bizcity upgrade plan [--app <dir>] [--to <version>] [--platform <dir>]');
   const dir = appDir(flags, cwd);
-  const platform = flags.platform ?? env.BIZCITY_PLATFORM_DIR;
-  const plan = upgradePlan({ appDir: dir, to: flags.to, platformDir: platform ? path.resolve(cwd, platform) : undefined, releaseDir: flags.release ? path.resolve(cwd, flags.release) : undefined });
+  const plan = upgradePlan({ appDir: dir, to: flags.to, ...upgradeInputs(flags, env, cwd) });
   if (flags.out) {
     const out = path.resolve(cwd, flags.out);
     const rel = path.relative(dir, out);
@@ -393,6 +400,23 @@ function upgradePlanCmd(pos, flags, env, cwd) {
     plan.written = out;
   }
   return plan;
+}
+
+// ── upgrade apply / rollback — [2026-12-16 08:58 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-02c ──
+function upgradeInputs(flags, env, cwd) {
+  const at = (v) => (v ? path.resolve(cwd, v) : undefined);
+  return { platformDir: at(flags.platform ?? env.BIZCITY_PLATFORM_DIR), releaseDir: at(flags.release), coreDir: at(flags.core ?? env.OPENSILK_CORE_DIR) };
+}
+function planArg(cmd, pos, flags, cwd) {
+  if (pos.length || !flags.plan) throw usage(`${cmd} needs --plan <file> and takes no other arguments`, `bizcity upgrade plan --release <folder> --core <open-silk> --out ../plan.json && bizcity ${cmd} --plan ../plan.json`);
+  return readPlanFile(path.resolve(cwd, flags.plan));
+}
+function upgradeApplyCmd(pos, flags, env, cwd) {
+  const plan = planArg('upgrade apply', pos, flags, cwd);
+  return upgradeApply({ appDir: appDir(flags, cwd), plan, ...upgradeInputs(flags, env, cwd) });
+}
+function upgradeRollbackCmd(pos, flags, env, cwd) {
+  return upgradeRollback({ appDir: appDir(flags, cwd), plan: planArg('upgrade rollback', pos, flags, cwd) });
 }
 
 // ── lệnh của app (D3) ─────────────────────────────────────────────────────────────
@@ -421,6 +445,8 @@ const RENDER = {
   'template digest': (data) => `${data.digest}${data.written ? '  (written to bizcity.template.json)' : data.digest === data.previous ? '  (matches the manifest)' : '  (differs from the manifest — --write to store it)'}`,
   'template create': (data) => [`${data.dryRun ? 'plan (dry run, nothing written)' : 'created'}: ${data.template}@${data.version} → ${data.to}`, ...data.files.map((f) => `  ${f.file}${f.render ? '   (params filled)' : ''}`), '  bizcity.template.lock.json   (where it came from)'].join('\n'),
   'upgrade plan': (data) => renderPlan(data),
+  'upgrade apply': (data) => renderApply(data),
+  'upgrade rollback': (data) => renderApply(data),
   'module new': (data) => [`created ${data.dir} (${data.id}, requires core ${data.requiresCore})`, ...data.files.map((f) => `  ${f}`), 'next:', ...data.next.map((n) => `  ${n}`)].join('\n'),
   'module check': (data) => [`module check ${data.module?.id ?? data.dir}: PASS`, ...data.warnings.map((w) => `  ⚠ ${w}`)].join('\n'),
   'repair list': (data) => data.recipes.length ? data.recipes.map((r) => `${r.risk} ${r.id}@${r.version}  fixes ${r.matchChecks.join(', ')}  changes ${r.mutates.join(', ')}  (${r.permission})`).join('\n') : 'no repair recipes',
@@ -452,6 +478,8 @@ const LOCAL_HANDLERS = {
   'module check': (rest, flags, env, cwd) => moduleCheckCmd(rest, flags, cwd),
   'dev link-core': (rest, flags, env, cwd) => devLinkCore(rest, flags, env, cwd),
   'upgrade plan': (rest, flags, env, cwd) => upgradePlanCmd(rest, flags, env, cwd),
+  'upgrade apply': (rest, flags, env, cwd) => upgradeApplyCmd(rest, flags, env, cwd),
+  'upgrade rollback': (rest, flags, env, cwd) => upgradeRollbackCmd(rest, flags, env, cwd),
 };
 
 /** Chạy một lệnh; trả mã thoát. `io.stdout / io.stderr` nhận chuỗi. */

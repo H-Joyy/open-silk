@@ -168,12 +168,12 @@ function tgz(pj) {
   h.write('package/package.json', 0); h.write('0000644\0', 100); h.write(`${body.length.toString(8).padStart(11, '0')}\0`, 124); h.write('0', 156); h.write('ustar\0', 257);
   return gzipSync(Buffer.concat([h, body, Buffer.alloc((512 - (body.length % 512)) % 512), Buffer.alloc(1024)]));
 }
-function makeRelease(version, { extra = [] } = {}) {
+function makeRelease(version, { extra = [], commit = 'a'.repeat(40) } = {}) {
   const d = tmp(); const pkgs = [...RELEASE_PACKAGES, ...extra];
   const packages = pkgs.map((p) => { const file = `bizcity-${p}-${version}.tgz`; const buf = tgz({ name: `@bizcity/${p}`, version }); writeFileSync(path.join(d, file), buf); return { name: `@bizcity/${p}`, file, sha256: sha256(buf), integrity: sha512Integrity(buf) }; });
   const sbom = Buffer.from(JSON.stringify({ bomFormat: 'CycloneDX', components: pkgs.map((p) => ({ name: `@bizcity/${p}`, version })) }));
   writeFileSync(path.join(d, 'sbom.cdx.json'), sbom);
-  const manifest = Buffer.from(JSON.stringify({ schema: 'bizcity_release_manifest@1', version, source: { commit: 'a'.repeat(40) }, packages, sbom: { sha256: sha256(sbom) } }));
+  const manifest = Buffer.from(JSON.stringify({ schema: 'bizcity_release_manifest@1', version, source: { repo: 'hoanganh8389/open-silk', commit, dirty: false }, packages, sbom: { sha256: sha256(sbom) } }));
   writeFileSync(path.join(d, 'release-manifest.json'), manifest);
   writeFileSync(path.join(d, 'SHA256SUMS'), sumsText([...packages.map((p) => ({ file: p.file, sha256: p.sha256 })), { file: 'sbom.cdx.json', sha256: sha256(sbom) }, { file: 'release-manifest.json', sha256: sha256(manifest) }]));
   return d;
@@ -190,7 +190,7 @@ test('UIU-02b: verified release ⇒ AVAILABLE with digests per change; version t
   const server = c.changes.find((x) => x.name === '@bizcity/server');
   assert.equal(server.spec, REL('server', '0.9.0'));
   assert.equal(server.sha256, sha256(readFileSync(path.join(rel, 'bizcity-server-0.9.0.tgz'))));
-  assert.ok(p.apply.reasons.some((x) => /integrity verified; publisher authenticity not established/.test(x)));
+  assert.ok(p.apply.reasons.some((x) => /release provenance not established/.test(x))); // không có --core ⇒ chưa nối được commit nguồn với thẻ (ADR-0019 D3)
   assert.equal(p.apply.allowed, false);
 });
 
@@ -213,4 +213,92 @@ test('UIU-AT-04: a package the app uses but the target release lacks ⇒ BLOCKED
   assert.equal(c.state, 'BLOCKED');
   const miss = c.findings.find((x) => x.code === 'UIU_PACKAGE_NOT_IN_RELEASE');
   assert.match(miss.message, /@bizcity\/reporting/); assert.deepEqual(miss.where, ['modules/ban/package.json dependencies']);
+});
+
+// [2026-12-16 08:58 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-02c — apply / rollback trên app dựng tạm: bản open-silk giả có thẻ v0.9.0 trỏ đúng commit nguồn của bộ phát hành
+function makeCore(version = '0.9.0') {
+  const c = tmp(); put(c, 'README.md', 'core\n');
+  git(c, 'init', '-q'); git(c, 'config', 'user.email', 't@example.invalid'); git(c, 'config', 'user.name', 't');
+  git(c, 'add', '-A'); git(c, 'commit', '-q', '-m', 'core'); git(c, 'tag', `v${version}`);
+  return { dir: c, head: git(c, 'rev-parse', 'HEAD').trim() };
+}
+/** Băm nội dung mọi tệp NGOÀI .git (mtime bỏ qua: rollback ghi lại đúng bản gốc). */
+function contents(dir) { return Object.fromEntries(Object.entries(snapshot(dir)).filter(([k]) => !k.startsWith('.git')).map(([k, v]) => [k, v.split(':')[0]])); }
+function adoptable() {
+  const app = makeApp(); const core = makeCore(); const rel = makeRelease('0.9.0', { commit: core.head });
+  const plan = path.join(tmp(), 'plan.json');
+  const r = cli(['upgrade', 'plan', '--release', rel, '--core', core.dir, '--out', plan], app);
+  assert.equal(r.status, 0, r.out);
+  return { app, rel, core: core.dir, plan, data: r.res.data, inputs: ['--release', rel, '--core', core.dir] };
+}
+const errCode = (r) => r.res?.error?.code;
+
+test('UIU-02c: release provenance — tag matches ⇒ apply allowed; tag elsewhere ⇒ BLOCKED', () => {
+  const { data } = adoptable();
+  assert.equal(data.apply.allowed, true, JSON.stringify(data.apply.reasons));
+  assert.equal(data.dimensions.compatibility.release.provenance.state, 'MATCHED');
+  assert.deepEqual(data.dimensions.compatibility.changes.map((c) => c.file).sort(), ['apps/api/package.json', 'package.json', 'package.json', 'pnpm-workspace.yaml']);
+  const other = makeCore();
+  const c = cli(['upgrade', 'plan', '--release', makeRelease('0.9.0'), '--core', other.dir], makeApp()).res.data.dimensions.compatibility;
+  assert.equal(c.state, 'BLOCKED'); assert.equal(c.findings[0].code, 'UIU_RELEASE_PROVENANCE');
+});
+
+test('UIU-AT-07 / AT-17: apply rewrites only the core pins; a second apply changes nothing; rollback restores the exact bytes', () => {
+  const { app, plan, inputs } = adoptable(); const before = contents(app);
+  const a = cli(['upgrade', 'apply', '--plan', plan, ...inputs], app);
+  assert.equal(a.status, 0, a.out); assert.equal(a.res.data.status, 'APPLIED'); assert.equal(a.res.data.written, 3);
+  const changed = git(app, 'status', '--porcelain').split('\n').filter(Boolean).map((l) => l.slice(3)).sort();
+  assert.deepEqual(changed, ['apps/api/package.json', 'package.json', 'pnpm-workspace.yaml']); // AGENTS.md, Silk, modules/ban ("*") không đổi
+  const root = JSON.parse(readFileSync(path.join(app, 'package.json'), 'utf8'));
+  assert.equal(root.dependencies['@bizcity/cli'], REL('cli', '0.9.0')); assert.equal(root.dependencies['@bizcity/platform'], REL('platform', '0.9.0'));
+  assert.match(readFileSync(path.join(app, 'pnpm-workspace.yaml'), 'utf8'), /"@bizcity\/contracts": 0\.9\.0\n/);
+  assert.equal(JSON.parse(readFileSync(path.join(app, 'modules/ban/package.json'), 'utf8')).dependencies['@bizcity/platform'], '*');
+  const applied = contents(app);
+  const again = cli(['upgrade', 'apply', '--plan', plan, ...inputs], app);
+  assert.equal(again.res.data.status, 'ALREADY_APPLIED', again.out); assert.equal(again.res.data.written, 0);
+  assert.deepEqual(contents(app), applied);
+  const rb = cli(['upgrade', 'rollback', '--plan', plan], app);
+  assert.equal(rb.res.data.status, 'ROLLED_BACK', rb.out); assert.equal(rb.res.data.restored, 3);
+  assert.deepEqual(contents(app), before); assert.equal(git(app, 'status', '--porcelain'), '');
+  assert.equal(cli(['upgrade', 'rollback', '--plan', plan], app).res.data.status, 'ALREADY_ROLLED_BACK');
+  assert.equal(cli(['upgrade', 'apply', '--plan', plan, ...inputs], app).res.data.status, 'APPLIED'); // cây sạch lại ⇒ cùng kế hoạch áp lại được
+});
+
+test('UIU-AT-05: dirty tree, edited plan, other inputs or another app ⇒ refused, nothing written', () => {
+  const { app, plan, inputs, rel, core } = adoptable();
+  put(app, 'apps/api/note.txt', 'local work'); const dirty = contents(app);
+  const d = cli(['upgrade', 'apply', '--plan', plan, ...inputs], app);
+  assert.equal(d.status, 1, d.out); assert.equal(errCode(d), 'UIU_PLAN_STALE'); assert.match(d.res.error.message, /git/);
+  assert.deepEqual(contents(app), dirty);
+  rmSync(path.join(app, 'apps/api/note.txt'));
+  const edited = path.join(tmp(), 'edited.json'); const j = JSON.parse(readFileSync(plan, 'utf8'));
+  j.dimensions.compatibility.changes[0].spec = 'https://evil.example/x.tgz'; writeFileSync(edited, JSON.stringify(j));
+  assert.equal(errCode(cli(['upgrade', 'apply', '--plan', edited, ...inputs], app)), 'UIU_PLAN_TAMPERED');
+  assert.equal(errCode(cli(['upgrade', 'apply', '--plan', plan, '--release', rel], app)), 'UIU_PLAN_STALE'); // --core thiếu ⇒ đầu vào khác
+  const other = makeApp({ apiVersion: '0.8.2' });
+  assert.equal(errCode(cli(['upgrade', 'apply', '--plan', plan, '--release', rel, '--core', core], other)), 'UIU_PLAN_STALE');
+  const noCore = path.join(tmp(), 'nocore.json');
+  assert.equal(cli(['upgrade', 'plan', '--release', rel, '--out', noCore], app).status, 0);
+  assert.equal(errCode(cli(['upgrade', 'apply', '--plan', noCore, '--release', rel], app)), 'UIU_APPLY_NOT_ALLOWED');
+  assert.equal(git(app, 'status', '--porcelain'), '');
+  assert.equal(cli(['upgrade', 'apply'], app).status, 2);
+});
+
+test('UIU-02c: edits after apply are never overwritten; an interrupted apply finishes from its journal', () => {
+  const { app, plan, inputs } = adoptable();
+  assert.equal(cli(['upgrade', 'apply', '--plan', plan, ...inputs], app).status, 0);
+  const pj = path.join(app, 'package.json'); writeFileSync(pj, readFileSync(pj, 'utf8').replace('"demo-app"', '"demo-app-x"')); const mine = readFileSync(pj, 'utf8');
+  assert.equal(errCode(cli(['upgrade', 'apply', '--plan', plan, ...inputs], app)), 'UIU_APPLY_CONCURRENT_EDIT');
+  const rb = cli(['upgrade', 'rollback', '--plan', plan], app);
+  assert.equal(errCode(rb), 'UIU_ROLLBACK_CONCURRENT_EDIT'); assert.deepEqual(rb.res.error.details.files, ['package.json']);
+  assert.equal(readFileSync(pj, 'utf8'), mine);
+  // ngắt giữa chừng: nhật ký còn "applying", một tệp chưa ghi
+  const { app: app2, plan: plan2, inputs: in2 } = adoptable();
+  assert.equal(cli(['upgrade', 'apply', '--plan', plan2, ...in2], app2).status, 0);
+  const jdir = path.resolve(app2, git(app2, 'rev-parse', '--git-path', 'bizcity-upgrade').trim());
+  const jf = path.join(jdir, readdirSync(jdir)[0]); const journal = JSON.parse(readFileSync(jf, 'utf8'));
+  writeFileSync(jf, JSON.stringify({ ...journal, status: 'applying' })); git(app2, 'checkout', '--', 'apps/api/package.json');
+  const res = cli(['upgrade', 'apply', '--plan', plan2, ...in2], app2);
+  assert.equal(res.res.data.status, 'RESUMED', res.out); assert.equal(res.res.data.written, 1);
+  assert.equal(JSON.parse(readFileSync(path.join(app2, 'apps/api/package.json'), 'utf8')).dependencies['@bizcity/server'], REL('server', '0.9.0'));
 });
