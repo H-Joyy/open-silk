@@ -28,21 +28,22 @@ const ON_TAG = {
   testsuite: (st: Walk, t: Tag): void => { if (t.close) st.suites.pop(); else if (!t.self) st.suites.push(attr(t.rest, 'name') ?? '?'); },
   testcase: (st: Walk, t: Tag): void => {
     if (t.close) { st.open = null; return; }
-    const id = [base(attr(t.rest, 'file')), ...st.suites, attr(t.rest, 'name') ?? '?'].join(' › ');
+    const id = [base(attr(t.rest, 'file') ?? attr(t.rest, 'classname')), ...st.suites, attr(t.rest, 'name') ?? '?'].join(' › '); // vitest: tệp nằm ở classname
     if (attr(t.rest, 'failure') !== null) st.out.add(id);
     st.open = t.self ? null : id;
   },
   failure: (st: Walk, t: Tag): void => { if (!t.close && st.open) st.out.add(st.open); },
+  error: (st: Walk, t: Tag): void => { if (!t.close && st.open) st.out.add(st.open); }, // [2026-12-16 12:27 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-06b — JUnit chuẩn: <error> cũng là ca hỏng
 };
 
 /**
- * Failed case ids in a node:test JUnit report: `<file name> › <suite> › … › <case>` (file name only, so ids match across machines). null = not a JUnit report.
+ * Failed case ids in a JUnit report (node:test or standard, e.g. vitest): `<file name> › <suite> › … › <case>` (file name only, so ids match across machines). null = not a JUnit report.
  * @bizcity-role TST
  */
 export function failedCases(xml: string): string[] | null {
   if (!/<testsuites[\s>]/.test(xml)) return null;
   const st: Walk = { out: new Set<string>(), suites: [], open: null };
-  for (const m of xml.matchAll(/<(\/?)(testsuite|testcase|failure)\b((?:[^>"]|"[^"]*")*?)(\/?)>/g)) {
+  for (const m of xml.matchAll(/<(\/?)(testsuite|testcase|failure|error)\b((?:[^>"]|"[^"]*")*?)(\/?)>/g)) {
     const [, close, tag, rest, self] = m as unknown as [string, string, string, string, string];
     ON_TAG[tag as keyof typeof ON_TAG](st, { close: !!close, rest, self: !!self });
   }

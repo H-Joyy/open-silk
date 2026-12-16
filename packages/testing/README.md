@@ -152,6 +152,13 @@ How the status is decided:
 
 **Test counts come from the summary that `node:test` already prints** (`ℹ tests …` for spec, `# tests …` for tap); several runners in one command are added up. The wrapper does not inject reporters through `NODE_OPTIONS`: that breaks child tools that call `node --test --test-reporter=tap` themselves (lesson L-199). If your command writes its own JUnit file, pass `--report-file <path>`. The wrapper then stores the JUnit file and checks it against the summary.
 
+<!-- [2026-12-16 12:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-06b -->
+**Vitest and other standard JUnit writers** are read too. The wrapper counts every `<testcase>` and checks the count against the `tests`, `failures` and `errors` totals on the root `<testsuites>` element. A missing total, a mismatch or a truncated file ⇒ UNKNOWN, as before. `runner` records `vitest` (or `junit`). `compare` takes the file from `classname` when there is no `file` attribute.
+
+```bash
+bizcity-evidence run --kind test --name unit --report-file ../out/junit.xml -- npx vitest run --reporter=default --reporter=junit --outputFile.junit=../out/junit.xml
+```
+
 **Privacy.** Before anything is written, these are redacted from the command, the reason and the artifacts:
 - DSN passwords and user names;
 - `*TOKEN=` / `*SECRET=` / `*PASSWORD=` / `*API_KEY=` values;
