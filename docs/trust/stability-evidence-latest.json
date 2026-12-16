@@ -1,17 +1,49 @@
 {
   "tool": "tools/stability-maturity.mjs",
-  "catalog": "0.3-draft",
+  "catalog": "0.4-draft",
   "rubric": "M0-M5 0.1-draft",
-  "commit": "ca591406ba9ea9991143c9c959b40ff4110b5598",
+  "commit": "221670cc2e14051baba97611c025cdb2275011e1",
   "dirty": false,
   "node": "v24.15.0",
   "db": true,
-  "at": "2026-12-16T15:19:16.887Z",
+  "at": "2026-12-16T15:31:48.874Z",
   "files": {
+    "packages/cli/test/stab-rl01-rl02-release.test.mjs": {
+      "sha": "908a2dc4227805dfcae6bf3c482eb0bff378d946535b22a38ea7b84136a0113d",
+      "exit": 0,
+      "run_id": "20261216T153148946Z-7b7949fce49b43d9",
+      "run_status": "PASS",
+      "tests": [
+        {
+          "name": "STAB RL-01 positive: bộ 0.9.1 đã ký, không sửa ⇒ nhận; lật một byte tgz ⇒ không nhận",
+          "status": "pass"
+        },
+        {
+          "name": "STAB RL-01 systematic: 35 bộ phát hành, cách sửa sinh từ seed 20261216 ⇒ chỉ bộ nguyên vẹn + đúng chữ ký được nhận",
+          "status": "pass"
+        },
+        {
+          "name": "STAB RL-01 negative: đột biến cổng nhận bỏ bước chữ ký ⇒ giả mạo nhất quán lọt, thuộc tính bắt được",
+          "status": "pass"
+        },
+        {
+          "name": "STAB RL-02 positive: một lượt PASS đủ ⇒ pass; cùng lượt có một ca bỏ qua ⇒ không pass",
+          "status": "pass"
+        },
+        {
+          "name": "STAB RL-02 systematic: 200 bộ biên nhận + 40 báo cáo releaseCheck sinh từ seed 20261216 ⇒ bước và kết luận khớp oracle; không gì ngoài PASS đủ thành ĐẠT",
+          "status": "pass"
+        },
+        {
+          "name": "STAB RL-02 negative: đột biến bộ phán bỏ qua số ca bỏ qua ⇒ lượt có ca bỏ qua thành pass, thuộc tính bắt được",
+          "status": "pass"
+        }
+      ]
+    },
     "packages/platform/test/stab-bc01-public-surface.test.mjs": {
       "sha": "255e32af4bf899c8d09dc109b21d9015ef71a625154c70fde9ce54e817c1af1b",
       "exit": 0,
-      "run_id": "20261216T151916948Z-e35bf3bcd54e10af",
+      "run_id": "20261216T153157974Z-a29fcbe4b697a0ab",
       "run_status": "PASS",
       "tests": [
         {
@@ -31,7 +63,7 @@
     "packages/platform/test/stab-crash-durability.test.mjs": {
       "sha": "755e68e4a3715db7da4375eb95456ad970d736a69f6dd5b03f20ea75a5feff98",
       "exit": 0,
-      "run_id": "20261216T151921503Z-4a0ef33beeac01f1",
+      "run_id": "20261216T153202663Z-d0805a20a10e4940",
       "run_status": "PASS",
       "tests": [
         {
@@ -63,7 +95,7 @@
     "packages/platform/test/stab-di02-idempotency.test.mjs": {
       "sha": "bfb8cc4ff3bed53eaf83c18e674eada5b0f501f7d06afd4faf888d892680a779",
       "exit": 0,
-      "run_id": "20261216T151953093Z-3c7f085dc6f0160a",
+      "run_id": "20261216T153235082Z-62840829ababe208",
       "run_status": "PASS",
       "tests": [
         {
@@ -83,7 +115,7 @@
     "packages/platform/test/stab-di03-data-invariants.test.mjs": {
       "sha": "15c03eaf115288c036d2e000487eefffbbe042e7b4261bf9105de27791cd8bb4",
       "exit": 0,
-      "run_id": "20261216T151958589Z-6d63ac058b1629c1",
+      "run_id": "20261216T153240084Z-379949953927df15",
       "run_status": "PASS",
       "tests": [
         {
@@ -100,10 +132,54 @@
         }
       ]
     },
+    "packages/platform/test/stab-fp01-failure-ledger.test.mjs": {
+      "sha": "d628947b3af358a1df8520335149b57c92a05125b11b982465130bab49da1191",
+      "exit": 0,
+      "run_id": "20261216T153244686Z-8ac22c9dadbb445e",
+      "run_status": "PASS",
+      "tests": [
+        {
+          "name": "STAB FP-01 positive: \"đã sửa · P2\" có tên test ⇒ không lỗi; bỏ tên test ⇒ \"vượt bằng chứng\" + nợ; biên nhận PASS sạch ⇒ verified, dirty ⇒ không",
+          "status": "pass"
+        },
+        {
+          "name": "STAB FP-01 systematic: 150 sổ lỗi + 300 bản ghi tri thức sinh từ seed 20261216 ⇒ lỗi khuôn, nợ \"chưa có test\" và trạng thái verified khớp oracle",
+          "status": "pass"
+        },
+        {
+          "name": "STAB FP-01 negative: đột biến bỏ luật \"P vượt bằng chứng\" ⇒ P cao không có bằng chứng lọt; đột biến nhận biên nhận dirty/stale ⇒ verified giả — đều bị bắt",
+          "status": "pass"
+        }
+      ]
+    },
+    "packages/platform/test/stab-fp03-selffix-scope.test.mjs": {
+      "sha": "8d4c420af41297b4b0b0688aa545e14b573ef4e77eaee4b8c7f78dadd4e9befd",
+      "exit": 0,
+      "run_id": "20261216T153245070Z-ca8939a7ff7b6a1e",
+      "run_status": "PASS",
+      "tests": [
+        {
+          "name": "STAB FP-03 positive: kế hoạch nguyên vẹn ⇒ VERIFIED, chỉ đơn vị đó; đổi đơn vị trong kế hoạch ⇒ BLOCKED, không gì chạy",
+          "status": "pass"
+        },
+        {
+          "name": "STAB FP-03 systematic: 44 ca SelfFix sinh từ seed 20261216 (11 biến thể) ⇒ trạng thái, số lần chạy, phạm vi đơn vị và bảng bảo vệ khớp oracle",
+          "status": "pass"
+        },
+        {
+          "name": "STAB FP-03 negative: đột biến \"áp lỏng\" (bỏ băm, bỏ chạy lại phép kiểm) ⇒ kế hoạch bị sửa vẫn chạy trên đơn vị khác — thuộc tính bắt được",
+          "status": "pass"
+        },
+        {
+          "name": "STAB FP-03 known-gap: kế hoạch đã dùng, chỗ lệch giống hệt quay lại trong hạn ⇒ áp lại được (kế hoạch không dùng-một-lần)",
+          "status": "pass"
+        }
+      ]
+    },
     "packages/platform/test/stab-rc01-restore.test.mjs": {
       "sha": "0e83b448ed34865780ac49b89cb43545dc4c2cc41760a9fbade5860256f9d825",
       "exit": 0,
-      "run_id": "20261216T152002567Z-a85a59457ed8a473",
+      "run_id": "20261216T153248401Z-88f2572a54834799",
       "run_status": "PASS",
       "tests": [
         {
@@ -123,7 +199,7 @@
     "packages/platform/test/stab-si01-tenant-isolation.test.mjs": {
       "sha": "0d557ae38a612c5bf32dccd1da288c806fdebe63666b00e022b1e47946221109",
       "exit": 0,
-      "run_id": "20261216T152032991Z-4e2612278baf29f9",
+      "run_id": "20261216T153321704Z-2221fdca90d2165b",
       "run_status": "PASS",
       "tests": [
         {
@@ -147,7 +223,7 @@
     "packages/platform/test/stab-si02-authorization.test.mjs": {
       "sha": "a5048138ff22bcfba4fc505f0836a751f2f2260d0a9cfd63ceacdb9203a72790",
       "exit": 0,
-      "run_id": "20261216T152040150Z-b78b8ccf0b6125f2",
+      "run_id": "20261216T153329213Z-8bbc0835e0dae31d",
       "run_status": "PASS",
       "tests": [
         {
@@ -167,7 +243,7 @@
     "packages/platform/test/stab-si03-revocation.test.mjs": {
       "sha": "de9412a9febc582d4b372b9aaa6c16866f064c625e42707222fed912e0d9c6a3",
       "exit": 0,
-      "run_id": "20261216T152046161Z-5ec481bd19cca482",
+      "run_id": "20261216T153335420Z-7e1cdb3ee09ed8ed",
       "run_status": "PASS",
       "tests": [
         {
@@ -191,7 +267,7 @@
     "packages/platform/test/stab-sm01-migration-integrity.test.mjs": {
       "sha": "3a0fadb92a143787c11c805b2fc22c9b604b780cafb3674d0fab50a5119f488e",
       "exit": 0,
-      "run_id": "20261216T152049833Z-4da5cc1b1e2b9c3f",
+      "run_id": "20261216T153339357Z-a6f23db582227fed",
       "run_status": "PASS",
       "tests": [
         {
@@ -211,7 +287,7 @@
     "packages/platform/test/stab-sm02-sm03-migration-runner.test.mjs": {
       "sha": "8e0456c1871ea83abc7d79e6208a10be58419d57087a2d59c6fec3a046486a43",
       "exit": 0,
-      "run_id": "20261216T152054739Z-a9bf441a556b0663",
+      "run_id": "20261216T153344224Z-457f15b461017968",
       "run_status": "PASS",
       "tests": [
         {
@@ -243,7 +319,7 @@
     "packages/platform/test/stab-sync-recovery-contract.test.mjs": {
       "sha": "148f49bbfe3d9864e48274271b0094e0a3181fc9363a62d5ee3bcd49c797e386",
       "exit": 0,
-      "run_id": "20261216T152107843Z-24c2f26b1cb34ba7",
+      "run_id": "20261216T153358903Z-bd42dca897817f75",
       "run_status": "PASS",
       "tests": [
         {
@@ -279,7 +355,7 @@
     "packages/platform/test/stab-ts-transaction.test.mjs": {
       "sha": "f26f43f29da99c7454971fce8024463d06180826197b03d811c0305cb4b3d3df",
       "exit": 0,
-      "run_id": "20261216T152113618Z-eda1bfa454bd5947",
+      "run_id": "20261216T153405320Z-f11ae842acda4ac4",
       "run_status": "PASS",
       "tests": [
         {
@@ -311,7 +387,7 @@
     "packages/platform/test/stab-ts02-concurrent-transition.test.mjs": {
       "sha": "de674143cf1d849c08f87d174ff5a30be1cc805f542599d5c2bacd6cc0e8643b",
       "exit": 0,
-      "run_id": "20261216T152118669Z-22bd3734ea7e8852",
+      "run_id": "20261216T153411260Z-2410dbbc6e6d02c8",
       "run_status": "PASS",
       "tests": [
         {
@@ -331,7 +407,7 @@
     "packages/testing/test/stab-fp02-evidence-integrity.test.mjs": {
       "sha": "436e65b3af59704f6d50890a31812ef575ddc133716343e2831d23a1b2f56171",
       "exit": 0,
-      "run_id": "20261216T152122714Z-5b1f4b9c509c2a6b",
+      "run_id": "20261216T153415877Z-c5cabfad19a90f92",
       "run_status": "PASS",
       "tests": [
         {
@@ -351,11 +427,31 @@
           "status": "pass"
         }
       ]
+    },
+    "packages/testing/test/stab-rl03-regression-gate.test.mjs": {
+      "sha": "10f6d46aeb5318673e59cb5606a66efcdd015a782dd382bf44793e6a3c4902f4",
+      "exit": 0,
+      "run_id": "20261216T153419274Z-1002a05e840c6a77",
+      "run_status": "PASS",
+      "tests": [
+        {
+          "name": "STAB RL-03 positive: lượt nền một ca hỏng, ứng viên hỏng thêm ca khác ⇒ REGRESSION, ca cũ là existing",
+          "status": "pass"
+        },
+        {
+          "name": "STAB RL-03 systematic: 15 cặp lượt thật (giữ nguyên / sửa một / hỏng thêm / đổi chỗ / ngẫu nhiên) sinh từ seed 20261216 ⇒ đúng từng ca theo oracle tập hợp",
+          "status": "pass"
+        },
+        {
+          "name": "STAB RL-03 negative: đột biến bộ so chỉ so số ca hỏng ⇒ ca đổi chỗ lọt, thuộc tính bắt được",
+          "status": "pass"
+        }
+      ]
     }
   },
   "previous": {
-    "at": "2026-12-16T15:09:05.461Z",
-    "commit": "07a3e0d07270cf7058ca8baa957fb419d418d496",
+    "at": "2026-12-16T15:19:16.887Z",
+    "commit": "ca591406ba9ea9991143c9c959b40ff4110b5598",
     "levels": {
       "DI-01": {
         "level": 0,
@@ -395,11 +491,11 @@
       },
       "BC-01": {
         "level": 0,
-        "health": "UNKNOWN"
+        "health": "PASS"
       },
       "BC-02": {
         "level": 0,
-        "health": "UNKNOWN"
+        "health": "PASS"
       },
       "BC-03": {
         "level": 0,
@@ -411,15 +507,15 @@
       },
       "SM-02": {
         "level": 0,
-        "health": "UNKNOWN"
+        "health": "PASS"
       },
       "SM-03": {
         "level": 0,
-        "health": "UNKNOWN"
+        "health": "PASS"
       },
       "RC-01": {
         "level": 0,
-        "health": "UNKNOWN"
+        "health": "PASS"
       },
       "RC-02": {
         "level": 0,
@@ -427,7 +523,7 @@
       },
       "RC-03": {
         "level": 0,
-        "health": "UNKNOWN"
+        "health": "PASS"
       },
       "SI-01": {
         "level": 0,
