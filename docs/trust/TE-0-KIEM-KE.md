@@ -265,7 +265,7 @@ Bản phát hành cũ (trước 0.8.0-beta.8) chỉ có `SHA256SUMS`, nên công
 
 **Cài mới và nâng cấp app từ tarball.** Đường đã thử: `templates/tarball-app`, cài bằng URL Release → `node ops.mjs migrate` → `node ops.mjs install` → `node main.mjs`. Nâng cấp = đổi URL phụ thuộc sang bản mới → `pnpm install` → `migrate` → `install` (module không đổi thì `unchanged`) → start. Với pnpm 11 cần `blockExoticSubdeps: false` trong `pnpm-workspace.yaml` của app (L-186; template đã có sẵn).
 
-Test: `packages/platform/test/at33-release-check.test.mjs`, `templates/tarball-app/test/upgrade.test.mjs`.
+Test: `packages/platform/test/at33-release-check.test.mjs`, `packages/server/test/at33-tarball-app-upgrade.test.mjs`.
 
 ### 13f. Repo khách chỉ thêm, không chép lõi — `kiem-repo-khach` <!-- [2026-12-08 10:30 AM Johnny Chu - Chu Hoàng Anh] UAR-AT-30 -->
 
@@ -313,7 +313,7 @@ Test: `node --test packages/server/test/at31-version-matrix.test.mjs packages/se
 - Trên Git Bash đặt `MSYS_NO_PATHCONV=1`, vì Git Bash tự đổi `--paths /api/...` thành đường dẫn Windows.
 - Khởi động dao động mạnh trên máy bận: lần đo đầu được 3,0 s, lần sau 4,5 s. Vì vậy ngân sách tuyệt đối chỉ là mốc tham khảo; cổng đáng tin là so xen kẽ với bản trước.
 
-Test: `node --test templates/tarball-app/test/perf.test.mjs`.
+Test: `node --test packages/server/test/at34-tarball-app-perf.test.mjs`.
 
 ### 13i. CLI của lõi — `bizcity` / `opensilk`: cùng thao tác với API và MCP <!-- [2026-12-08 10:30 PM Johnny Chu - Chu Hoàng Anh] UAR-AT-35 -->
 

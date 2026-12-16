@@ -11,11 +11,11 @@ import { createServer as netServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { csdlTrong, skip } from '../../../packages/platform/test/_csdl.mjs';
+import { csdlTrong, skip } from '../../platform/test/_csdl.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const TPL = path.resolve(HERE, '..');
-const REPO = path.resolve(TPL, '..', '..');
+const REPO = path.resolve(HERE, '..', '..', '..');
+const TPL = path.join(REPO, 'templates', 'tarball-app'); // [2026-12-16 01:00 PM Johnny Chu - Chu Hoàng Anh] UIU-08 — test của monorepo dời ra khỏi mẫu: chép mẫu sang repo riêng không mang theo test chỉ chạy trong monorepo
 const VER = JSON.parse(readFileSync(path.join(REPO, 'packages', 'server', 'package.json'), 'utf8')).version;
 const win = process.platform === 'win32';
 const within = (p, base) => { const r = path.relative(base, p); return r === '' || (!r.startsWith('..') && !path.isAbsolute(r)); };

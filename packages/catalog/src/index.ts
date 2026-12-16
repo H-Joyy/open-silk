@@ -20,7 +20,7 @@ registerCatalogPart(warehousePart);
 registerCatalogPart(partnerPart);
 
 export {
-  CATALOG_KEY, CATALOG_READ, CATALOG_WRITE, CATALOG_PLAN, catalogModule, catalogMigrationSources, catalogGate, resolveCatalogParts, builtCatalogParts, resetCatalog, isCatalogPartEnabled, registerCatalogReference,
+  CATALOG_KEY, CATALOG_READ, CATALOG_WRITE, CATALOG_PLAN, CATALOG_PACKAGE_DIR, catalogModule, catalogMigrationSources, catalogGate, resolveCatalogParts, builtCatalogParts, resetCatalog, isCatalogPartEnabled, registerCatalogReference,
 } from './khung.js';
 export type { CatalogPart } from './khung.js';
 export { Category, CategoryScreen, CATEGORY_KINDS, createCategory, updateCategory, archiveCategory } from './category.js';

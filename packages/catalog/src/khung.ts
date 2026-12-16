@@ -104,7 +104,11 @@ let enabledParts = new Set<string>();
  * danh sách module + nguồn migration. Gọi một lần lúc khởi động; gọi lại thay cấu hình (test).
  */
 // [2026-11-30 08:36 PM Johnny Chu - Chu Hoàng Anh] S002-0 — `instance` bỏ trống ⇒ mã bản cài của lõi (BIZCITY_INSTANCE / configureInstance): một mã cho chủ dữ liệu và giao nhận
-export function catalogModule(opts: { instance?: string; parts: readonly string[] }): { module: ModuleDef; sources: MigrationSource[]; parts: string[] } {
+// [2026-12-16 12:58 PM Johnny Chu - Chu Hoàng Anh] UIU-08 — module có `dir` = thư mục gói đã cài: installModules băm được mã (trước thiếu ⇒ "thiếu băm thư mục mã", app trên UAR không cài được catalog; pilot Starter)
+/** Thư mục gốc của gói (`dist/` + `migrations/`): phần mã được băm khi cài module `catalog`. */
+export const CATALOG_PACKAGE_DIR = fileURLToPath(new URL('../', import.meta.url));
+
+export function catalogModule(opts: { instance?: string; parts: readonly string[] }): { module: ModuleDef & { dir: string }; sources: MigrationSource[]; parts: string[] } {
   const id = opts.instance?.trim() || instanceOrUndefined();
   if (!id) throw new Error('catalog: cần mã bản cài (truyền instance, hoặc đặt BIZCITY_INSTANCE / configureInstance()) — ghi vào data_authority khi chạy độc lập');
   const chosen = resolveCatalogParts(opts.parts);
@@ -123,7 +127,7 @@ export function catalogModule(opts: { instance?: string; parts: readonly string[
     actions, entities: chosen.flatMap((p) => [...p.entities]), screens: chosen.flatMap((p) => [...p.screens]),
     permissions: [CATALOG_READ, CATALOG_WRITE], requires: { core: `~${CORE_VERSION}` },
   });
-  return { module, sources: sourcesOf(chosen), parts: chosen.map((p) => p.part) };
+  return { module: { ...module, dir: CATALOG_PACKAGE_DIR }, sources: sourcesOf(chosen), parts: chosen.map((p) => p.part) };
 }
 
 // [2026-11-29 03:39 PM Johnny Chu - Chu Hoàng Anh] S005-CC-2 — module con khác hỏi trước khi đọc bảng của một module con (bảng chỉ có khi instance chọn)

@@ -42,6 +42,14 @@ test('chọn module con: phụ thuộc, chưa có mã, tên lạ; ModuleDef + ng
   assert.ok(m.module.manifest.actions.includes('catalog.category.list'));
   assert.deepEqual(m.sources.map((s) => s.name), ['catalog-core', 'catalog-category']);
   assert.deepEqual(m.module.entities.map((e) => e.key), ['catalog.category']);
+  // [2026-12-16 12:58 PM Johnny Chu - Chu Hoàng Anh] UIU-08 — module có dir = gốc gói (có package.json của @bizcity/catalog, dist, migrations) để installModules băm được mã
+  const { readFileSync: rf, existsSync: ex } = await import('node:fs');
+  const { join: pj } = await import('node:path');
+  assert.equal(m.module.dir, C.CATALOG_PACKAGE_DIR);
+  assert.equal(JSON.parse(rf(pj(m.module.dir, 'package.json'), 'utf8')).name, '@bizcity/catalog');
+  for (const d of ['dist', 'migrations']) assert.ok(ex(pj(m.module.dir, d)), `${d} nằm trong thư mục được băm`);
+  const { hashModuleDir } = await import('../../platform/dist/core/module-registry.js');
+  assert.match(hashModuleDir(m.module.dir), /^sha256:[0-9a-f]{64}$/);
   assert.throws(() => C.catalogModule({ instance: ' ', parts: ['category'] }), /cần mã bản cài/);
   // [2026-11-30 08:36 PM Johnny Chu - Chu Hoàng Anh] S002-0 — bỏ trống instance ⇒ dùng mã bản cài của lõi (configureInstance / BIZCITY_INSTANCE)
   const I = await import('../../platform/dist/core/instance.js');

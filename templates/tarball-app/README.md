@@ -79,7 +79,13 @@ node ../open-agent/bin/open-agent.mjs doctor    # what works here, what is missi
 
 To list your public repository in Bizcity Open Library, run `share on`, commit `.bizcity/open-agent.json` to the default branch and add the topic `opensilk`. If your `.gitignore` hides `.bizcity/`, `doctor` says so and shows the three lines that fix it.
 
-Test: `node --test templates/tarball-app/test/tarball.test.mjs`. It packs the current core, installs this app outside the repository with `pnpm install --offline`, and runs every step above on an empty Postgres database.
+## Tests
+
+<!-- [2026-12-16 01:00 PM Johnny Chu - Chu Hoàng Anh] UIU-08 — the app's own test travels with the copy; the core's checks of this template stay in open-silk -->
+
+`pnpm test` runs `test/`: one check with no database and no core import (each module folder has a manifest named after it and is listed in `modules.mjs`; app migrations start at 0100). Add your business tests there.
+
+The core checks this template in the open-silk repository, not in your copy (UAR acceptance AT-01, AT-33, AT-34): it packs the current core, installs this app outside the repository with `pnpm install --offline`, and runs every step above on an empty Postgres database.
 
 ## Languages
 
