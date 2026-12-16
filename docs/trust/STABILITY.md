@@ -1,0 +1,62 @@
+<!-- [2026-12-16 09:26 PM Johnny Chu - Chu Hoàng Anh] STAB-P0 (lane I) — Property-Based Stability: kế hoạch Lean + cách dùng. Nguồn: đặc tả OPENSILK-PROPERTY-STABILITY-LEAN v0.1-draft (chủ gửi 2026-12-16, chưa commit). -->
+# Stability Maturity — kiểm thuộc tính ổn định trong Trust Engine
+
+**Người đọc:** chủ và các lane trước khi thêm verifier hay chấm điểm ổn định hằng ngày.
+
+Đây là một năng lực bổ sung của Trust Engine, **không phải engine thứ hai**. Không có runner, sổ bằng chứng, sổ lỗi, CSDL hay dịch vụ mới; không đổi trọng số T01–T09 và Trust Score.
+
+| Tệp | Vai |
+|---|---|
+| [stability-properties.json](stability-properties.json) | catalog: 30 thuộc tính (10 nhóm × 3), invariant, owner, phạm vi, oracle, verifier, test nền tái dùng, giới hạn đã biết. **Không ghi PASS / FAIL.** |
+| [stability-evidence-latest.json](stability-evidence-latest.json) | ảnh chụp công khai máy sinh: commit, sha256 từng tệp verifier, tên + trạng thái từng ca, run_id của lượt trong sổ bằng chứng, mức kỳ trước (để tính delta) |
+| [STABILITY-MATURITY.md](STABILITY-MATURITY.md) | bảng người đọc, dựng tất định từ hai tệp trên; `pnpm test` chặn nếu sửa tay |
+| `tools/stability-maturity.mjs` | `--run` (chạy verifier qua `recordCommand` của sổ bằng chứng) · mặc định dựng lại .md · `--check` |
+
+Dùng lại: `checkResult` / `parseTap` của `tools/trust-scoreboard.mjs`, `recordCommand` / `verifyRun` của `@bizcity/testing/evidence`, `csdlMoi` / `csdlTrong` của `packages/platform/test/_csdl.mjs`, Event Engine, trình chạy migration, module golden. Không thêm phụ thuộc (fast-check chưa cần: năm pilot chỉ cần PRNG có seed 5 dòng).
+
+## Luật chấm (rubric M0–M5 0.1-draft — chưa duyệt)
+
+- Mỗi verifier có **vai**: `positive` (mã gốc đúng ⇒ qua), `systematic` (sinh từ seed / tham số hoá, đủ biến thể bắt buộc), `negative` (đột biến có chủ đích PHẢI bị bắt; bản gốc qua trên cùng kịch bản), `limit` (khoá một giới hạn đã biết — đổi hành vi thì phải xem lại).
+- Mức bằng chứng tích luỹ: positive ⇒ M1, + systematic ⇒ M2, + negative ⇒ M3. **M4 / M5 chưa cấu hình** (cần cổng bắt buộc fail-closed, ≥ 3 lượt / 3 ngày trong 14 ngày, rồi bằng chứng gần vận hành).
+- **Mức tính điểm = 0 tới khi chủ duyệt phạm vi + oracle** của thuộc tính: điền `"review": { "by": "<người duyệt>", "date": "YYYY-MM-DD" }` trong catalog, rồi `node tools/stability-maturity.mjs`. Bảng vẫn hiện "đủ bằng chứng Mn, chờ duyệt".
+- Health: PASS khi mọi verifier PASS · FAIL khi có ca hỏng (FAIL mới làm mức về 0, không bị một lượt xanh sau che) · BLOCKED khi ca bị bỏ qua / thiếu · UNKNOWN khi chưa chạy, tệp verifier đổi sau lần đo, hoặc chưa có verifier.
+- Điểm: maturity = 100·Σmức/(5·N), ready = 100·Σ(mức nếu PASS)/(5·N); cổng `NOT_CONFIGURED` tới khi chủ duyệt `mandatory`.
+
+## Năm pilot P1 (đã chạy thật trên Postgres thử)
+
+| ID | Tệp | Oracle độc lập | Đột biến phải bị bắt |
+|---|---|---|---|
+| TS-01 | `packages/platform/test/stab-ts-transaction.test.mjs` | mô hình đếm từ kế hoạch đã sinh | ghi bảng qua `db` ngoài giao dịch |
+| TS-03 | cùng tệp | mỗi sự kiện đúng 1 hiệu ứng + 1 sự kiện con + `done` | ghi hiệu ứng ngoài `ctx.tx` ⇒ thử lại nhân đôi |
+| SI-01 | `packages/platform/test/stab-si01-tenant-isolation.test.mjs` | ảnh chụp `(tenant_id, doc_ref)` bằng kết nối quản trị | tắt RLS ⇒ đầu đọc quên lọc lộ dữ liệu |
+| SM-01 | `packages/platform/test/stab-sm01-migration-integrity.test.mjs` | dấu vân từ dữ liệu sinh trong JS | trim chuỗi · làm tròn tiền · NULL → rỗng |
+| FP-02 | `packages/testing/test/stab-fp02-evidence-integrity.test.mjs` | "nhận là PASS" = `verifyRun` ok + complete + manifest PASS | bỏ kiểm băm artifact |
+
+Chạy lại một phản ví dụ: `STAB_SEED=<seed> TEST_DATABASE_URL=… node --test <tệp>` (tệp FP-02 thêm `STAB_CASES=<n>`).
+
+**Phát hiện khi viết pilot** (không phải lỗi đã xác nhận; gửi chủ mã ở LANES §9.4):
+
+1. `doc_ref` đánh số theo đơn vị ⇒ cùng `doc_ref` có ở nhiều đơn vị. Ca "chéo đơn vị" chỉ có nghĩa khi `doc_ref` đích không có ở đơn vị người gọi; oracle phải khoá theo `(tenant_id, doc_ref)`.
+2. `action-negative.test.mjs` chạy bằng superuser (không `DB_SET_ROLE`) ⇒ ca "vượt đơn vị" ở đó chỉ chứng minh lớp repo, không chứng minh RLS.
+3. `runAction` gọi ngoài ngữ cảnh yêu cầu (việc nền, CLI) không gắn `bizcity.tenant_id` từ `auth.tenantId` ⇒ `bizcity_tenant_visible()` mở cho mọi đơn vị; cô lập chỉ còn ở repo / handler. Ca `known-gap` khoá hiện trạng.
+4. Sổ bằng chứng cục bộ không ký: sửa manifest rồi ghi lại băm ở `history.jsonl` không bị phát hiện. Vì vậy ảnh chụp công khai chỉ ở mức **LOCAL_REPORTED** tới khi có chữ ký / CI độc lập.
+
+## Phản biện đặc tả — chỗ đã làm gọn
+
+- Không tạo `packages/testing/src/property/` hay thư viện PBT: năm pilot chưa có nhu cầu chung ngoài PRNG + vòng lặp phản ví dụ (≤ 15 dòng mỗi tệp). Tách helper khi tệp thứ hai cần thu nhỏ (shrink) hoặc corpus.
+- Không đổi `bizcity_verification_run@1` và không thêm artifact property-report: lượt của sổ đã có run_id + JUnit; tên ca + trạng thái nằm ở ảnh chụp công khai. Thêm artifact khi cần seed / trace theo từng ca (P2).
+- 25 thuộc tính chưa có verifier chỉ trỏ **test nền** (`related`), không được tính mức — test có sẵn chưa chứng minh thuộc tính (ví dụ phát hiện 2).
+- Chưa đưa vào cổng phát hành (`mandatory` = false): chủ duyệt thuộc tính bắt buộc trước.
+
+## Lộ trình
+
+| Phase | Trạng thái | Cổng ra |
+|---|---|---|
+| P0 MAP | ☑ catalog 30 ID + công cụ + bảng máy sinh | ◐ chủ duyệt rubric / review từng thuộc tính |
+| P1 DISCOVER | ☑ 5 pilot: positive PASS, systematic PASS đủ biến thể, đột biến bị bắt, replay theo seed, lượt trong sổ bằng chứng | đo chi phí: ~13 s cho 17 ca trên máy dev |
+| P2 PROTECT | ☐ lát (1) DI / TS-02 / SI-02…03 · (2) SM-02…03 / RC / BC · (3) RL / FP-01 / FP-03 · (4) RS / PS; ngân sách QUICK / PR / DEEP; ký ảnh chụp | 30/30 verifier hoặc BLOCKED có lý do |
+| P3 INHERIT | ☐ một app thật (đề xuất open-ketoan, chủ duyệt) chạy verifier lõi trên cấu hình của app, ghim phiên bản lõi | hồi quy lõi giả bị cổng app bắt |
+
+## Chấm hằng ngày
+
+Đọc `STABILITY-MATURITY.md` và `stability-evidence-latest.json` trên `main` (có `commit`, `at`, `previous`). Đích phát hành chưa có lượt nào ⇒ UNKNOWN. Không cộng điểm từ README, mã chưa chạy, hay lượt trên commit khác.
