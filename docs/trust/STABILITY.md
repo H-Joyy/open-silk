@@ -60,6 +60,11 @@ Chạy lại một phản ví dụ: `STAB_SEED=<seed> TEST_DATABASE_URL=… node
 | BC-01 | `packages/platform/test/stab-bc01-public-surface.test.mjs` | hợp đồng semver viết tay trên chữ ký thật | bộ so bỏ kiểm chữ ký |
 | BC-02 | `packages/platform/test/stab-sync-recovery-contract.test.mjs` | bảng hợp đồng bizcity_sync@1 viết tay | handler "bắt tất" |
 | BC-03 | — | **BLOCKED có lý do**: cần smoke nghiệp vụ của app thật trên CSDL dữ liệu, ghim artifact lõi (chủ duyệt danh sách app + bộ smoke) | — |
+| RL-01 | `packages/cli/test/stab-rl01-rl02-release.test.mjs` | nhận ⇔ bộ nguyên vẹn + đúng chữ ký (khoá tạm) | cổng nhận bỏ bước chữ ký (giả mạo nhất quán lọt) |
+| RL-02 | cùng tệp | bước pass ⇔ mọi lượt PASS, Σ bỏ qua + todo = 0; ĐẠT ⇔ mọi điều kiện SC-UC | bộ phán bỏ qua số ca bỏ qua |
+| RL-03 | `packages/testing/test/stab-rl03-regression-gate.test.mjs` | ngữ nghĩa tập trên lượt thật của sổ bằng chứng | kết luận theo số đếm |
+| FP-01 | `packages/platform/test/stab-fp01-failure-ledger.test.mjs` | luật chữ của sổ lỗi + verified chỉ từ biên nhận sạch | bỏ luật P vượt bằng chứng; nhận biên nhận dirty / stale |
+| FP-03 | `packages/platform/test/stab-fp03-selffix-scope.test.mjs` | bảng trạng thái ADR-0015 + phạm vi đơn vị + bảng bảo vệ | áp lỏng (bỏ băm + chạy lại phép kiểm) |
 
 Bài học khi viết P2 (áp cho mọi verifier mới):
 
@@ -67,6 +72,7 @@ Bài học khi viết P2 (áp cho mọi verifier mới):
 - **Oracle lấy từ hợp đồng, không từ trực giác**: DI-03 bản đầu coi dòng tiền âm là sai; R-MONEY-11 cho phép (dòng giảm giá), chỉ Nợ / Có cấm âm. Phản ví dụ đầu tiên là lỗi của oracle, không phải của lõi.
 - `business_documents.status` là NHÓM trạng thái; trạng thái workflow ở `status_raw` (TS-02).
 - <!-- [2026-12-16 10:17 PM Johnny Chu - Chu Hoàng Anh] STAB-P2 lát 2 --> Sổ nhận đồng bộ chọn handler theo `type`, không theo `version` (BC-02 known-gap; yêu cầu LANES §9.4).
+- <!-- [2026-12-16 10:31 PM Johnny Chu - Chu Hoàng Anh] STAB-P2 lát 3 --> Kế hoạch SelfFix KHÔNG dùng-một-lần: chỗ lệch giống hệt quay lại trong hạn 15 phút ⇒ áp lại cùng kế hoạch chạy recipe lần hai (FP-03 known-gap; yêu cầu LANES §9.4). Phản ví dụ đầu tiên của FP-03 là lỗi bộ sinh ("sửa mẫu" một phần tử không đổi gì) — biến thể phải chắc chắn khác bản gốc.
 - RC-01 cần container có `pg_dump`: `TEST_PG_CONTAINER=<tên> node tools/stability-maturity.mjs --run`; không có ⇒ ca bị bỏ qua ⇒ BLOCKED, không PASS.
 - Thuộc tính chưa kiểm được trong môi trường hiện có khai `blocked: { reason, needs[], since }` trong catalog (không verifier) ⇒ bảng hiện BLOCKED + điều cần.
 
