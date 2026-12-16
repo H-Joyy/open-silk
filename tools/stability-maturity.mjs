@@ -54,6 +54,9 @@ export function validateCatalog(cat, exists = (f) => existsSync(path.join(ROOT, 
       if (!exists(v.file)) bad.push(`${p.id}: không có tệp verifier ${v.file}`);
     }
     for (const r of p.related ?? []) if (!exists(r.file)) bad.push(`${p.id}: không có tệp test nền ${r.file}`);
+    // [2026-12-16 10:05 PM Johnny Chu - Chu Hoàng Anh] STAB-P2 — thuộc tính chưa kiểm được trong môi trường hiện có khai `blocked: { reason, needs[], since }` (không verifier) ⇒ health BLOCKED + lý do, không bao giờ PASS
+    if (p.blocked && (!p.blocked.reason || !p.blocked.needs?.length || !/^\d{4}-\d{2}-\d{2}$/.test(p.blocked.since ?? ''))) bad.push(`${p.id}: blocked cần { reason, needs[], since }`);
+    if (p.blocked && p.verifiers?.length) bad.push(`${p.id}: đã có verifier thì không khai blocked`);
   }
   if (seen.size !== 30) bad.push(`cần 30 thuộc tính, có ${seen.size}`);
   return bad;
@@ -67,13 +70,13 @@ export function propertyResult(p, evidence, current) {
   let proven = 0;
   if (ok('positive')) { proven = 1; if (ok('systematic')) { proven = 2; if (ok('negative')) proven = 3; } }
   let health = 'UNKNOWN';
-  if (!all.length) health = 'UNKNOWN';
+  if (!all.length) health = p.blocked ? 'BLOCKED' : 'UNKNOWN';
   else if (all.some((v) => v.status === 'FAIL')) health = 'FAIL';
   else if (all.some((v) => v.status === 'BLOCKED' || v.status === 'SKIPPED')) health = 'BLOCKED';
   else if (all.every((v) => v.status === 'PASS')) health = 'PASS';
   if (health === 'FAIL') proven = 0; // FAIL mới không bị che: mức chỉ tính khi không có verifier hỏng
   const level = p.review ? proven : 0;
-  const next = !all.length ? 'cần verifier positive + oracle độc lập + phạm vi'
+  const next = !all.length && p.blocked ? `BLOCKED: ${p.blocked.reason} — cần: ${p.blocked.needs.join('; ')}` : !all.length ? 'cần verifier positive + oracle độc lập + phạm vi'
     : !p.review && proven ? `đủ bằng chứng M${proven}, chờ chủ duyệt phạm vi / oracle (review)`
       : proven < 1 ? 'verifier positive chưa PASS trên đích' : proven < 2 ? 'cần verifier systematic PASS' : proven < 3 ? 'cần verifier negative (đột biến bị bắt) PASS'
         : 'M4: cổng bắt buộc fail-closed + ≥ 3 lượt / 3 ngày trong 14 ngày (chưa cấu hình)';
@@ -124,6 +127,8 @@ export function render(cat, evidence, current) {
   for (const x of res) for (const v of x.verifiers) L.push(`| ${x.id} | ${v.role} | ${v.status} | ${v.reason.replace(/\|/g, '/')} |`);
   L.push('', '## Lượt trong sổ bằng chứng', '', '| Tệp | run_id | Trạng thái lượt | Ca qua / tổng | sha256 tệp |', '|---|---|---|---:|---|');
   for (const [f, e] of runs) L.push(`| \`${f}\` | ${e.run_id ? `\`${e.run_id}\`` : '—'} | ${e.run_status ?? '—'} | ${(e.tests ?? []).filter((t) => t.status === 'pass').length} / ${(e.tests ?? []).length} | \`${e.sha.slice(0, 12)}\` |`);
+  const blocked = cat.properties.filter((p) => p.blocked);
+  if (blocked.length) L.push('', '## BLOCKED có lý do (chưa kiểm được trong môi trường hiện có — không tính PASS)', '', '| ID | Lý do | Cần | Từ |', '|---|---|---|---|', ...blocked.map((p) => `| ${p.id} | ${p.blocked.reason} | ${p.blocked.needs.join('; ')} | ${p.blocked.since} |`));
   const gaps = cat.properties.flatMap((p) => (p.known_gaps ?? []).map((g) => `- \`${p.id}\` ${g}`));
   if (gaps.length) L.push('', '## Giới hạn đã biết (không tính PASS cho phần này)', '', ...gaps);
   L.push('', '## Thay đổi catalog', '', ...cat.changelog.map((x) => `- ${x.version} (${x.date}): ${x.change}`), '');

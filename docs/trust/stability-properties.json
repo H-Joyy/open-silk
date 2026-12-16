@@ -1,6 +1,6 @@
 {
   "_note": "[2026-12-16 09:24 PM Johnny Chu - Chu Hoàng Anh] STAB-P0 (lane I) — catalog 30 thuộc tính ổn định (10 nhóm × 3). Bổ sung cho Trust Engine, KHÔNG phải 10 trụ cột Trust mới; không đổi trọng số T01–T09. Chỉ khai thuộc tính, verifier, oracle, phạm vi — KHÔNG ghi PASS / FAIL ở đây: kết quả do tools/stability-maturity.mjs --run sinh vào stability-evidence-latest.json. `related` = test nền tái dùng được (chưa phải verifier, không tính mức). `review` = chủ duyệt phạm vi + oracle; null ⇒ mức tính M0 dù có bằng chứng (hiện \"chờ duyệt\").",
-  "version": "0.2-draft",
+  "version": "0.3-draft",
   "rubric": {
     "version": "M0-M5 0.1-draft",
     "approved": false,
@@ -24,6 +24,11 @@
       "version": "0.2-draft",
       "date": "2026-12-16",
       "change": "P2 lát 1: verifier ba vai cho DI-01, DI-02, DI-03, TS-02, SI-02, SI-03 (+ known-limit), RC-02 — sập thật (SIGKILL) cho DI-01 / RC-02."
+    },
+    {
+      "version": "0.3-draft",
+      "date": "2026-12-16",
+      "change": "P2 lát 2: verifier SM-02, SM-03, RC-01, RC-03, BC-01, BC-02 (+ known-gap version); BC-03 BLOCKED có lý do; công cụ nhận khai blocked { reason, needs[], since }."
     }
   ],
   "pillars": [
@@ -589,13 +594,46 @@
       "reuse": "EXTEND",
       "mandatory": false,
       "review": null,
-      "scope": null,
-      "oracle": null,
-      "methods": [],
-      "required_variants": [],
-      "verifiers": [],
+      "scope": "bề mặt công khai đã duyệt (docs/trust/be-mat-cong-khai.json) so với chữ ký đọc từ dist/*.d.ts; bản kế tiếp giả lập trên chữ ký thật",
+      "oracle": "hợp đồng semver viết tay: xoá / đổi chữ ký = phá vỡ, báo đúng khoá; thêm tên = không phá",
+      "methods": [
+        "generated",
+        "targeted-mutation"
+      ],
+      "required_variants": [
+        "remove",
+        "addParam",
+        "changeReturn",
+        "addName"
+      ],
+      "verifiers": [
+        {
+          "role": "positive",
+          "file": "packages/platform/test/stab-bc01-public-surface.test.mjs",
+          "names": [
+            "STAB BC-01 positive"
+          ]
+        },
+        {
+          "role": "systematic",
+          "file": "packages/platform/test/stab-bc01-public-surface.test.mjs",
+          "names": [
+            "STAB BC-01 systematic"
+          ]
+        },
+        {
+          "role": "negative",
+          "file": "packages/platform/test/stab-bc01-public-surface.test.mjs",
+          "names": [
+            "STAB BC-01 negative"
+          ]
+        }
+      ],
       "related": [],
-      "plan": "Đầu vào khác biệt hai phiên bản (tools/dien-tap/do-api.mjs), chuẩn hoá phần không tất định; nền: T01.public-api (tools/be-mat.mjs)"
+      "plan": "P2 lát 2: đột biến bộ so bỏ kiểm chữ ký",
+      "known_gaps": [
+        "Chỉ mức CHỮ KÝ; hành vi khác nhau giữa hai bản cùng chữ ký cần chạy song song hai bản (tools/dien-tap/do-api.mjs) — chưa chạy"
+      ]
     },
     {
       "id": "BC-02",
@@ -611,11 +649,50 @@
       "reuse": "EXTEND",
       "mandatory": false,
       "review": null,
-      "scope": null,
-      "oracle": null,
-      "methods": [],
-      "required_variants": [],
-      "verifiers": [],
+      "scope": "điểm nhận bizcity_sync@1 + sổ nhận: vector hợp lệ, trường lạ ở phong bì, loại sai khuôn, thiếu data, loại không hỗ trợ, gửi lại",
+      "oracle": "bảng hợp đồng viết tay: hợp lệ ⇒ 202 + hiệu ứng đúng dữ liệu; sai khuôn ⇒ 4xx, không vào sổ; loại không handler ⇒ cách ly SYNC_SCHEMA_UNSUPPORTED; gửi lại ⇒ 200",
+      "methods": [
+        "generated",
+        "targeted-mutation"
+      ],
+      "required_variants": [
+        "valid",
+        "extraEnvelopeField",
+        "badType",
+        "missingData",
+        "unsupportedType",
+        "replay"
+      ],
+      "verifiers": [
+        {
+          "role": "positive",
+          "file": "packages/platform/test/stab-sync-recovery-contract.test.mjs",
+          "names": [
+            "STAB BC-02 positive"
+          ]
+        },
+        {
+          "role": "systematic",
+          "file": "packages/platform/test/stab-sync-recovery-contract.test.mjs",
+          "names": [
+            "STAB BC-02 systematic"
+          ]
+        },
+        {
+          "role": "negative",
+          "file": "packages/platform/test/stab-sync-recovery-contract.test.mjs",
+          "names": [
+            "STAB BC-02 negative"
+          ]
+        },
+        {
+          "role": "limit",
+          "file": "packages/platform/test/stab-sync-recovery-contract.test.mjs",
+          "names": [
+            "STAB BC-02 known-gap"
+          ]
+        }
+      ],
       "related": [
         {
           "file": "packages/platform/test/sync-inbox.test.mjs",
@@ -624,7 +701,10 @@
           ]
         }
       ],
-      "plan": "Vector vàng, trường lạ, lược đồ cũ / mới, phát lại"
+      "plan": "P2 lát 2: đột biến handler bắt tất",
+      "known_gaps": [
+        "Sổ nhận chọn handler theo type, KHÔNG theo version: gói version 2 của loại đã biết vào handler version 1 (ca known-gap; yêu cầu LANES §9.4)"
+      ]
     },
     {
       "id": "BC-03",
@@ -646,7 +726,16 @@
       "required_variants": [],
       "verifiers": [],
       "related": [],
-      "plan": "Ma trận app theo ghim chính xác (T04.matrix-*), test trên CSDL có dữ liệu; không suy ra từ typecheck"
+      "plan": "Ma trận app theo ghim chính xác (T04.matrix-*), test trên CSDL có dữ liệu; không suy ra từ typecheck",
+      "blocked": {
+        "reason": "chứng nhận app cần chạy smoke nghiệp vụ của app thật (open-ketoan, open-cake) trên CSDL có dữ liệu, ghim đúng artifact lõi; repo app thuộc lane khác và chưa có bộ smoke dữ liệu được chủ duyệt",
+        "needs": [
+          "chủ duyệt danh sách app được chứng nhận + bộ smoke dữ liệu",
+          "môi trường có repo app (OPENSILK_KETOAN_DIR, OPENSILK_CAKE_DIR) + CSDL dữ liệu mẫu",
+          "T04.matrix-* chạy --strict trên cùng artifact"
+        ],
+        "since": "2026-12-16"
+      }
     },
     {
       "id": "SM-01",
@@ -716,11 +805,43 @@
       "reuse": "REUSE",
       "mandatory": false,
       "review": null,
-      "scope": null,
-      "oracle": null,
-      "methods": [],
-      "required_variants": [],
-      "verifiers": [],
+      "scope": "runMigrations (một nguồn thử) trên CSDL trống; tệp có hiệu ứng không lặp lại được (dòng log)",
+      "oracle": "mỗi tệp đúng một dòng log + một dòng sổ; checksum dòng sổ không đổi qua các lần chạy lại; sửa tệp đã áp ⇒ MIGRATION_CHECKSUM_MISMATCH",
+      "methods": [
+        "generated",
+        "concurrency",
+        "targeted-mutation"
+      ],
+      "required_variants": [
+        "rerun",
+        "parallel",
+        "crlf",
+        "edit",
+        "add"
+      ],
+      "verifiers": [
+        {
+          "role": "positive",
+          "file": "packages/platform/test/stab-sm02-sm03-migration-runner.test.mjs",
+          "names": [
+            "STAB SM-02 positive"
+          ]
+        },
+        {
+          "role": "systematic",
+          "file": "packages/platform/test/stab-sm02-sm03-migration-runner.test.mjs",
+          "names": [
+            "STAB SM-02 systematic"
+          ]
+        },
+        {
+          "role": "negative",
+          "file": "packages/platform/test/stab-sm02-sm03-migration-runner.test.mjs",
+          "names": [
+            "STAB SM-02 negative"
+          ]
+        }
+      ],
       "related": [
         {
           "file": "packages/platform/test/migrate.test.mjs",
@@ -730,7 +851,7 @@
           ]
         }
       ],
-      "plan": "Sinh thứ tự, trùng, chạy lại, coveredBy / deferred; trạng thái CSDL + sổ migration"
+      "plan": "P2 lát 2: đột biến bộ chạy quên ghi sổ"
     },
     {
       "id": "SM-03",
@@ -745,11 +866,41 @@
       "reuse": "EXTEND",
       "mandatory": false,
       "review": null,
-      "scope": null,
-      "oracle": null,
-      "methods": [],
-      "required_variants": [],
-      "verifiers": [],
+      "scope": "runMigrations: tệp lỗi ở vị trí và điểm lỗi sinh từ seed; tiến tiếp bằng sửa tệp rồi chạy lại",
+      "oracle": "tệp trước áp đủ, tệp lỗi và tệp sau không để lại gì; sau khi sửa, trạng thái trùng CSDL mới chạy cùng bộ tệp",
+      "methods": [
+        "generated",
+        "fault-injection",
+        "targeted-mutation"
+      ],
+      "required_variants": [
+        "fail@start",
+        "fail@mid",
+        "fail@end"
+      ],
+      "verifiers": [
+        {
+          "role": "positive",
+          "file": "packages/platform/test/stab-sm02-sm03-migration-runner.test.mjs",
+          "names": [
+            "STAB SM-03 positive"
+          ]
+        },
+        {
+          "role": "systematic",
+          "file": "packages/platform/test/stab-sm02-sm03-migration-runner.test.mjs",
+          "names": [
+            "STAB SM-03 systematic"
+          ]
+        },
+        {
+          "role": "negative",
+          "file": "packages/platform/test/stab-sm02-sm03-migration-runner.test.mjs",
+          "names": [
+            "STAB SM-03 negative"
+          ]
+        }
+      ],
       "related": [
         {
           "file": "packages/platform/test/migrate.test.mjs",
@@ -761,7 +912,11 @@
           "file": "packages/platform/test/at20-drill-restore.test.mjs"
         }
       ],
-      "plan": "Ngắt giữa tệp và giữa các tệp; khôi phục / thử lại đúng chính sách"
+      "plan": "P2 lát 2: đột biến tệp lỗi có COMMIT giữa chừng",
+      "known_gaps": [
+        "Chỉ đường tiến tiếp (sửa tệp); khôi phục bằng sao lưu thuộc RC-01",
+        "Chưa ngắt tiến trình giữa hai tệp (sập thật) — mỗi tệp một giao dịch nên trùng với ca lỗi giữa lô"
+      ]
     },
     {
       "id": "RC-01",
@@ -777,17 +932,49 @@
       "reuse": "REUSE",
       "mandatory": false,
       "review": null,
-      "scope": null,
-      "oracle": null,
-      "methods": [],
-      "required_variants": [],
-      "verifiers": [],
+      "scope": "backupSite + drillRestore thật (pg_dump / pg_restore trong container thử, TEST_PG_CONTAINER), khôi phục vào database cách ly",
+      "oracle": "dòng đọc từ database cách ly = mô hình JS tại điểm sao lưu (không chứa ghi sau ảnh chụp); Σ tiền = bảng tổng tại điểm khôi phục; độc lập với vân của manifest",
+      "methods": [
+        "generated",
+        "fault-injection",
+        "targeted-mutation"
+      ],
+      "required_variants": [
+        "ghi sau ảnh chụp"
+      ],
+      "verifiers": [
+        {
+          "role": "positive",
+          "file": "packages/platform/test/stab-rc01-restore.test.mjs",
+          "names": [
+            "STAB RC-01 positive"
+          ]
+        },
+        {
+          "role": "systematic",
+          "file": "packages/platform/test/stab-rc01-restore.test.mjs",
+          "names": [
+            "STAB RC-01 systematic"
+          ]
+        },
+        {
+          "role": "negative",
+          "file": "packages/platform/test/stab-rc01-restore.test.mjs",
+          "names": [
+            "STAB RC-01 negative"
+          ]
+        }
+      ],
       "related": [
         {
           "file": "packages/platform/test/at20-drill-restore.test.mjs"
         }
       ],
-      "plan": "Sao lưu / khôi phục, sửa giả để thử âm; dấu vân + bất biến độc lập, đo RPO / RTO"
+      "plan": "P2 lát 2: đột biến pg_dump bỏ dữ liệu một bảng",
+      "known_gaps": [
+        "Không có container có pg_dump ⇒ ca bị bỏ qua ⇒ BLOCKED, không PASS",
+        "Chưa đo RPO / RTO theo ngân sách đã duyệt (chưa có ngân sách)"
+      ]
     },
     {
       "id": "RC-02",
@@ -869,11 +1056,41 @@
       "reuse": "EXTEND",
       "mandatory": false,
       "review": null,
-      "scope": null,
-      "oracle": null,
-      "methods": [],
-      "required_variants": [],
-      "verifiers": [],
+      "scope": "sổ nhận bizcity_sync@1: receiveDelivery (đã ký) + processInboxOnce; gửi trùng, đảo thứ tự, xử lý dở, handler hỏng lần đầu",
+      "oracle": "mỗi sự kiện một hiệu ứng, 'processed', một biên nhận nghiệp vụ; trong subject hiệu ứng theo thứ tự nhận lần đầu",
+      "methods": [
+        "generated",
+        "fault-injection",
+        "targeted-mutation"
+      ],
+      "required_variants": [
+        "accepted",
+        "duplicate",
+        "partial"
+      ],
+      "verifiers": [
+        {
+          "role": "positive",
+          "file": "packages/platform/test/stab-sync-recovery-contract.test.mjs",
+          "names": [
+            "STAB RC-03 positive"
+          ]
+        },
+        {
+          "role": "systematic",
+          "file": "packages/platform/test/stab-sync-recovery-contract.test.mjs",
+          "names": [
+            "STAB RC-03 systematic"
+          ]
+        },
+        {
+          "role": "negative",
+          "file": "packages/platform/test/stab-sync-recovery-contract.test.mjs",
+          "names": [
+            "STAB RC-03 negative"
+          ]
+        }
+      ],
       "related": [
         {
           "file": "packages/platform/test/sync-inbox.test.mjs",
@@ -885,7 +1102,11 @@
           "file": "packages/platform/test/sync-reconcile.test.mjs"
         }
       ],
-      "plan": "Trùng / đảo thứ tự / ngắt / nối lại, chủ / epoch; đối soát hai đầu"
+      "plan": "P2 lát 2: đột biến handler ghi bằng kết nối tự commit",
+      "known_gaps": [
+        "Chưa có chủ dữ liệu / epoch trong lịch sinh (đã có ở sync-inbox T12)",
+        "Chưa phía GỬI bị ngắt (peer-delivery) — chỉ phía nhận"
+      ]
     },
     {
       "id": "SI-01",
