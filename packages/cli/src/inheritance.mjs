@@ -26,12 +26,15 @@ export const APPLICABILITY = Object.freeze(['app', 'dev', 'release']);
  * Danh sách thao tác cho phép (ADR-0019 D3, D9; §4.1 "allowlisted operation registry"): mã → công cụ ở repo nào, đối số cố định.
  * Chỗ giữ: `<app>` thư mục app · `<query>` câu tra (một đối số, không qua shell) · `<id>` mã sợi · `<file>` tệp trong app · `<core>` bản lõi app đang ghim.
  * `options` = cờ có giá trị được phép · `switches` = cờ không giá trị được phép · `exits` = nghĩa mã thoát riêng của công cụ · `writes` = có ghi vào app.
+ * `document` = đầu ra là một tài liệu JSON: chế độ chữ in đúng đầu ra khi OK (không dòng tiêu đề) để `> tệp` cho JSON hợp lệ.
+ * `stamp` = CLI tự thêm `--platform-commit <commit đã ghim>` và `--profile <băm hồ sơ kế thừa>` (người dùng không tự khai hai giá trị này).
  * `lines` = chữ đầu dòng đầu của đầu ra → trạng thái · `assess` = cách CLI xét thêm đầu ra JSON ('projection': quyết định mở, bất biến thiếu, nguồn cũ ⇒ INCOMPLETE).
  * [2026-12-16 11:43 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05a — gate luôn chạy --json (bản chữ luôn thoát 0 ⇒ trước đây MISSING hiện thành OK); thêm show / impact / readme; find chỉ thấy ở Library ⇒ LIBRARY_ONLY.
  * [2026-12-16 11:20 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-04a — gọi thật qua `bizcity tool` ở commit đã ghim (toolchain.mjs); thêm --repo cho silk, neuralese.project, library.search.
  */
 const SILK = 'tools/silk.mjs';
-const op = (repo, tool, args, extra = {}) => Object.freeze({ repo, tool, args, options: [], switches: [], exits: {}, lines: {}, assess: null, writes: false, ...extra });
+// [2026-12-16 01:36 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05b — fileOptions: cờ mang đường dẫn tệp; giá trị phải nằm trong app (như <file>)
+const op = (repo, tool, args, extra = {}) => Object.freeze({ repo, tool, args, options: [], switches: [], fileOptions: [], exits: {}, lines: {}, assess: null, writes: false, stamp: false, document: false, ...extra });
 export const OPERATIONS = Object.freeze({
   'release.check': op('open-silk', 'bizcity upgrade plan --release', []),
   'agents-block.preview': op('platform_tooling', 'tools/agents-block.mjs', ['--repo', '<app>'], { exits: { 1: 'DRIFT' } }),
@@ -52,6 +55,16 @@ export const OPERATIONS = Object.freeze({
   'lint.check': op('platform_tooling', 'tools/lint.mjs', ['check', '--repo', '<app>'], { options: ['--changed'] }),
   'code-quality.check': op('platform_tooling', 'tools/code-quality-check.mjs', ['check', '--repo', '<app>'], { options: ['--changed'] }),
   // [2026-12-16 01:24 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05b — cổng Native Contributor Intake (bizcity-platform #280): chấm cohort đóng băng trên sổ bằng chứng; chỉ đọc; PASS khi và chỉ khi thoát 0
+  // [2026-12-16 01:36 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05b — ghi bằng chứng Native Intake (bizcity-platform #281): start tra trước mã và ghi docs/silk/intake/<task>.json (contributor commit tệp đó trước commit mã đầu tiên);
+  //   report dựng native-intake-report.json từ Git, gate, check, reconcile, quy tắc đổi — in ra stdout (không có --out: không ghi tệp ngoài app). Không commit, không mạng, không ghi sổ.
+  'intake.start': op('platform_tooling', SILK, ['intake', 'start', '--repo', '<app>'], { options: ['--task', '--ref', '--target', '--query', '--decision', '--ids'], writes: true }),
+  'intake.report': op('platform_tooling', SILK, ['intake', 'report', '--repo', '<app>'], {
+    options: ['--task', '--base', '--head', '--pr', '--contributor', '--attribution', '--mode', '--runs', '--compare', '--required-skipped', '--review', '--manual', '--body', '--rules-used', '--changed-reason', '--agent'],
+    fileOptions: ['--review'],
+    // [2026-12-16 02:15 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05b — bizcity-platform #283: báo cáo ghi đúng commit Platform đã ghim (bản cache không phải repo git ⇒ trước đây 'unknown') và băm hồ sơ kế thừa của lõi
+    stamp: true,
+    document: true,
+  }),
   'intake.gate': op('platform_tooling', SILK, ['intake-gate', '--cohort', '<file>', '--evidence', '<file>'], { exits: { 1: 'FAIL' } }),
 });
 

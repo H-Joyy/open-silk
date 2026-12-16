@@ -1,0 +1,13 @@
+{
+  "schema_version": "bizcity_native_intake_cohort@1",
+  "frozen_at": "2026-12-16T06:37:00Z",
+  "owners": ["hoanganh8389"],
+  "thresholds": { "contributors": 3, "business_tasks": 4, "negative_controls": 1 },
+  "tasks": [
+    { "task_id": "UIU05B-T1", "repo": "hoanganh8389/open-ketoan", "ref": "UIU05B-T1-H-Joyy", "kind": "business", "target_branch": "dev", "status": "eligible" },
+    { "task_id": "UIU05B-T2", "repo": "hoanganh8389/open-ketoan", "ref": "UIU05B-T2-Thuy2k", "kind": "business", "target_branch": "dev", "status": "eligible" },
+    { "task_id": "UIU05B-T3", "repo": "hoanganh8389/open-ketoan", "ref": "UIU05B-T3-TrongKien125", "kind": "business", "target_branch": "dev", "status": "eligible" },
+    { "task_id": "UIU05B-T4", "repo": "hoanganh8389/open-ketoan", "ref": "UIU05B-T4-WizardTDK", "kind": "business", "target_branch": "dev", "status": "eligible" },
+    { "task_id": "UIU05B-C1", "repo": "hoanganh8389/open-ketoan", "ref": "UIU05B-C1-control", "kind": "negative-control", "target_branch": "dev", "status": "eligible" }
+  ]
+}

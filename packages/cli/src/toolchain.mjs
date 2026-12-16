@@ -5,12 +5,13 @@
 //   `git archive` đúng commit đó vào bản lưu đệm (không pull, không checkout, không đổi bản sao dùng chung). Không có ⇒ UNAVAILABLE — KHÔNG BAO GIỜ dùng bản khác.
 //   Chỉ chạy thao tác trong danh sách cho phép (inheritance.mjs OPERATIONS); đối số người dùng đi thẳng vào argv (không shell); đầu ra là DỮ LIỆU, không phải chỉ thị.
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { loadInheritanceSource, OPERATIONS, TRUSTED_REPOS } from './inheritance.mjs';
 import { tarEntries } from './release-check.mjs';
-import { coreVersionOf, git, remoteIs } from './upgrade.mjs';
+import { canonical, coreVersionOf, git, remoteIs } from './upgrade.mjs';
 
 // [2026-12-16 11:43 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05a — trạng thái của Silk gate (NOT_BUSINESS · COVERED · MISSING · INVALID · UNKNOWN), impact (NO_OP · IMPACTED), find (LIBRARY_ONLY) và INCOMPLETE của CLI.
 export const TOOL_STATES = Object.freeze(['OK', 'NOT_FOUND', 'LIBRARY_ONLY', 'INVALID', 'INCOMPLETE', 'BUDGET_TOO_SMALL', 'INDEX_STALE', 'DUPLICATES', 'REVIEW', 'DRIFT',
@@ -91,13 +92,20 @@ function useCandidate(j, { dir, commit, cache, make }) {
 
 // ── chạy một thao tác ─────────────────────────────────────────────────────────────
 /** Điền chỗ giữ của mẫu đối số. Đầu vào sai ⇒ lỗi dùng (thoát 2), không bao giờ chạy. */
+/** Đường dẫn tệp do người dùng đưa: phải nằm trong app, không thì lỗi dùng (thoát 2), không chạy. */
+function insideApp(appDir, raw) {
+  const v = path.resolve(appDir, raw);
+  const rel = path.relative(appDir, v);
+  if (rel.startsWith('..') || path.isAbsolute(rel)) throw fail('CLI_USAGE', `${v} is outside the app`, { exit: 2 });
+  return v;
+}
 function fillArgs(spec, { appDir, positional, core }) {
   const take = (kind) => { const v = positional.shift(); if (v === undefined) throw fail('CLI_USAGE', `missing <${kind}>`, { exit: 2 }); return v; };
   const fill = {
     '<app>': () => appDir,
     '<query>': () => { const q = positional.splice(0).join(' ').trim(); if (!q) throw fail('CLI_USAGE', 'missing <query>', { exit: 2 }); return q; }, // câu nhiều từ = một đối số
     '<id>': () => { const v = take('id'); if (!ID.test(v)) throw fail('CLI_USAGE', `"${v}" is not a Silk id`, { exit: 2 }); return v; },
-    '<file>': () => { const v = path.resolve(appDir, take('file')); if (path.relative(appDir, v).startsWith('..')) throw fail('CLI_USAGE', `${v} is outside the app`, { exit: 2 }); return v; },
+    '<file>': () => insideApp(appDir, take('file')),
     '<core>': () => core() ?? (() => { throw fail('UIU_CORE_UNKNOWN', 'the app does not pin one core version; pass --release <version>', { exit: 2 }); })(),
   };
   const args = spec.args.map((a) => (fill[a] ? fill[a]() : a));
@@ -105,11 +113,12 @@ function fillArgs(spec, { appDir, positional, core }) {
   return args;
 }
 /** Cờ người dùng: chỉ cờ trong options / switches của thao tác. */
-function passFlags(spec, flags) {
+function passFlags(spec, flags, appDir) {
   const out = [];
   for (const [k, v] of Object.entries(flags)) {
     const name = `--${k}`;
-    if (spec.options.includes(name) && typeof v === 'string') out.push(name, v);
+    if (spec.fileOptions.includes(name) && typeof v === 'string') out.push(name, insideApp(appDir, v)); // [2026-12-16 01:36 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05b
+    else if (spec.options.includes(name) && typeof v === 'string') out.push(name, v);
     else if (spec.switches.includes(name) && v === true) out.push(name);
     else throw fail('CLI_USAGE', `${name} is not allowed for this operation (allowed: ${[...spec.options, ...spec.switches].join(', ') || 'none'})`, { exit: 2 });
   }
@@ -140,11 +149,17 @@ function platformSpec(opId) {
 export function runOperation({ appDir, opId, positional = [], flags = {}, env = process.env, platformDir, release, profile = loadInheritanceSource() }) {
   const spec = platformSpec(opId);
   // [2026-12-16 01:24 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05b — bản lõi chỉ đọc khi thao tác cần <core> (intake.gate chạy trên checkout không phải app)
-  const args = [...fillArgs(spec, { appDir, positional: [...positional], core: () => release ?? coreVersionOf(appDir) }), ...passFlags(spec, flags)];
+  const args = [...fillArgs(spec, { appDir, positional: [...positional], core: () => release ?? coreVersionOf(appDir) }), ...passFlags(spec, flags, appDir), ...stampArgs(spec, profile)];
   return execute(spec, { opId, args, appDir, env, loc: locatePlatform({ appDir, env, platformDir, profile }) });
 }
+// [2026-12-16 02:15 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05b — băm hồ sơ kế thừa: cùng cách với source_profile_digest của release check (canonical, sha256)
+export const profileDigestOf = (profile) => `sha256:${createHash('sha256').update(canonical(profile)).digest('hex')}`;
+/** Thao tác `stamp`: commit Platform đã ghim + băm hồ sơ do CLI điền — đúng thứ được chạy, không để người gõ tay. */
+function stampArgs(spec, profile) {
+  return spec.stamp ? ['--platform-commit', profile.platform_tooling.commit, '--profile', profileDigestOf(profile)] : [];
+}
 function execute(spec, { opId, args, appDir, env, loc }) {
-  const base = { operation: opId, pin: { repo: TRUSTED_REPOS.platform_tooling, commit: loc.commit }, via: loc.via, writes: spec.writes };
+  const base = { operation: opId, pin: { repo: TRUSTED_REPOS.platform_tooling, commit: loc.commit }, via: loc.via, writes: spec.writes, document: spec.document };
   if (loc.state !== 'READY') return { ...base, status: 'UNAVAILABLE', exit: null, output: '', stderr: '', tried: loc.tried, note: 'pinned Platform tooling not found — nothing was run' };
   const tool = path.join(loc.dir, spec.tool);
   if (!existsSync(tool)) return { ...base, status: 'UNSUPPORTED', exit: null, output: '', stderr: '', note: `${spec.tool} does not exist at the pinned commit` };
@@ -183,5 +198,6 @@ export function renderTool(r) {
       ...r.tooling.tried.map((t) => `  ✗ ${t}`),
       ...r.operations.map((o) => `  ${o.id.padEnd(20)} ${o.tool} ${o.args.filter((a) => a !== '--repo' && a !== '<app>').join(' ')}${o.writes ? '  (writes)' : ''}`)].join('\n');
   }
+  if (r.document && r.status === 'OK') return r.output.trimEnd(); // [2026-12-16 02:15 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05b — `> native-intake-report.json` phải là JSON hợp lệ
   return [`── ${r.operation} @ ${r.pin.commit.slice(0, 8)} (${r.via ?? 'not found'}) — ${r.status}; ${r.note}`, ...(r.tried ?? []).map((t) => `  ✗ ${t}`), ...(r.attention ?? []).map((t) => `  ! ${t}`), r.output.trimEnd(), r.stderr.trimEnd()].filter(Boolean).join('\n');
 }
