@@ -13,7 +13,7 @@ import { listRuns, type Manifest } from './store.js';
 
 /**
  * Options of {@link gateRun}: the recording options of the candidate run (the baseline uses the same), the git ref to compare against and an optional
- * setup command (e.g. `pnpm install --frozen-lockfile --prefer-offline`) run in the baseline worktree before the baseline.
+ * setup command (e.g. `pnpm install --frozen-lockfile --prefer-offline`) run in the baseline worktree before the baseline; its output goes to stderr so `--json` stdout stays clean.
  * @bizcity-role TST CTR
  */
 export interface GateOptions {
@@ -73,7 +73,7 @@ async function buildBaseline(o: GateOptions, commit: string, cwd: string): Promi
   const wt = mkdtempSync(path.join(tmpdir(), 'bizcity-gate-'));
   if (git(cwd, ['worktree', 'add', '--detach', wt, commit]) === null) { rmSync(wt, { recursive: true, force: true }); return { id: null, why: `cannot create a worktree at ${commit.slice(0, 12)}` }; }
   try {
-    if (o.setup && spawnSync(o.setup, { cwd: wt, shell: true, stdio: 'inherit', windowsHide: true }).status !== 0) return { id: null, why: `baseline setup failed: ${o.setup}` };
+    if (o.setup && spawnSync(o.setup, { cwd: wt, shell: true, stdio: ['ignore', 2, 2], windowsHide: true }).status !== 0) return { id: null, why: `baseline setup failed: ${o.setup}` };
     const r = await record(o, wt);
     return r.status === 'PASS' || r.status === 'FAIL' ? { id: r.run_id, why: null } : { id: null, why: `baseline run ${r.run_id} is ${r.status}, not PASS / FAIL` };
   } finally {
