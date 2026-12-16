@@ -162,3 +162,42 @@ export function regressionMetrics(results) {
   const apps = results.map((r) => ({ app: r.app, commit: r.commit.slice(0, 12), candidate: r.candidate, baseline: r.baseline, new: r.new.length, existing: r.existing.length, fixed: r.fixed.length }));
   return { new_required_regressions: { status: 'MEASURED', value: apps.reduce((n, a) => n + a.new, 0), source: LEDGER_SOURCE, apps, note: 'failures already in the baseline stay listed per app (existing)' } };
 }
+
+// ── biên nhận apply — [2026-12-17 12:10 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-09b ──
+//   `bizcity upgrade apply --plan <f> --receipt <file>`: app, commit của kế hoạch, băm kế hoạch, trạng thái, số tệp đã ghi, digest.
+//   Idempotency (README §12): mỗi kế hoạch đã áp (APPLIED / RESUMED) phải có lượt áp LẠI cùng kế hoạch là ALREADY_APPLIED, 0 tệp ghi.
+export const APPLY_RECEIPT_FORMAT = 'opensilk-apply-receipt/0';
+export const APPLY_SOURCE = '`bizcity upgrade apply --receipt` receipts (digest re-checked)';
+const APPLY_STATUSES = ['APPLIED', 'RESUMED', 'ALREADY_APPLIED', 'NOTHING_TO_APPLY'];
+/** Biên nhận một lượt apply (không giờ, không đường dẫn máy). */
+export function applyReceipt({ plan, result }) {
+  const body = { format: APPLY_RECEIPT_FORMAT, app: { name: plan.app?.name ?? null }, git: { head: plan.git?.head ?? null, subfolder: plan.git?.subfolder ?? null }, plan_digest: plan.digest, target: plan.target ?? null, status: result.status, written: result.written, files: (result.files ?? []).map((f) => f.path) };
+  return { ...body, digest: receiptDigest(body) };
+}
+const APPLY_REJECT_RULES = [
+  [(r) => !r || typeof r !== 'object', () => 'not a JSON object'],
+  [(r) => r.format !== APPLY_RECEIPT_FORMAT, (r) => `format ${JSON.stringify(r.format)} ≠ ${APPLY_RECEIPT_FORMAT}`],
+  [(r) => r.digest !== receiptDigest(r), () => 'digest does not match the content (edited after it was written)'],
+  [(r) => !APPLY_STATUSES.includes(r.status) || !Number.isInteger(r.written), (r) => `status ${JSON.stringify(r.status)} / written ${JSON.stringify(r.written)} is not an apply result`],
+];
+/** `items` = [{ file, receipt }] ⇒ { accepted, rejected }. */
+export function applyReceipts(items = []) {
+  const accepted = []; const rejected = [];
+  for (const { file, receipt: r } of items) {
+    const hit = APPLY_REJECT_RULES.find(([bad]) => bad(r));
+    if (hit) rejected.push({ file, reason: hit[1](r) }); else accepted.push({ file, app: appKey(r), plan: r.plan_digest, status: r.status, written: r.written });
+  }
+  return { accepted, rejected };
+}
+/** Idempotency: kế hoạch đã áp có lượt áp lại ghi 0 tệp; thiếu lượt áp lại ⇒ UNKNOWN (không phải đạt); áp lại mà còn ghi ⇒ đo được, KHÔNG đạt. */
+export function applyMetrics(receipts) {
+  const groups = new Map();
+  for (const a of receipts.accepted) { const k = `${a.app} ${a.plan}`; groups.set(k, [...(groups.get(k) ?? []), a]); }
+  const applied = [...groups.values()].filter((g) => g.some((a) => ['APPLIED', 'RESUMED'].includes(a.status)));
+  if (!applied.length) return null;
+  const repeats = applied.map((g) => ({ app: g[0].app, plan: g[0].plan, repeat: g.find((a) => a.status === 'ALREADY_APPLIED') ?? null }));
+  const missing = repeats.filter((r) => !r.repeat);
+  if (missing.length) return { idempotency: { status: 'UNKNOWN', value: null, source: APPLY_SOURCE, reason: `no repeat apply of the same plan for ${missing.map((r) => r.app).join(', ')}` } };
+  const pass = repeats.filter((r) => r.repeat.written === 0).length;
+  return { idempotency: { status: 'MEASURED', value: { num: pass, den: repeats.length, pct: Math.round((pass / repeats.length) * 1000) / 10 }, source: APPLY_SOURCE, apps: repeats.map((r) => ({ app: r.app, plan: r.plan.slice(0, 19), repeat_written: r.repeat.written })) } };
+}

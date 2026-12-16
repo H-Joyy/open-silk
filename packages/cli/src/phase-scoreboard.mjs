@@ -5,7 +5,7 @@
 //   của một lượt trong sổ bằng chứng. Chỉ số chưa có nguồn biên nhận ⇒ UNKNOWN có lý do, không bao giờ đoán; mẫu số 0 ⇒ UNKNOWN.
 //   Số đo của intake.gate chỉ được đọc khi kết quả tin được (đúng khuôn, digest khớp, đúng cohort đã đóng băng).
 import { intakeTrusted } from './phase-close.mjs';
-import { planMetrics, regressionMetrics, toolMetrics } from './phase-receipts.mjs'; // [2026-12-16 11:31 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-09b — biên nhận kế hoạch theo app
+import { applyMetrics, planMetrics, regressionMetrics, toolMetrics } from './phase-receipts.mjs'; // [2026-12-16 11:31 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-09b — biên nhận kế hoạch theo app
 
 export const SCOREBOARD_SCHEMA = 'bizcity_phase_scoreboard@1';
 const INTAKE_SOURCE = 'intake.gate (bizcity-platform, pinned) on the frozen cohort';
@@ -21,7 +21,7 @@ const NOT_WIRED = [
   ['managed_instruction_drift', 'Managed Instruction Drift', 'no per-app `bizcity upgrade plan` receipt given (--plan)'],
   ['upgrade_completion', 'Upgrade Completion Rate', 'no ledger of attempted eligible upgrades yet'],
   ['new_required_regressions', 'New Required Regressions', 'no app evidence ledger given (--app-ledger)'],
-  ['idempotency', 'Idempotency', 'repeat-apply receipts per pilot are not read by the scoreboard yet'],
+  ['idempotency', 'Idempotency', 'no `bizcity upgrade apply --receipt` receipt given (--apply-receipt)'],
   ['knowledge_integrity', 'Knowledge Integrity', 'no per-app `bizcity tool run silk.check --receipt` receipt given (--tool-receipt)'],
   ['time_manual_cost', 'Time / Manual Steps / Cost', 'no matched before/after task measurements'],
   ['rollback_proof', 'Rollback Proof', 'per-app recovery receipts (UIU-07b) do not exist yet'],
@@ -71,9 +71,9 @@ function gateRow(closure, intake, trusted) {
   const g = closure.gates.find((x) => x.id === 'UIU-05b') ?? { status: 'UNKNOWN', errors: ['no UIU-05b gate'] };
   return { id: 'native_intake_gate', title: 'Gate (UIU-05b)', status: g.status, value: g.status, source: INTAKE_SOURCE, digest: trusted ? intake.digest : null, errors: g.errors };
 }
-export function phaseScoreboard({ closure, intake, cohort, intakeRun = null, plans = { accepted: [], rejected: [] }, tools = { accepted: [], rejected: [] }, regressions = [] }) {
+export function phaseScoreboard({ closure, intake, cohort, intakeRun = null, plans = { accepted: [], rejected: [] }, tools = { accepted: [], rejected: [] }, regressions = [], applies = { accepted: [], rejected: [] } }) {
   const trusted = intakeTrusted(intake, cohort);
-  const fromPlans = { ...planMetrics(plans), ...toolMetrics(tools), ...regressionMetrics(regressions) };
+  const fromPlans = { ...planMetrics(plans), ...toolMetrics(tools), ...regressionMetrics(regressions), ...applyMetrics(applies) };
   const metrics = [
     ...NOT_WIRED.map(([id, title, reason]) => ({ id, title, ...(fromPlans[id] ?? unknown(reason)) })),
     ...intakeMetrics(trusted ? intake.metrics ?? null : null, untrustedWhy(intake, cohort)),
@@ -82,7 +82,7 @@ export function phaseScoreboard({ closure, intake, cohort, intakeRun = null, pla
   return {
     schema: SCOREBOARD_SCHEMA, phase: closure.phase, core_commit: closure.core_commit, cohort_digest: closure.cohort_digest,
     intake_run: intakeRun,
-    receipts: { plans: plans.accepted.map(({ plan, ...a }) => a), tools: tools.accepted.map(({ receipt, ...a }) => a), ledgers: regressions, rejected: [...plans.rejected, ...tools.rejected] }, // eslint-disable-line no-unused-vars
+    receipts: { plans: plans.accepted.map(({ plan, ...a }) => a), tools: tools.accepted.map(({ receipt, ...a }) => a), ledgers: regressions, applies: applies.accepted, rejected: [...plans.rejected, ...tools.rejected, ...applies.rejected] }, // eslint-disable-line no-unused-vars
     metrics,
     summary: summaryOf(metrics),
     close_out: { eligible: closure.eligible, reasons: closure.reasons, source: 'bizcity phase close-check' },
@@ -107,10 +107,13 @@ export function renderScoreboard(r) {
   lines.push(...receiptLines(r.receipts), closeLine(r.close_out), r.note);
   return lines.join('\n');
 }
-const receiptLines = (rc) => [
-  ...(rc?.plans ?? []).map((a) => `  plan receipt  ${a.app} @ ${a.head.slice(0, 12)}${a.target ? ` → ${a.target}` : ''}`),
-  ...(rc?.tools ?? []).map((a) => `  tool receipt  ${a.app} ${a.operation} @ ${a.head.slice(0, 12)} (tool ${a.pin.slice(0, 8)})`),
-  ...(rc?.ledgers ?? []).map((l) => `  ledger        ${l.app ?? l.ledger}: ${l.status}${l.candidate ? ` ${l.baseline} → ${l.candidate}` : ''}${l.reason ? ` — ${l.reason}` : ''}`),
-  ...(rc?.rejected ?? []).map((x) => `  REJECTED ${x.file}: ${x.reason}`),
+/** Mỗi loại biên nhận: [khoá trong receipts, cách in một dòng]. */
+const RECEIPT_TEXT = [
+  ['plans', (a) => `  plan receipt  ${a.app} @ ${a.head.slice(0, 12)}${a.target ? ` → ${a.target}` : ''}`],
+  ['tools', (a) => `  tool receipt  ${a.app} ${a.operation} @ ${a.head.slice(0, 12)} (tool ${a.pin.slice(0, 8)})`],
+  ['ledgers', (l) => `  ledger        ${l.app ?? l.ledger}: ${l.status}${l.candidate ? ` ${l.baseline} → ${l.candidate}` : ''}${l.reason ? ` — ${l.reason}` : ''}`],
+  ['applies', (a) => `  apply receipt ${a.app} ${a.status} (${a.written} file(s)) plan ${a.plan.slice(7, 19)}`],
+  ['rejected', (x) => `  REJECTED ${x.file}: ${x.reason}`],
 ];
+const receiptLines = (rc) => RECEIPT_TEXT.flatMap(([key, line]) => (rc?.[key] ?? []).map(line));
 const closeLine = (c) => `close-out: ${c.eligible ? 'ELIGIBLE for the owner\'s decision' : 'NOT ELIGIBLE'}${c.reasons.length ? ` — ${c.reasons.join(' | ')}` : ''}`;

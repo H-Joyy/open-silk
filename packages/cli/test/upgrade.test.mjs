@@ -328,3 +328,18 @@ test('UIU-08: a core package installed in the declaring workspace counts as inst
   const drift = p.dimensions.software_runtime.findings.find((f) => f.code === 'UIU_INSTALLED_DRIFT' && /@bizcity\/server installed 0\.7\.0/.test(f.message));
   assert.deepEqual(drift?.where, ['apps/api/node_modules/@bizcity/server']);
 });
+
+// [2026-12-17 12:10 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-09b — apply --receipt thật hai lần ⇒ bảng chỉ số đo Idempotency 1/1; biên nhận trong app bị từ chối.
+test('UIU-09b: upgrade apply --receipt twice ⇒ APPLIED then ALREADY_APPLIED (0 files) ⇒ Idempotency 1/1; a receipt inside the app is refused', async () => {
+  const { applyMetrics, applyReceipts } = await import('../src/phase-receipts.mjs');
+  const { app, plan, inputs } = adoptable(); const dir = tmp();
+  const first = cli(['upgrade', 'apply', '--plan', plan, ...inputs, '--receipt', path.join(dir, '1.json')], app);
+  assert.equal(first.res.data.status, 'APPLIED', first.out);
+  const second = cli(['upgrade', 'apply', '--plan', plan, ...inputs, '--receipt', path.join(dir, '2.json')], app);
+  assert.equal(second.res.data.status, 'ALREADY_APPLIED', second.out);
+  const rc = applyReceipts(['1.json', '2.json'].map((f) => ({ file: f, receipt: JSON.parse(readFileSync(path.join(dir, f), 'utf8')) })));
+  assert.deepEqual(rc.rejected, []); assert.deepEqual(rc.accepted.map((a) => [a.status, a.written]), [['APPLIED', 3], ['ALREADY_APPLIED', 0]]);
+  assert.deepEqual(applyMetrics(rc).idempotency.value, { num: 1, den: 1, pct: 100 });
+  const inside = cli(['upgrade', 'apply', '--plan', plan, ...inputs, '--receipt', path.join(app, 'r.json')], app);
+  assert.equal(inside.status, 2, inside.out); assert.match(inside.out, /inside the app folder/);
+});
