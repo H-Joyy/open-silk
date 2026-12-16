@@ -2,6 +2,11 @@
 
 ## [Chưa phát hành]
 
+## [0.9.4] — 2026-12-16
+
+<!-- [2026-12-16 08:17 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.9.4 -->
+Additive over 0.9.3: apps on 0.9.x move their pins straight up. Signed like 0.9.3 (`release-manifest.json.sig`).
+
 <!-- [2026-12-16 08:13 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-06b -->
 - **@bizcity/testing (additive):** `bizcity-evidence gate --base origin/main -- <test command>`, one call for an app's pre-push hook or CI. It reuses or builds (in a detached worktree at the merge-base, with `--setup`) the baseline run, runs the candidate linked to it, and compares failed cases: exit 0 CLEAR, 1 REGRESSION, 3 UNKNOWN. Also exported as `gateRun` / `findBaseline` from `@bizcity/testing/evidence`.
 
