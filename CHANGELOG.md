@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-16 03:06 PM Johnny Chu - Chu Hoàng Anh] DSG-LEAN -->
+- **Inheritance profile:** Platform pin `b847343d` (bizcity-platform #286, Dual Silk Growth lean — Never Waste Discovery): `silk new --origin retrospective`; the managed block gains one line on keeping old business rules a task had to research. Block digest `9db16cd79e29…`; `tools/kiem-ke-thua.mjs` ĐẠT. open-silk `AGENTS.md` block synced with `agents-block.mjs --write`.
+
 <!-- [2026-12-16 03:04 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-AT-20 -->
 - **Docs:** UIU-AT-20 met technically. The Starter pilot was rerun with `tool run silk.new`, and the Silk was created and committed without any hand edit; the intake report shows `routine_silk_authoring` 0. Evidence runs are listed in the PHASE-009 CHECKLIST. It is an owner pilot with no independent review, so it is not native contributor evidence (UIU-05b).
 
