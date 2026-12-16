@@ -23,8 +23,24 @@
 | UIU-06b | B | Trust tooling sync in apps: one dev hook entry point that reuses the app's existing hooks, Lint / code-quality / SelfCheck, records baseline + candidate; no global git config; CI diff for owner review. Failure Knowledge stays app-owned (open-ketoan #1865 handed off, not migrated) | ☐ | with UIU-08 pilots. <!-- [2026-12-16 12:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-06b --> step 1 done: the ledger reads vitest JUnit (the open-cake pilot run 221/221 was UNKNOWN before) — `el-junit-chuan.test.mjs` |
 | UIU-07a | C | S005-UC-1 `bizcity release check`: seven steps (release artifacts, dependency graph, contract conformance, migration on an empty database / interrupted / on a copy, invariants + backup + verified restore, consumer app migrations on the candidate, readiness + provenance), one `bizcity_conformance_report@1` (tool `release-check`, standard `bizcity_release@1`, bizcity-platform #272); every command through the Evidence Ledger; database steps only on a local disposable server, never the DATABASE_URL server (UIU-AT-15…18, 21, 22) | ☑ <!-- [2026-12-16 12:18 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-07a --> | PR of branch `phase-009/uiu-07`; first full run ĐẠT 7/7 on a local candidate folder packed by `dong-goi` from `b44d651c` (labelled 0.9.0 by `dong-goi`; not published, no tag) — evidence runs (open-silk `b44d651c`, clean tree, local Postgres 16 on 127.0.0.1 in its own container): SC-UC-3 `20261216T051202628Z-f13c31b48841087f` · `…051208250Z-094f9863712d072a` · `…051209880Z-96f579b0b2758aaa`; SC-UC-4 `20261216T051210894Z-b75723c5b229e043` (6/6); SC-UC-5 `20261216T051239659Z-59c1172c70fb2d5c` (22/22, 0 skipped); SC-UC-6 `20261216T051405638Z-d468640ac4cdf668` (open-ketoan origin/dev `1daa4fdd`, 254 migration files on the candidate, ĐẠT) |
 | UIU-07b | C | S005-UC-2: per-version migration metadata (`migrations.since`, `reversible`), sanitised existing-data fixtures per app and release (N-1, N-2), irreversible-migration plan with owner approval; app readiness / smoke after install | ☐ | with the UIU-08 pilots; the core itself has no new migration since v0.8.1 (last file `0026` in v0.8.1, v0.8.2, v0.9.0 and main), so a core N-1 / N-2 path is schema-neutral today |
-| UIU-08 | C | pilots: open-ketoan, open-cake, open-kiot, Starter app — owner-reviewed consumer PRs (UIU-AT-19, 20) | ☐ | |
+| UIU-08 | C | pilots: open-ketoan, open-cake, open-kiot, Starter app — owner-reviewed consumer PRs (UIU-AT-19, 20) | ◐ <!-- [2026-12-16 12:37 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-08 --> | open-cake pilot done, PR waits for the owner; open-kiot, open-ketoan, Starter app next — see “Pilots” below |
 | UIU-09 | D | scoreboard generated from receipts, close-out, release decision | ☐ | |
+
+## Pilots (UIU-08) <!-- [2026-12-16 12:37 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-08 -->
+
+Each pilot runs in its own worktree on a dedicated local Postgres; no production data, no deploy. A consumer PR is opened for the app owner and is **not** merged by this phase (§11).
+
+| App | Baseline → target | What ran | Result | PR |
+|---|---|---|---|---|
+| open-cake | core 0.8.1 → 0.9.0 (published release, tag → `23bd2ae0`) | `upgrade plan` (release verified, block equal to template, empty valid Silk index) → `apply` (6 pins, second apply ⇒ ALREADY_APPLIED) → `pnpm install` → vitest with JUnit before and after → `bizcity-evidence compare`; `typecheck`, `kiem-lint`, `tool run silk.check` | baseline `20261216T053144981Z-3cd21be02e8543d2` PASS 221/221 · candidate `20261216T053328005Z-13814ee3695b4847` PASS 221/221 · compare **CLEAR** (0 new, same command); typecheck ✓; Lint 0 new | open-cake #55 (owner review) |
+
+How the cake pilot ran: every step was an agent session driving the CLI and the scripts of the app; tests and checks are automated; the CHANGELOG / CLAIMS lines of the app PR were written in the same session; no human has reviewed it yet. This is one app and one upgrade path, not evidence of agent compliance across apps.
+
+Findings fixed in the core during the pilot:
+- The Evidence Ledger read only node:test JUnit, so the vitest baseline (221/221) was recorded UNKNOWN ⇒ fixed in #746 (UIU-06b step 1).
+- `upgrade plan` looked for installed packages only in the root `node_modules`; pnpm installs them in the declaring workspace (`apps/api/node_modules`), so the plan said “not installed” ⇒ fixed in this PR (Node-style lookup from the declaring workspace, drift reported at the real path).
+- `apply` refused the first plan with `UIU_PLAN_STALE` because `pnpm install` ran after planning — the intended behaviour; plan after installing.
+- `pnpm install` warns about missing peers (zod, @fastify/swagger, openapi-types) under the root `@bizcity/cli → @bizcity/server`; the peer ranges are identical in 0.8.1 and 0.9.0, so this is existing debt, not caused by the upgrade.
 
 ## Acceptance cases
 
