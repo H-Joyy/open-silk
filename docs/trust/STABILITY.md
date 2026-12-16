@@ -91,6 +91,11 @@ Bài học khi viết P2 (áp cho mọi verifier mới):
 
 Cần `TEST_DATABASE_URL` (CSDL thử cách ly) và `TEST_PG_CONTAINER` (RC-01). Ảnh chụp ký bằng `ssh-keygen -Y sign -n opensilk-stability` với khoá có trong `docs/trust/stability-signers` (namespace riêng, không dùng khoá / namespace phát hành). Công cụ chỉ kiểm: không chữ ký ⇒ UNSIGNED, chưa có người ký ⇒ NO_SIGNERS, đúng ⇒ VERIFIED (mức **LOCAL_SIGNED**), sai ⇒ BAD_SIGNATURE. `--run` xoá chữ ký cũ vì bằng chứng đã đổi. Agent không ký thay chủ.
 
+### Trust Silk gốc (ONE-SILK lát A, nháp)
+
+<!-- [2026-12-16 11:07 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK lát A — 30 thuộc tính = 30 Trust Silk gốc theo chuẩn Silk chung -->
+Mỗi thuộc tính trong catalog có trường `silk` (mã `trust.*`, phiên bản tri thức, từ khoá vi/en, concepts Neuralese). Đó là **nơi ánh xạ duy nhất**. 30 tệp `docs/silk/trust.*.silk.md` được **sinh** từ catalog bằng `node tools/stability-silk.mjs` (`--check` báo lệch), theo chuẩn `bizcity_silk_thread@1` hồ sơ `kind: trust` của bizcity-platform (nháp, chờ chủ duyệt). Mã thuộc tính (TS-01…) giữ nguyên; mã Trust Silk không phải capability_key. Độ trưởng thành không ghi vào sợi — đọc ở `STABILITY-MATURITY.md`. Công cụ Silk bản cũ đọc các tệp này sẽ báo ON-D2 (cố ý), nên PR platform phải merge trước.
+
 ## Phản biện đặc tả — chỗ đã làm gọn
 
 - Không tạo `packages/testing/src/property/` hay thư viện PBT: năm pilot chưa có nhu cầu chung ngoài PRNG + vòng lặp phản ví dụ (≤ 15 dòng mỗi tệp). Tách helper khi tệp thứ hai cần thu nhỏ (shrink) hoặc corpus.
