@@ -20,7 +20,7 @@ const skip = loc.state === 'READY' ? false : `pinned bizcity-platform not availa
 test.after(() => rmSync(work, { recursive: true, force: true }));
 
 const RULES = ['Giá bán làm tròn tới 100 đồng|src/gia.ts#lamTronGia', 'Không làm tròn giá âm|src/gia.ts#lamTronGia'];
-const NEW = (task, id) => ({ id, title: 'Làm tròn giá bán', intent: 'Giá bán hiển thị và lưu được làm tròn tới 100 đồng', rule: RULES, keywords: 'giá,làm tròn', task });
+const NEW = (task, id) => ({ id, title: 'Làm tròn giá bán', intent: 'Giá bán hiển thị và lưu được làm tròn tới 100 đồng', rule: RULES, keywords: 'giá,làm tròn', task, 'repo-name': 'local/demo' }); // app tạm không có remote ⇒ phải khai chủ (bizcity-platform #288)
 
 /** App git tạm: một commit gốc + biên nhận intake.start (CREATE) + một commit mã. */
 function appWithCode(name, task) {
@@ -56,8 +56,18 @@ test('UIU-AT-20 silk.new: Silk created by a command from rules whose sources exi
   const scaffold = JSON.parse(readFileSync(path.join(app, 'docs', 'silk', 'intake', 'NT-1.scaffold.ban-hang.lam-tron-gia.json'), 'utf8'));
   assert.equal(scaffold.rules, 2); assert.equal(scaffold.tool, 'silk.new');
 
+  assert.match(body, /^repo: local\/demo$/m, 'owner from --repo-name, never unknown');
   assert.equal(run('silk.new', NEW('NT-1', 'ban-hang.lam-tron-gia')).status, 'INVALID', 'creating it again is EVOLVE, not CREATE');
-  const missing = run('silk.new', { id: 'ban-hang.khac', title: 'Khác', intent: 'Một quy tắc khác hẳn', rule: ['Quy tắc khác|src/khong-co.ts#x'], 'distinct-from': 'ban-hang.lam-tron-gia' });
+  // [2026-12-16 03:12 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-AT-20 — không remote, không --repo-name ⇒ từ chối (không ghi chủ "unknown"); --origin retrospective được giữ nguyên
+  const { 'repo-name': _omit, ...noOwner } = NEW('NT-1', 'ban-hang.khong-chu');
+  const refused = run('silk.new', { ...noOwner, 'distinct-from': 'ban-hang.lam-tron-gia' });
+  assert.equal(refused.status, 'INVALID', refused.output + refused.stderr);
+  assert.ok(!existsSync(path.join(app, 'docs', 'silk', 'ban-hang.khong-chu.silk.md')));
+  const { task: _noTask, ...untasked } = NEW(null, 'ban-hang.cu');
+  const retro = run('silk.new', { ...untasked, origin: 'retrospective', 'distinct-from': 'ban-hang.lam-tron-gia', intent: 'Quy tắc cũ đã có trong mã, giữ lại khi gặp' });
+  assert.equal(retro.status, 'OK', retro.output + retro.stderr);
+  assert.match(readFileSync(path.join(app, 'docs', 'silk', 'ban-hang.cu.silk.md'), 'utf8'), /^origin: retrospective$/m);
+  const missing = run('silk.new', { 'repo-name': 'local/demo', id: 'ban-hang.khac', title: 'Khác', intent: 'Một quy tắc khác hẳn', rule: ['Quy tắc khác|src/khong-co.ts#x'], 'distinct-from': 'ban-hang.lam-tron-gia' });
   assert.equal(missing.status, 'INVALID', missing.output + missing.stderr);
   assert.ok(!existsSync(path.join(app, 'docs', 'silk', 'ban-hang.khac.silk.md')), 'nothing written when refused');
   assert.throws(() => run('silk.new', { ...NEW('NT-1', 'x.y'), out: 'f' }), /--out is not allowed/);

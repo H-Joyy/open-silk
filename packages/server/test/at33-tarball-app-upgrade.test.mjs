@@ -49,9 +49,11 @@ test('AT-33 cài mới từ bản đã phát hành → nâng cấp lên bộ ph�
   const goc = `file:${tgz.split(path.sep).join('/')}/`;
   const pack = spawnSync(process.execPath, [path.join(REPO, 'tools', 'dong-goi.mjs'), VER, tgz, '--goc', goc], { cwd: REPO, encoding: 'utf8', timeout: 400_000 });
   assert.equal(pack.status, 0, (pack.stdout + pack.stderr).slice(-1500));
-  const chk = spawnSync(process.execPath, [path.join(REPO, 'tools', 'kiem-ban-phat-hanh.mjs'), tgz, '--json'], { encoding: 'utf8' });
+  // [2026-12-16 03:47 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-01b — bộ vừa đóng chưa ký (chữ ký do chủ dự án thêm khi phát hành) ⇒ kiểm trước khi ký
+  const chk = spawnSync(process.execPath, [path.join(REPO, 'tools', 'kiem-ban-phat-hanh.mjs'), tgz, '--json', '--chua-ky'], { encoding: 'utf8' });
   assert.equal(chk.status, 0, chk.stdout + chk.stderr);
-  assert.deepEqual(JSON.parse(chk.stdout), { ok: true, errors: [] });
+  const got = JSON.parse(chk.stdout);
+  assert.deepEqual({ ok: got.ok, errors: got.errors, state: got.signature.state }, { ok: true, errors: [], state: 'UNSIGNED' });
 
   // ② bản đã phát hành: tải + đối chiếu SHA256SUMS đã đăng
   const prevDir = path.join(tmp, 'prev'); mkdirSync(prevDir);

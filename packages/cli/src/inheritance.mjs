@@ -69,7 +69,8 @@ export const OPERATIONS = Object.freeze({
   // [2026-12-16 02:39 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-AT-20 — tạo sợi bằng lệnh (bizcity-platform #284): ghi docs/silk/<id>.silk.md, có --task thì thêm biên nhận
   //   docs/silk/intake/<task>.scaffold.<id>.json; nguồn của mỗi quy tắc phải có ở HEAD; không mạng, không commit. Sợi commit lần đầu khác biên nhận ⇒ report tính là viết tay.
   'silk.new': op('platform_tooling', SILK, ['new', '--repo', '<app>'], {
-    options: ['--id', '--title', '--intent', '--keywords', '--related', '--distinct-from', '--task', '--language'], multiOptions: ['--rule'], writes: true,
+    // [2026-12-16 03:12 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-AT-20 — bizcity-platform #288 / #286: --repo-name (repo không có remote; khác remote ⇒ từ chối), --origin native | retrospective (Never Waste Discovery)
+    options: ['--id', '--title', '--intent', '--keywords', '--related', '--distinct-from', '--task', '--language', '--repo-name', '--origin'], multiOptions: ['--rule'], writes: true,
   }),
   'intake.gate': op('platform_tooling', SILK, ['intake-gate', '--cohort', '<file>', '--evidence', '<file>'], { exits: { 1: 'FAIL' } }),
 });
