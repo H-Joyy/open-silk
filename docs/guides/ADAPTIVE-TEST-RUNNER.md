@@ -70,6 +70,9 @@ The plan records the id, version, commit and digest of every Silk it used, so yo
 <!-- [2026-12-17 09:59 AM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-1 — đo thật, không tuyên bố tiết kiệm -->
 Measured once on Open Silk's own `packages/platform` suite (204 files, 4 workers, local Postgres, same commit): with a fake regression that removes the permission check, 39 of the 40 newly failing files were the same in both orders (the 40th differed: one flaky verifier per run, see LOI-DA-GAP L-212) and both runs took about 605 s; the first failure came after 11.6 s without the flag and 9.8 s with it. That regression breaks a file that already sorts first by name, so this run does not show what prioritising is worth. No saving is claimed yet.
 
+<!-- [2026-12-17 01:05 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-1 — đo lần hai -->
+Measured a second time (same suite, commit 4ce24d1d, 204 files, 4 workers, built `dist` with the migration checksum check turned off): both runs planned the same files with the same test digest and took about 330 s. The regression failed `migrate.test.mjs` and `stab-sm02-sm03-migration-runner.test.mjs` in both orders. They finished at 198 s and 290 s without the flag, and at 4.4 s and 21 s with it, because the `trust.migration-idempotency` and `trust.migration-recovery` Silks name those files, each with a known failure. Two other files failed only in the run without the flag, with no case passing, and passed in the run with the flag while the regression was still there: a startup crash, not the regression. So with the flag no regression file was missed, and the first one showed up about 45 times sooner. This is one regression in one run, on a file a Silk already names; it says nothing about a fault no Silk points at. The full run still takes as long, so there is no time saving, and the runner still does not select or skip files.
+
 ## 5. Read the result
 
 Only `PASS (full)` means every planned file ran, from a clean commit.

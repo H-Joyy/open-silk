@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-17 01:05 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-1 — đo lần hai -->
+- **Docs:** `ADAPTIVE-TEST-RUNNER.md` records a second measurement of `bizcity-test --prioritize` (migration checksum regression): the regression's files finished at 4.4 s / 21 s instead of 198 s / 290 s, none missed; one run, one regression, no time saving claimed.
+
 ## [0.9.5] — 2026-12-17
 
 <!-- [2026-12-17 11:44 AM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.9.5 -->
