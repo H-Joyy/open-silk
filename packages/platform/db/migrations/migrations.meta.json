@@ -1,0 +1,161 @@
+{
+  "format": "bizcity_migrations@0",
+  "files": [
+    {
+      "file": "0001_platform_nen_tang.sql",
+      "since": "0.3.0",
+      "reversible": false,
+      "sha256": "ef57dc146c7c018490cbe018fabf18e0d829ef5b56cf2235384c290ab183c2cf"
+    },
+    {
+      "file": "0002_platform_vai_theo_app.sql",
+      "since": "0.3.0",
+      "reversible": false,
+      "sha256": "e38f4ac4eb4eb1a96197160b5f1c0366e7eebb526a4f374c99270c575406baf1"
+    },
+    {
+      "file": "0003_platform_external_sub.sql",
+      "since": "0.3.1",
+      "reversible": false,
+      "sha256": "9ff828dd4933049c5537fd7e5b8cb9cb22f53811e10d5703fe4f2c66c2a2718a"
+    },
+    {
+      "file": "0004_platform_secrets.sql",
+      "since": "0.3.1",
+      "reversible": false,
+      "sha256": "eabd3a79d72c3180258053d396080bd70024947066acc7f0764bd855a3137804"
+    },
+    {
+      "file": "0005_platform_truc_chung_tu.sql",
+      "since": "0.5.0",
+      "reversible": false,
+      "sha256": "b6b69775cb8a9455ae6305f1a92ccaa54f6f136345c2b8856fdfab5afda44718"
+    },
+    {
+      "file": "0006_platform_bac_cai_dat_mo.sql",
+      "since": "0.7.0",
+      "reversible": false,
+      "sha256": "c968ad772e533f8893bf15bbfece57b1c6a369ad6925dbf15a5b5c20565cc013"
+    },
+    {
+      "file": "0007_platform_danh_muc_co_che.sql",
+      "since": "0.7.0",
+      "reversible": false,
+      "sha256": "c303aebaa3d6b31293eb7842fcc9291cb6f5158908ae9cf82e171165ee48e32b"
+    },
+    {
+      "file": "0008_platform_gia_tri_truong_mo_rong.sql",
+      "since": "0.7.0",
+      "reversible": false,
+      "sha256": "4830e609f00c854840c0eaafa77973d9f5e8292b0c5c4b090d6b1a0b6af70557"
+    },
+    {
+      "file": "0009_platform_hoat_dong_thuc_the.sql",
+      "since": "0.7.0",
+      "reversible": false,
+      "sha256": "931e953ac7b58cded9acc37cfe611db33f954a9b50442d171c1620e3be2106c0"
+    },
+    {
+      "file": "0010_platform_viec_co_han.sql",
+      "since": "0.7.0",
+      "reversible": false,
+      "sha256": "2bbfa24d053c11a5b52ae172c9faf50cc6fbd5179b69b1ab186165baa97e6f45"
+    },
+    {
+      "file": "0011_platform_quy_tac_thong_bao.sql",
+      "since": "0.7.1",
+      "reversible": false,
+      "sha256": "ff0c44abf3982b6af612415232af9933b5da3f495589b12c10906fa6dc8e2122"
+    },
+    {
+      "file": "0012_platform_giao_ban_cai_khac.sql",
+      "since": "0.7.2",
+      "reversible": false,
+      "sha256": "3b8ca3df358c0c05d10bc8bb9cf18d7a4ae62d3c86866165c78d8da3893c0ab2"
+    },
+    {
+      "file": "0013_platform_so_nhan.sql",
+      "since": "0.7.3",
+      "reversible": false,
+      "sha256": "daad0867abb5ec6610c26dba4f851bfe662776e298a3226ee34b5a368626d580"
+    },
+    {
+      "file": "0014_platform_so_nhan_dong_bo.sql",
+      "since": "0.7.3",
+      "reversible": false,
+      "sha256": "71cde966f51f972cffefdd4f7ec332a5eb49fcc0cc27012eb71fa185cb49c3e6"
+    },
+    {
+      "file": "0015_platform_xu_ly_so_nhan.sql",
+      "since": "0.7.3",
+      "reversible": false,
+      "sha256": "0178601b895e9c142d5dc5cd402c50fbb96e1bd922b961b1ab3045e4b4e87982"
+    },
+    {
+      "file": "0016_platform_loi_moi_chuyen_chu.sql",
+      "since": "0.8.0",
+      "reversible": false,
+      "sha256": "e833c1648212f796b84785f1fd5fdf87e506af90de80892d6c18d4e6f284e24b"
+    },
+    {
+      "file": "0017_platform_tuy_chon_ca_nhan.sql",
+      "since": "0.8.0",
+      "reversible": false,
+      "sha256": "a4b06b03405a6afeb47da534cf11f9b0d42d1869706ef641b5a78d746fff2542"
+    },
+    {
+      "file": "0018_platform_nhat_ky_thay_doi.sql",
+      "since": "0.8.0",
+      "reversible": false,
+      "sha256": "86e30bf0fe0ffd47b84aa3780abe5d6ab25b1f5be32c91b5f8b4557b7b9afa74"
+    },
+    {
+      "file": "0019_platform_chi_muc_nhat_ky.sql",
+      "since": "0.8.0",
+      "reversible": false,
+      "sha256": "033d79e151d3ca883fd1715f49696c35a32849d8d85710facdbb0ff91abd24e9"
+    },
+    {
+      "file": "0020_platform_viec_nhap.sql",
+      "since": "0.8.0",
+      "reversible": false,
+      "sha256": "3a2206ef7c60012144339159fa1b66b24a162492d52422c7b4a6e06782180448"
+    },
+    {
+      "file": "0021_platform_nguoi_dung_phien.sql",
+      "since": "0.8.0",
+      "reversible": false,
+      "sha256": "460de86df3efaf8b3a653dc16c774032553ff100c8c1a9b6489415cbd6332ac7"
+    },
+    {
+      "file": "0022_platform_ma_mot_lan_bo_ham.sql",
+      "since": "0.8.0",
+      "reversible": false,
+      "sha256": "f0ef2bec71f5a34efde9c7a935499e03be02a682830b6b8e6a3fb84ca08d530d"
+    },
+    {
+      "file": "0023_platform_chi_muc_khoa_ngoai.sql",
+      "since": "0.8.0",
+      "reversible": false,
+      "sha256": "4233e06a85d835824112609daa604bbec0fa1f531fbd8d15610674ad8fddba7e"
+    },
+    {
+      "file": "0024_platform_huong_dan_mau_in.sql",
+      "since": "0.8.0",
+      "reversible": false,
+      "sha256": "97b23539175247c36300c0bf899411ad293cd44376df36c51444dd9b1cd17c48"
+    },
+    {
+      "file": "0025_platform_item_serials.sql",
+      "since": "0.8.0",
+      "reversible": false,
+      "sha256": "9842e184e9b428b2b9235b24d445f77f5c3f8f9816ec077cc6d318b2c3a963fa"
+    },
+    {
+      "file": "0026_platform_phien_quyen_cap_ngoai.sql",
+      "since": "0.8.0",
+      "reversible": false,
+      "sha256": "0f3475a3a7f9f7611722383c48c5e8bc61941c9602a081b6bdd0e151a512b6e3"
+    }
+  ]
+}

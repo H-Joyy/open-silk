@@ -264,7 +264,7 @@ TEST_DATABASE_URL=postgres://octest:octest@127.0.0.1:55499/postgres \
 |---|---|
 | SC-UC-1 | release folder: manifest, SHA256SUMS, SBOM, every .tgz, inheritance profile |
 | SC-UC-2 | dependency graph: every `@bizcity/*` dependency points at a file of the same release |
-| SC-UC-3 | `api-surface --check`, `kiem-ranh-gioi --check`, `kiem-khung` |
+| SC-UC-3 | `api-surface --check`, `kiem-ranh-gioi --check`, `kiem-khung`, `bizcity migrate meta --strict` |
 | SC-UC-4 | migrations: empty database, three concurrent jobs, a job killed mid-file (AT-19); upgrade of an older core with data on a copy (AT-28) |
 | SC-UC-5 | data invariants (dien-tap), backup verified by restore (backup-3c1), export → restore into an empty target (AT-32) |
 | SC-UC-6 | each `--apps` app: its real migrations on the candidate, on a new database (`migration-app-tren-ung-vien`) |
@@ -273,6 +273,28 @@ TEST_DATABASE_URL=postgres://octest:octest@127.0.0.1:55499/postgres \
 - **Evidence:** every command runs through the Evidence Ledger; the report carries the run ids. A missing receipt, a run with skipped cases, or a step that did not run is **not** PASS. Exit 1 unless all seven passed.
 - **Databases:** only `TEST_DATABASE_URL` on a local disposable server (127.0.0.1 / localhost / ::1), never the server of `DATABASE_URL`, never with `NODE_ENV=production`; child processes do not receive `DATABASE_URL`. The restore tests need a container with `pg_dump` (`TEST_PG_CONTAINER`, default `oc-test-pg`), otherwise those cases are skipped and the step is SKIP.
 - **Never** tags, pushes, publishes or migrates a real instance. A database that has been migrated is recovered from a verified backup, not by a code downgrade.
+
+## Migration versions — `migrate meta` (S005-UC-2, PHASE-009 UIU-07b) <!-- [2026-12-17 09:22 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-07b -->
+
+Every migration folder has `migrations.meta.json` next to its `NNNN_name.sql` files. No database is needed.
+
+```bash
+bizcity migrate meta                                   # in open-silk: both core folders
+bizcity migrate meta --dir db/migrations               # an app's own folder
+bizcity migrate meta --from 0.9.2 --to 0.9.5           # which files an upgrade runs, which are irreversible
+bizcity migrate meta --dir db/migrations --write --since 1.4.0   # list a new migration for the coming release
+bizcity migrate meta --dir db/migrations --write --from-tags     # first time: since + sha256 from the release tags
+```
+
+| Field | Meaning |
+|---|---|
+| `since` | first stable release (`vX.Y.Z` tag) that ships the file; a beta pin is below its release, so a range may list a file the beta already had — the runner still skips it (`schema_migrations`) |
+| `reversible` | `false` unless `down` names an undo script in a subfolder (e.g. `down/0031_x.sql`) that the runner never picks up |
+| `sha256` | the file at its release (CRLF ⇒ LF, same as the runner); a released file that changed is an error — add a new file |
+| `accepted_changes` | only for a deliberate change to a released file that the runner already accepts (`acceptChecksumChange`): `[{ "sha256": "<current>", "reason": "…" }]`; shown as a warning, never added by `--write` |
+| `approval` | for an irreversible file not released yet (a warning without it; an error with `--strict`, which `release check` uses for the core): `{ "plan": "<file>", "approved_by": "…", "approved_at": "YYYY-MM-DD" }`; the plan says what changes, the backup and restore drill, and the way back |
+
+The runner still decides what is applied from `schema_migrations`; this file is what a reviewer and `release check` read. A migrated database is recovered from a verified backup, never by a code downgrade.
 
 ## Closing PHASE-009 — `phase close-check` (UIU-05b) <!-- [2026-12-16 01:28 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05b -->
 

@@ -48,7 +48,9 @@ const cleanup = [];
 after(async () => { for (const f of cleanup.reverse()) await f().catch(() => undefined); });
 
 test('lõi đóng kèm migration điều khiển 0001…0007 (cùng tên open-ketoan); app không có thư mục riêng ⇒ dùng bản của lõi', () => {
-  assert.deepEqual(readdirSync(paths.PLATFORM_CONTROL_MIGRATIONS_DIR).sort(), [
+  // [2026-12-17 09:22 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-07b — thư mục có thêm migrations.meta.json (since / reversible); danh sách tệp migration giữ nguyên
+  assert.ok(readdirSync(paths.PLATFORM_CONTROL_MIGRATIONS_DIR).includes('migrations.meta.json'));
+  assert.deepEqual(readdirSync(paths.PLATFORM_CONTROL_MIGRATIONS_DIR).filter((f) => f.endsWith('.sql')).sort(), [
     '0001_site_registry.sql', '0002_site_app_role.sql', '0003_provisioning.sql', '0004_site_upgrade.sql', '0005_site_backups.sql', '0006_site_lifecycle.sql', '0007_owner_reset.sql',
   ]);
   assert.equal(Reg.CONTROL_MIGRATIONS_DIR, paths.PLATFORM_CONTROL_MIGRATIONS_DIR);

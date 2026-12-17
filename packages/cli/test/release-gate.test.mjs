@@ -83,11 +83,12 @@ test('S005-UC-1: every step PASS with a matching release ⇒ ĐẠT; the report 
   assert.equal(prov.core_commit, core.head); assert.equal(prov.release_commit, core.head); assert.equal(prov.release_profile_digest, prov.source_profile_digest);
   assert.ok(rep.findings.filter((f) => f.level === 'info' && f.evidence?.runs).every((f) => f.evidence.runs.every((r) => r.run_id)));
   // lệnh con: đúng công cụ đã có, chạy ở thư mục lõi, không mang DATABASE_URL của app
-  assert.deepEqual(calls.map((c) => c.stepId), ['SC-UC-3', 'SC-UC-3', 'SC-UC-3', 'SC-UC-4', 'SC-UC-5', 'SC-UC-6']);
+  assert.deepEqual(calls.map((c) => c.stepId), ['SC-UC-3', 'SC-UC-3', 'SC-UC-3', 'SC-UC-3', 'SC-UC-4', 'SC-UC-5', 'SC-UC-6']);
+  assert.deepEqual(calls[3].command, ['node', 'packages/cli/bin/bizcity.mjs', 'migrate', 'meta', '--strict']); // [2026-12-17 09:22 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-07b
   assert.ok(calls.every((c) => !('DATABASE_URL' in c.env) && c.env.TEST_DATABASE_URL === LOCAL));
   assert.deepEqual(calls.at(-1).command, ['node', 'tools/migration-app-tren-ung-vien.mjs', '--app', '/x/open-ketoan', '--ref', 'origin/dev', '--tgz', rel]);
-  assert.match(calls[3].command.join(' '), /at19-migrate\.test\.mjs .*at28-core-upgrade-drill\.test\.mjs/);
-  assert.match(calls[4].command.join(' '), /backup-3c1\.test\.mjs .*at32-instance-transfer\.test\.mjs/);
+  assert.match(calls[4].command.join(' '), /at19-migrate\.test\.mjs .*at28-core-upgrade-drill\.test\.mjs/);
+  assert.match(calls[5].command.join(' '), /backup-3c1\.test\.mjs .*at32-instance-transfer\.test\.mjs/);
 });
 
 test('UIU-AT-21: SKIP, refusal, skipped cases and provenance mismatches never make the report ĐẠT', () => {
