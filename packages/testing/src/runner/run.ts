@@ -75,6 +75,8 @@ async function schedule(o: RunOptions, ctx: BatchContext, workers: number, start
     progress.active += 1;
     const r = await runBatch(ctx, batch);
     progress.active -= 1;
+    // [2026-12-17 09:19 AM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-1 — ghi thời điểm xong để đo thời gian tới lỗi đầu tiên (so lượt có / không xếp ưu tiên)
+    r.ended_ms = Math.round(performance.now() - started);
     results.push(r);
     report(o, progress, r, started);
   };
@@ -98,9 +100,13 @@ async function prepare(o: RunOptions, env: NodeJS.ProcessEnv): Promise<{ admin: 
   return { admin, ...decided };
 }
 
-function metrics(v: Verdict, workers: number, batches: number): Manifest['metrics'] {
+function metrics(v: Verdict, workers: number, batches: number, results: BatchResult[]): Manifest['metrics'] {
   const m = (key: string, value: number, unit: string, direction: string) => ({ key, value, unit, direction });
-  return [m('files_expected', v.filesExpected, 'files', 'bounded'), m('files_terminal', v.filesTerminal, 'files', 'higher'), m('workers', workers, 'workers', 'bounded'), m('batches', batches, 'batches', 'bounded')];
+  const out = [m('files_expected', v.filesExpected, 'files', 'bounded'), m('files_terminal', v.filesTerminal, 'files', 'higher'), m('workers', workers, 'workers', 'bounded'), m('batches', batches, 'batches', 'bounded')];
+  // [2026-12-17 09:19 AM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-1 — thời gian tới mẻ hỏng đầu tiên; vắng khi không mẻ nào hỏng
+  const failed = results.filter((r) => r.status !== 'PASS' && typeof r.ended_ms === 'number').map((r) => r.ended_ms!);
+  if (failed.length) out.push(m('first_failure_ms', Math.min(...failed), 'ms', 'lower'));
+  return out;
 }
 
 // commit / lock chưa biết thì vắng, không ghi null (R-VR-2)
@@ -108,19 +114,19 @@ function manifestSource({ commit, dirty, lock_digest }: TestPlan['source']): Rec
   return { ...(commit ? { commit } : {}), dirty, ...(lock_digest ? { lock_digest } : {}) };
 }
 
-function manifestOf(o: RunOptions, head: { run_id: string; started_at: string }, v: Verdict, extra: { duration_ms: number; workers: number; artifacts: unknown[] }): Manifest {
+function manifestOf(o: RunOptions, head: { run_id: string; started_at: string }, v: Verdict, extra: { duration_ms: number; workers: number; artifacts: unknown[]; results: BatchResult[] }): Manifest {
   const env = o.env ?? process.env;
   const first = v.problems[0];
   return {
     schema: 'bizcity_verification_run@1', ...head, repo: o.plan.repo,
     scope: { mode: o.plan.scope, name: o.profile ?? 'default' }, kind: 'test', runner: 'bizcity-test', runner_version: o.toolVersion,
     source: manifestSource(o.plan.source),
-    recipe: { command: ['bizcity-test', 'run', '--workers', String(extra.workers)], config_digest: o.plan.config_digest, test_digest: o.plan.test_digest, missing: ['fixture_digest', 'source_digest'] },
+    recipe: { command: ['bizcity-test', 'run', '--workers', String(extra.workers), ...(o.plan.priority ? ['--prioritize'] : [])], config_digest: o.plan.config_digest, test_digest: o.plan.test_digest, missing: ['fixture_digest', 'source_digest'] },
     environment: { type: env.CI ? 'ci' : 'local', os: process.platform, arch: process.arch, runtime: `node ${process.version}`, ...(o.config.database ? { db_engine: 'postgres' } : {}) },
     finished_at: new Date(Math.max(Date.parse(head.started_at), Date.now())).toISOString(), duration_ms: extra.duration_ms,
     status: v.status, exit_code: v.status === 'PASS' ? 0 : 1,
     ...(first ? { reason: { code: first.code, message: redactText(`${first.file ? `${first.file}: ` : ''}${first.message} (${v.problems.length} problem(s))`, { roots: [o.appDir] }).slice(0, 400) } } : {}),
-    counts: v.counts, metrics: metrics(v, extra.workers, o.plan.batches.length), artifacts: extra.artifacts,
+    counts: v.counts, metrics: metrics(v, extra.workers, o.plan.batches.length, extra.results), artifacts: extra.artifacts,
     relations: o.retryOf ? { retry_of: o.retryOf } : {},
     provenance: { type: 'machine', tool: '@bizcity/testing/runner', tool_version: o.toolVersion },
   } as Manifest;

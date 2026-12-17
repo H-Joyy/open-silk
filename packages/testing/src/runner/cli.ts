@@ -10,22 +10,24 @@ import type { BatchResult } from './aggregate.js';
 import { loadConfig, type RunnerConfig } from './config.js';
 import { adminUrl, dropRun } from './isolate.js';
 import { buildPlan, confirmDiscovery, selectBatches, type TestPlan } from './plan.js';
+import { prioritizePlan, readTrustSilks } from './priority.js';
 import { runPlan } from './run.js';
 
 const HELP = `bizcity-test — run an app's tests with a bounded pool, one database per batch and recorded evidence
 
-  bizcity-test plan    [--config bizcity.test.json] [--json]
-  bizcity-test run     [--config …] [--workers N] [--profile NAME] [--fail-fast] [--batch N … --retry-of RUN_ID]
+  bizcity-test plan    [--config bizcity.test.json] [--prioritize] [--json]
+  bizcity-test run     [--config …] [--workers N] [--prioritize] [--profile NAME] [--fail-fast] [--batch N … --retry-of RUN_ID]
   bizcity-test inspect --run-id RUN_ID [--require-full] [--config …]
   bizcity-test clean   --run-id RUN_ID [--config …]   drop databases a killed run left behind
 
 Database apps need TEST_DATABASE_URL (a test server). DATABASE_URL is never used.
+--prioritize runs files named by the repo's Trust Silks (docs/silk, kind trust) first; every file still runs.
 Exit code: 0 PASS · 1 not PASS · 2 the command could not run. A release gate uses inspect --require-full.`;
 
 const OPTIONS = {
   config: { type: 'string', default: 'bizcity.test.json' }, workers: { type: 'string', default: '1' }, profile: { type: 'string' },
   'fail-fast': { type: 'boolean' }, batch: { type: 'string', multiple: true }, 'retry-of': { type: 'string' }, 'run-id': { type: 'string' },
-  root: { type: 'string' }, json: { type: 'boolean' }, help: { type: 'boolean' }, 'require-full': { type: 'boolean' },
+  root: { type: 'string' }, prioritize: { type: 'boolean' }, json: { type: 'boolean' }, help: { type: 'boolean' }, 'require-full': { type: 'boolean' },
 } as const;
 
 type Values = ReturnType<typeof parseArgs<{ options: typeof OPTIONS; allowPositionals: true }>>['values'];
@@ -40,16 +42,26 @@ function appOf(values: Values): App {
   return { config, appDir, root: path.resolve(root) };
 }
 
-function planOf(app: App): TestPlan {
+// [2026-12-17 09:19 AM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-1 — --prioritize: Trust Silk của chính repo xếp thứ tự; kiểm phạm vi trên kế hoạch gốc trước khi xếp
+function planOf(app: App, prioritize?: boolean): TestPlan {
   const plan = buildPlan(app.appDir, app.config);
   confirmDiscovery(app.appDir, app.config, plan);
-  return plan;
+  if (!prioritize) return plan;
+  const git = spawnSync('git', ['-C', app.appDir, 'rev-parse', '--show-toplevel'], { encoding: 'utf8', windowsHide: true });
+  const repoRoot = git.status === 0 ? path.resolve(git.stdout.trim()) : app.appDir;
+  const prefix = path.relative(repoRoot, app.appDir).split(path.sep).join('/');
+  return prioritizePlan(plan, app.config, readTrustSilks(repoRoot), prefix);
 }
 
 function printPlan(plan: TestPlan, json: boolean | undefined): number {
   if (json) { console.log(JSON.stringify(plan, null, 2)); return 0; }
   console.log(`${plan.repo}: ${plan.files.length} files in ${plan.batches.length} batches (${plan.batches.filter((b) => b.exclusive).length} run alone), ${plan.excluded.length} excluded`);
   for (const e of plan.excluded) console.log(`  excluded ${e.file}: ${e.reason}`);
+  if (plan.priority) {
+    const p = plan.priority;
+    console.log(`priority: ${p.ranked.length} file(s) moved forward by ${p.silks.length} Trust Silk(s); ${p.refs_outside_plan} Silk ref(s) are not test files of this plan`);
+    for (const r of p.ranked.slice(0, 10)) console.log(`  ${r.score} ${r.file} ← ${r.reasons.join(', ')}`);
+  }
   console.log(`commit ${plan.source.commit ?? 'UNKNOWN'}${plan.source.dirty ? ' (dirty: cannot give a full PASS)' : ''}\nplan ${plan.plan_digest}`);
   return 0;
 }
@@ -60,6 +72,8 @@ function retryPlan(app: App, plan: TestPlan, values: Values): TestPlan {
   const retryOf = values['retry-of'];
   if (!retryOf) throw new Error('--batch needs --retry-of <run_id>');
   const before = JSON.parse(readFileSync(path.join(runDir(app.root, retryOf), 'artifacts', 'plan.json'), 'utf8')) as TestPlan;
+  // [2026-12-17 09:19 AM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-1 — số mẻ chỉ khớp khi cùng thứ tự: lượt gốc xếp ưu tiên khác ⇒ từ chối
+  if (before.priority?.digest !== plan.priority?.digest) throw new Error(`run ${retryOf} was planned with a different test order (--prioritize or Trust Silks changed); start a full run instead`);
   if (before.source.commit !== plan.source.commit || before.test_digest !== plan.test_digest || before.config_digest !== plan.config_digest) {
     throw new Error(`run ${retryOf} was made from another commit, test files or config; start a full run instead`);
   }
@@ -68,7 +82,7 @@ function retryPlan(app: App, plan: TestPlan, values: Values): TestPlan {
 
 async function run(values: Values): Promise<number> {
   const app = appOf(values);
-  const plan = retryPlan(app, planOf(app), values);
+  const plan = retryPlan(app, planOf(app, values.prioritize), values);
   const stop = new AbortController();
   process.once('SIGINT', () => stop.abort());
   process.once('SIGTERM', () => stop.abort());
@@ -139,7 +153,7 @@ export async function main(argv: string[]): Promise<number> {
     const { values, positionals } = parseArgs({ args: argv, options: OPTIONS, allowPositionals: true });
     const [command] = positionals;
     if (values.help || !command) { console.log(HELP); return command ? 0 : 2; }
-    if (command === 'plan') return printPlan(planOf(appOf(values)), values.json);
+    if (command === 'plan') return printPlan(planOf(appOf(values), values.prioritize), values.json);
     if (command === 'run') return await run(values);
     if (command === 'inspect') return inspect(values);
     if (command === 'clean') return await clean(values);

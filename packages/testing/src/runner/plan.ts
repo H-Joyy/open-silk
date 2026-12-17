@@ -6,6 +6,7 @@ import { existsSync, lstatSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { canonicalJson, lockDigest, sha256Of } from '../evidence/index.js';
 import type { Excluded, RunnerConfig } from './config.js';
+import type { PlanPriority } from './priority.js';
 
 /** One batch of the plan: its number, files and whether it must run alone. */
 export interface Batch { id: number; files: string[]; exclusive: boolean }
@@ -27,6 +28,8 @@ export interface TestPlan {
   config_digest: string;
   test_digest: string;
   plan_digest: string;
+  /* [2026-12-17 09:19 AM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-1 — thứ tự do Trust Silk xếp, kèm nguồn; vắng = thứ tự tên tệp */
+  priority?: PlanPriority;
 }
 
 // tên tệp đi vào dòng lệnh: chỉ nhận ký tự an toàn, không đoán cách thoát của từng shell
