@@ -2,6 +2,11 @@
 
 ## [Chưa phát hành]
 
+## [0.9.5] — 2026-12-17
+
+<!-- [2026-12-17 11:44 AM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.9.5 -->
+Additive over 0.9.4: apps on 0.9.x move their pins straight up. Signed like 0.9.4 (`release-manifest.json.sig`). Carries `bizcity migrate meta` (UIU-07b), the phase scoreboard receipts (UIU-09b), `bizcity-evidence gate --setup` output on stderr (UIU-06b fix) and `bizcity-test --prioritize` (ONE-SILK ATM-1).
+
 <!-- [2026-12-17 09:25 AM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-1 -->
 - **@bizcity/testing (additive, opt-in):** `bizcity-test plan|run --prioritize` runs first the test files that the repository's Trust Silks name (`docs/silk/*.silk.md`, `kind: trust`), files linked to known failures before the others. Scope is unchanged: every planned file still runs and `PASS (full)` keeps its meaning. `plan.json` records which Silk (id, version, commit, digest) moved which file; a retry whose order differs from the original run is refused. Every run now records `ended_ms` per batch and, when a batch fails, the metric `first_failure_ms`. No cache and no test selection yet (Adaptive Test Memory step a).
 
