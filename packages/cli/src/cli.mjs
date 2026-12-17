@@ -76,10 +76,11 @@ Against a running app (HTTP — no SSH, no database access):
 Deploy time, in the app folder, with the migration role (DATABASE_URL):
   migrate plan                             migrations not applied yet (core + app)
   migrate apply [--dry-run]                apply them (advisory lock, checksums)
-  migrate meta [--dir <d>,…] [--from <v> --to <v>] [--write [--since <v> | --from-tags]]
+  migrate meta [--dir <d>,…] [--strict] [--from <v> --to <v>] [--write [--since <v> | --from-tags]]
                                            no database: each migration folder's migrations.meta.json (since, reversible, sha256).
-                                           Checks every file is listed, released files are unchanged, versions follow file order, an
-                                           irreversible file not released yet has an owner-approved plan. --from/--to lists the files an
+                                           Checks every file is listed, released files are unchanged (or the change is in accepted_changes
+                                           with a reason), versions follow file order. An irreversible file not released yet without an
+                                           owner-approved plan is a warning; --strict makes it an error (release check). --from/--to lists the files an
                                            upgrade runs and which are irreversible. --write adds new files (version from --since or the
                                            release tags) and never rewrites a released entry. Default folders: the core's. Exit 1 on a problem.
   module install [--dry-run]               record the app's modules (order, code hash, lifecycle hooks)
@@ -511,7 +512,7 @@ function releaseCheckCmd(pos, flags, env, cwd) {
 }
 
 // ── migrate meta — [2026-12-17 09:22 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-07b ──
-const META_USAGE = 'bizcity migrate meta [--dir <folder>,…] [--from 0.9.3 --to 0.9.5] [--write [--since 0.9.5 | --from-tags]]';
+const META_USAGE = 'bizcity migrate meta [--dir <folder>,…] [--strict] [--from 0.9.3 --to 0.9.5] [--write [--since 0.9.5 | --from-tags]]';
 function migrationDirs(flags, env, cwd) {
   if (typeof flags.dir === 'string') return flags.dir.split(',').filter(Boolean).map((d) => path.resolve(cwd, d));
   const coreDir = findCoreDir(flags, env, cwd);
@@ -534,7 +535,7 @@ function migrateMetaCmd(pos, flags, env, cwd) {
   if (pos.length) throw usage('migrate meta takes no arguments', META_USAGE);
   const dirs = migrationDirs(flags, env, cwd);
   const written = flags.write === true ? metaWrite(dirs, flags) : [];
-  const checks = dirs.map((d) => ({ kind: 'check', ...checkMigrationMeta(d, { released: releasedOf(d).released }) }));
+  const checks = dirs.map((d) => ({ kind: 'check', ...checkMigrationMeta(d, { released: releasedOf(d).released, strict: flags.strict === true }) }));
   const data = { results: [...written, ...checks, ...metaRange(dirs, flags)] };
   const bad = checks.reduce((n, r) => n + r.errors.length, 0);
   if (bad) throw new CliError('UIU_MIGRATION_META_INVALID', `${bad} migration metadata problem(s)\n${renderMigrationMeta(data)}`, { remedy: 'fix the files listed above; a released migration is never edited — add a new one', details: data });

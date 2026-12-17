@@ -264,7 +264,7 @@ TEST_DATABASE_URL=postgres://octest:octest@127.0.0.1:55499/postgres \
 |---|---|
 | SC-UC-1 | release folder: manifest, SHA256SUMS, SBOM, every .tgz, inheritance profile |
 | SC-UC-2 | dependency graph: every `@bizcity/*` dependency points at a file of the same release |
-| SC-UC-3 | `api-surface --check`, `kiem-ranh-gioi --check`, `kiem-khung`, `bizcity migrate meta` |
+| SC-UC-3 | `api-surface --check`, `kiem-ranh-gioi --check`, `kiem-khung`, `bizcity migrate meta --strict` |
 | SC-UC-4 | migrations: empty database, three concurrent jobs, a job killed mid-file (AT-19); upgrade of an older core with data on a copy (AT-28) |
 | SC-UC-5 | data invariants (dien-tap), backup verified by restore (backup-3c1), export → restore into an empty target (AT-32) |
 | SC-UC-6 | each `--apps` app: its real migrations on the candidate, on a new database (`migration-app-tren-ung-vien`) |
@@ -291,7 +291,8 @@ bizcity migrate meta --dir db/migrations --write --from-tags     # first time: s
 | `since` | first stable release (`vX.Y.Z` tag) that ships the file; a beta pin is below its release, so a range may list a file the beta already had — the runner still skips it (`schema_migrations`) |
 | `reversible` | `false` unless `down` names an undo script in a subfolder (e.g. `down/0031_x.sql`) that the runner never picks up |
 | `sha256` | the file at its release (CRLF ⇒ LF, same as the runner); a released file that changed is an error — add a new file |
-| `approval` | needed for an irreversible file not released yet: `{ "plan": "<file>", "approved_by": "…", "approved_at": "YYYY-MM-DD" }`; the plan says what changes, the backup and restore drill, and the way back |
+| `accepted_changes` | only for a deliberate change to a released file that the runner already accepts (`acceptChecksumChange`): `[{ "sha256": "<current>", "reason": "…" }]`; shown as a warning, never added by `--write` |
+| `approval` | for an irreversible file not released yet (a warning without it; an error with `--strict`, which `release check` uses for the core): `{ "plan": "<file>", "approved_by": "…", "approved_at": "YYYY-MM-DD" }`; the plan says what changes, the backup and restore drill, and the way back |
 
 The runner still decides what is applied from `schema_migrations`; this file is what a reviewer and `release check` read. A migrated database is recovered from a verified backup, never by a code downgrade.
 

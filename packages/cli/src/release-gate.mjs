@@ -24,8 +24,8 @@ export const RELEASE_STEPS = Object.freeze([
   { id: 'SC-UC-1', name: 'release artifacts and module manifest', local: 'artifacts' },
   { id: 'SC-UC-2', name: 'dependency graph of the release', local: 'dependencies' },
   // [2026-12-17 09:22 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-07b — thêm `migrate meta` (tĩnh, không cần CSDL): mọi migration lõi có since / reversible, tệp đã phát hành không bị sửa,
-  //   migration không đảo được chưa phát hành phải có kế hoạch chủ duyệt
-  { id: 'SC-UC-3', name: 'contract conformance (API surface, boundaries, frame, migration metadata)', runs: () => [['node', 'tools/api-surface.mjs', '--check'], ['node', 'tools/kiem-ranh-gioi.mjs', '--check'], ['node', 'tools/kiem-khung.mjs'], ['node', 'packages/cli/bin/bizcity.mjs', 'migrate', 'meta']] },
+  //   migration không đảo được chưa phát hành phải có kế hoạch chủ duyệt (--strict: lõi chặn, app mặc định chỉ nhắc)
+  { id: 'SC-UC-3', name: 'contract conformance (API surface, boundaries, frame, migration metadata)', runs: () => [['node', 'tools/api-surface.mjs', '--check'], ['node', 'tools/kiem-ranh-gioi.mjs', '--check'], ['node', 'tools/kiem-khung.mjs'], ['node', 'packages/cli/bin/bizcity.mjs', 'migrate', 'meta', '--strict']] },
   { id: 'SC-UC-4', name: 'migration: empty database, interrupted run, upgrade rehearsal on a copy', db: true, runs: () => [[...NODE_TEST, 'packages/server/test/at19-migrate.test.mjs', 'packages/platform/test/at28-core-upgrade-drill.test.mjs']] },
   { id: 'SC-UC-5', name: 'data invariants, backup and verified restore', db: true, runs: () => [[...NODE_TEST, 'packages/platform/test/dien-tap.test.mjs', 'packages/platform/test/dien-tap-buoc.test.mjs', 'packages/server/test/backup-3c1.test.mjs', 'packages/server/test/at32-instance-transfer.test.mjs']] },
   { id: 'SC-UC-6', name: 'consumer app migrations on the candidate', db: true, runs: (o) => o.apps.map(appRun(o)) },

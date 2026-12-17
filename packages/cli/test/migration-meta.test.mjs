@@ -119,7 +119,7 @@ test('reversible: true needs an existing undo script outside the NNNN_ pattern',
   assert.deepEqual(r.irreversible, ['0001_init.sql']);
 });
 
-test('an irreversible migration not released yet needs an owner-approved plan; reversible or released ones do not', () => {
+test('an irreversible migration not released yet needs an owner-approved plan: a warning by default, an error with strict', () => {
   const { root, dir } = makeRepo();
   writeMigrationMeta(dir, { fromTags: true, released: '1.1.0', tags: stableTags(dir) });
   put(dir, '0003_drop_col.sql', 'ALTER TABLE a DROP COLUMN x;\n');
@@ -127,16 +127,20 @@ test('an irreversible migration not released yet needs an owner-approved plan; r
   assert.deepEqual(w.added, ['0003_drop_col.sql']);
   const before = checkMigrationMeta(dir, { released: '1.1.0' });
   assert.deepEqual(before.unreleased, ['0003_drop_col.sql']);
-  assert.equal(before.errors.length, 1);
-  assert.match(before.errors[0], /0003_drop_col\.sql: irreversible and not released yet — needs an owner-approved plan/);
+  assert.deepEqual(before.errors, [], 'default: allowed, with a warning');
+  assert.match(before.warnings[0], /0003_drop_col\.sql: irreversible and not released yet — needs an owner-approved plan/);
+  const strict = (d) => checkMigrationMeta(d, { released: '1.1.0', strict: true });
+  assert.equal(strict(dir).errors.length, 1);
+  assert.match(strict(dir).errors[0], /0003_drop_col\.sql: irreversible and not released yet — needs an owner-approved plan/);
   const meta = readMeta(dir);
   meta.files[2].approval = { plan: '../../docs/plan-0003.md', approved_by: 'owner', approved_at: '2026-12-17' };
   saveMeta(dir, meta);
-  assert.match(checkMigrationMeta(dir, { released: '1.1.0' }).errors[0], /needs an owner-approved plan/, 'the plan file must exist');
+  assert.match(strict(dir).errors[0], /needs an owner-approved plan/, 'the plan file must exist');
   put(root, 'docs/plan-0003.md', '# plan\n');
-  assert.deepEqual(checkMigrationMeta(dir, { released: '1.1.0' }).errors, []);
+  assert.deepEqual(strict(dir).errors, []);
+  assert.deepEqual(checkMigrationMeta(dir, { released: '1.1.0' }).warnings, []);
   meta.files[2].approval.approved_by = ' '; saveMeta(dir, meta);
-  assert.equal(checkMigrationMeta(dir, { released: '1.1.0' }).errors.length, 1, 'blank approver is not an approval');
+  assert.equal(strict(dir).errors.length, 1, 'blank approver is not an approval');
   // unknown release (not a git checkout): no approval check, but a warning says so
   const unknown = checkMigrationMeta(dir, {});
   assert.deepEqual(unknown.errors, []);
@@ -145,6 +149,23 @@ test('an irreversible migration not released yet needs an owner-approved plan; r
   put(dir, '0003_drop_col.sql', 'ALTER TABLE a DROP COLUMN IF EXISTS x;\n');
   assert.match(checkMigrationMeta(dir, {}).errors[0], /sha256 is stale/);
   assert.deepEqual(writeMigrationMeta(dir, { released: '1.1.0' }).refreshed, ['0003_drop_col.sql']);
+});
+
+test('a deliberate change to a released file: accepted_changes with the current sha256 and a reason is a warning, anything less stays an error', () => {
+  const { dir } = makeRepo();
+  writeMigrationMeta(dir, { fromTags: true, released: '1.1.0', tags: stableTags(dir) });
+  put(dir, '0001_init.sql', '-- comment added later\nCREATE TABLE a (id int);\n');
+  const now = checkMigrationMeta(dir, { released: '1.1.0' }).errors[0].match(/"sha256": "([0-9a-f]{64})"/)[1];
+  const meta = readMeta(dir);
+  for (const [accepted, isOk] of [[[{ sha256: now, reason: ' ' }], false], [[{ sha256: 'f'.repeat(64), reason: 'old' }], false], [{ sha256: now, reason: 'x' }, false], [[{ sha256: now, reason: 'comment only, runner accepts it' }], true]]) {
+    meta.files[0].accepted_changes = accepted; saveMeta(dir, meta);
+    const r = checkMigrationMeta(dir, { released: '1.1.0', strict: true });
+    assert.equal(r.errors.length, isOk ? 0 : 1, JSON.stringify(accepted));
+    if (isOk) assert.match(r.warnings[0], /0001_init\.sql: changed after its release 1\.0\.0, accepted: comment only, runner accepts it/);
+  }
+  const w = writeMigrationMeta(dir, { released: '1.1.0' });
+  assert.deepEqual(w.refreshed, [], '--write keeps the release sha256');
+  assert.equal(readMeta(dir).files[0].sha256 === now, false);
 });
 
 test('--write never replaces a broken or foreign migrations.meta.json', () => {

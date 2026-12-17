@@ -80,16 +80,30 @@ const isVersion = (v) => typeof v === 'string' && SEMVER.test(v);
 const isReleased = (e, released) => released != null && isVersion(e.since) && compareVersions(e.since, released) <= 0;
 const APPROVAL_KEYS = ['plan', 'approved_by', 'approved_at'];
 
-/** Lỗi của một mục (tệp có, since, reversible, dấu vân, kế hoạch đảo / duyệt). */
+// [2026-12-17 09:55 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-07b — thử trên open-ketoan thật: 7 tệp đã phát hành có sửa CÓ CHỦ Ý (runner nhận qua acceptChecksumChange)
+//   ⇒ `accepted_changes` ghi lý do, thành cảnh báo; mọi migration mới đều "không đảo được" (chưa repo nào có tệp đảo) ⇒ thiếu kế hoạch duyệt là CẢNH BÁO,
+//   `--strict` mới chặn (mặc định cho phép, nhắc khi sai — R-GATE-9); release check của lõi chạy --strict.
+const err = (msg) => ({ level: 'error', msg });
+const warn = (msg) => ({ level: 'warn', msg });
+/** Vấn đề của một mục (tệp có, since, reversible, dấu vân, kế hoạch đảo / duyệt): { level, msg } hoặc rỗng. */
 const ENTRY_RULES = [
-  (e) => !FILE_RE.test(String(e.file)) && `${e.file}: not a NNNN_name.sql migration file name`,
-  (e, c) => FILE_RE.test(String(e.file)) && !existsSync(path.join(c.dir, e.file)) && `${e.file}: listed but the file does not exist`,
-  (e) => !isVersion(e.since) && `${e.file}: since "${e.since}" is not a version`,
-  (e) => typeof e.reversible !== 'boolean' && `${e.file}: reversible must be true or false`,
-  (e, c) => e.reversible === true && !downOk(e.down, c.dir) && `${e.file}: reversible: true needs "down", an existing undo script the runner never picks up (in a subfolder, e.g. down/${e.file})`,
-  (e, c) => c.sha(e.file) !== null && e.sha256 !== c.sha(e.file) && (isReleased(e, c.released) ? `${e.file}: released in ${e.since} but its content changed — released migrations are never edited, add a new file` : `${e.file}: sha256 is stale — run: bizcity migrate meta --write`),
-  (e, c) => e.reversible === false && !isReleased(e, c.released) && c.released !== undefined && !approvalOk(e, c) && `${e.file}: irreversible and not released yet — needs an owner-approved plan: "approval": { "plan": "<file>", "approved_by": "…", "approved_at": "YYYY-MM-DD" }`,
+  (e) => !FILE_RE.test(String(e.file)) && err(`${e.file}: not a NNNN_name.sql migration file name`),
+  (e, c) => FILE_RE.test(String(e.file)) && !existsSync(path.join(c.dir, e.file)) && err(`${e.file}: listed but the file does not exist`),
+  (e) => !isVersion(e.since) && err(`${e.file}: since "${e.since}" is not a version`),
+  (e) => typeof e.reversible !== 'boolean' && err(`${e.file}: reversible must be true or false`),
+  (e, c) => e.reversible === true && !downOk(e.down, c.dir) && err(`${e.file}: reversible: true needs "down", an existing undo script the runner never picks up (in a subfolder, e.g. down/${e.file})`),
+  (e, c) => shaProblem(e, c),
+  (e, c) => e.reversible === false && !isReleased(e, c.released) && c.released !== undefined && !approvalOk(e, c) && (c.strict ? err : warn)(`${e.file}: irreversible and not released yet — needs an owner-approved plan: "approval": { "plan": "<file>", "approved_by": "…", "approved_at": "YYYY-MM-DD" }`),
 ];
+/** Dấu vân lệch: chưa phát hành ⇒ cũ, ghi lại; đã phát hành ⇒ lỗi, trừ khi `accepted_changes` có đúng dấu vân hiện tại kèm lý do (như acceptChecksumChange của runner). */
+function shaProblem(e, c) {
+  const now = c.sha(e.file);
+  if (now === null || now === e.sha256) return null;
+  if (!isReleased(e, c.released)) return err(`${e.file}: sha256 is stale — run: bizcity migrate meta --write`);
+  const ok = (Array.isArray(e.accepted_changes) ? e.accepted_changes : []).find((a) => a?.sha256 === now && typeof a.reason === 'string' && a.reason.trim());
+  if (ok) return warn(`${e.file}: changed after its release ${e.since}, accepted: ${ok.reason.trim()}`);
+  return err(`${e.file}: released in ${e.since} but its content changed — released migrations are never edited, add a new file (a deliberate change the runner accepts goes in "accepted_changes": [{ "sha256": "${now}", "reason": "…" }])`);
+}
 /** Tệp đảo: có thật, nằm trong thư mục migration, và không phải tệp NNNN_*.sql ở tầng trên cùng (trình chạy chỉ đọc tầng đó). */
 function downOk(down, dir) {
   if (typeof down !== 'string' || !down.trim()) return false;
@@ -122,9 +136,10 @@ function orderErrors(files) {
 
 /**
  * Kiểm một thư mục migration. `released`: bản ổn định mới nhất (null = chưa phát hành bản nào; undefined = không biết ⇒ không kiểm điều kiện duyệt, có cảnh báo).
+ * `strict`: migration không đảo được chưa phát hành mà thiếu kế hoạch duyệt là LỖI (mặc định: cảnh báo).
  * Trả { dir, files, errors, warnings, irreversible: [tệp], unreleased: [tệp] }.
  */
-export function checkMigrationMeta(dir, { released } = {}) {
+export function checkMigrationMeta(dir, { released, strict = false } = {}) {
   const base = { dir, files: 0, errors: [], warnings: [], irreversible: [], unreleased: [] };
   const read = readMeta(dir);
   if (read.error) return { ...base, errors: [read.error] };
@@ -132,10 +147,10 @@ export function checkMigrationMeta(dir, { released } = {}) {
   if (!Array.isArray(read.meta?.files) || read.meta.format !== META_FORMAT) return { ...base, errors };
   const shaCache = new Map();
   const sha = (f) => { if (!shaCache.has(f)) shaCache.set(f, existsSync(path.join(dir, f)) && FILE_RE.test(f) ? migrationChecksum(readFileSync(path.join(dir, f), 'utf8')) : null); return shaCache.get(f); };
-  const c = { dir, released, sha };
-  for (const e of read.meta.files) errors.push(...ENTRY_RULES.map((rule) => rule(e ?? {}, c)).filter(Boolean));
-  errors.push(...orderErrors(read.meta.files));
-  const warnings = released === undefined ? ['release tags unknown (not a git checkout) — unreleased irreversible migrations were not checked for an approved plan'] : [];
+  const c = { dir, released, sha, strict };
+  const found = read.meta.files.flatMap((e) => ENTRY_RULES.map((rule) => rule(e ?? {}, c)).filter(Boolean));
+  errors.push(...found.filter((x) => x.level === 'error').map((x) => x.msg), ...orderErrors(read.meta.files));
+  const warnings = [...found.filter((x) => x.level === 'warn').map((x) => x.msg), ...(released === undefined ? ['release tags unknown (not a git checkout) — unreleased irreversible migrations were not checked for an approved plan'] : [])];
   return {
     ...base, files: read.meta.files.length, errors, warnings,
     irreversible: read.meta.files.filter((e) => e.reversible === false).map((e) => e.file),
