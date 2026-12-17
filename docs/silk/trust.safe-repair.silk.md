@@ -9,7 +9,7 @@ keywords: [FP-03, tự sửa, selffix, kế hoạch sửa, repair, self repair]
 version: 0.1.0
 language: vi
 repo: hoanganh8389/open-silk
-commit: 9662665b7e1b63114aad17f01417153b5bc95fb9
+commit: aa5f43cb85bb9485593cbe337f1b38b2c47d56e9
 updated: 2026-12-17
 origin: retrospective
 spec: proposed
