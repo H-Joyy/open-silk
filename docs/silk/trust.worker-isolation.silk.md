@@ -9,7 +9,7 @@ keywords: [RS-03, worker, sập worker, cô lập, outbox, dispatcher, worker cr
 version: 0.1.0
 language: vi
 repo: hoanganh8389/open-silk
-commit: 0cf7d1d5c8cbbc4e08474ceed52d0aaef4e1cb29
+commit: 41f0416b16fda1957314acb66996869fd73d473e
 updated: 2026-12-17
 origin: retrospective
 spec: proposed
@@ -49,6 +49,7 @@ worker sập được cô lập và việc bền vững tiếp tục theo chính
 
 - Tiến trình API là tiến trình cha cùng máy, không phải máy chủ HTTP thật dưới tải
 - Chưa giết B / cả hai cùng lúc (đã có ở RC-02: một dispatcher bị giết lặp)
+- Lỗi đã gặp `docs/LOI-DA-GAP.md#L-212` (KG · P2, đã sửa)
 - Kết quả PASS của verifier chỉ đúng trong phạm vi ở trên; không suy rộng, không chuyển sang repo khác. Độ trưởng thành và health đọc ở docs/trust/STABILITY-MATURITY.md (máy sinh), không ghi ở đây.
 
 ## Tests
