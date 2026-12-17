@@ -2,6 +2,10 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-17 09:22 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-07b -->
+- **CLI (additive):** `bizcity migrate meta` (S005-UC-2). Each migration folder now has `migrations.meta.json` (`bizcity_migrations@0`): for every file, `since` (first stable release that ships it), `reversible` and its sha256 at that release. The check needs no database: every file is listed, a released file is unchanged (CRLF ⇒ LF is not a change), versions follow file order, `reversible: true` points at an undo script the runner never picks up, and an irreversible migration that is not released yet needs an owner-approved plan (`approval: { plan, approved_by, approved_at }`, the plan file must exist). `--from A --to C` lists the files an upgrade runs and which are irreversible. `--write` adds new files (version from `--since` or `--from-tags`) and never rewrites a released entry. `release check` SC-UC-3 runs it.
+- **@bizcity/platform:** `db/migrations/migrations.meta.json` and `db/control-migrations/migrations.meta.json` for the 26 + 7 core migrations, generated from the release tags; every file is `reversible: false` (the core has no undo scripts — a migrated database comes back from a verified backup). No migration file changed; 0.9.2 → 0.9.4 runs no core migration.
+
 <!-- [2026-12-17 12:10 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-09b -->
 - **CLI (additive):** `bizcity upgrade apply --plan <f> --receipt <file>` writes an apply receipt outside the app: app, plan commit, plan digest, status, files written, digest. `phase scoreboard --apply-receipt <file>` (repeatable) ⇒ **Idempotency**: every applied plan needs a second apply of the same plan that is ALREADY_APPLIED with 0 files written. A missing repeat gives UNKNOWN; a repeat that still writes is measured as not idempotent. Edited receipts are rejected.
 

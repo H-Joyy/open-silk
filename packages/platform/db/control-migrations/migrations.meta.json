@@ -1,0 +1,47 @@
+{
+  "format": "bizcity_migrations@0",
+  "files": [
+    {
+      "file": "0001_site_registry.sql",
+      "since": "0.8.0",
+      "reversible": false,
+      "sha256": "972e3f091efe61849825439ed719ce2e9a92a8e37b81ee1eaf56995e5a85f01e"
+    },
+    {
+      "file": "0002_site_app_role.sql",
+      "since": "0.8.0",
+      "reversible": false,
+      "sha256": "f1552bf561ccdad106cfdef3d4e3485e0f8e453ad82c86827e0930c44a76aa6e"
+    },
+    {
+      "file": "0003_provisioning.sql",
+      "since": "0.8.0",
+      "reversible": false,
+      "sha256": "68b7c5923cf20012309b23085fa55373e07d86fb08e15ab7c1d12e5878fac2e2"
+    },
+    {
+      "file": "0004_site_upgrade.sql",
+      "since": "0.8.0",
+      "reversible": false,
+      "sha256": "b722b36f2faec6f126fdd1da6fa2dec43779106a72de3820f88872c290066a31"
+    },
+    {
+      "file": "0005_site_backups.sql",
+      "since": "0.8.0",
+      "reversible": false,
+      "sha256": "af9d1ad0a3242704152fa6086352f9f78c09ffd878fdc197ca4a11a4025816b3"
+    },
+    {
+      "file": "0006_site_lifecycle.sql",
+      "since": "0.8.0",
+      "reversible": false,
+      "sha256": "361bc589fc7e59afb109602c03ffdcc7f33ab2fd6189390b88209eb57082aa1c"
+    },
+    {
+      "file": "0007_owner_reset.sql",
+      "since": "0.8.0",
+      "reversible": false,
+      "sha256": "7f1c18b3b9620ca600307f66adfe2e717c54193f7591e11f983cd502ce6856a1"
+    }
+  ]
+}

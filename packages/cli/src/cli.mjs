@@ -29,6 +29,8 @@ import { parseApp, provenanceOf, releaseCheck, renderRelease } from './release-g
 import { phaseClosure, renderClosure } from './phase-close.mjs';
 import { phaseScoreboard, renderScoreboard } from './phase-scoreboard.mjs';
 import { applyReceipt, applyReceipts, ledgerRegression, planReceipts, toolReceipt, toolReceipts } from './phase-receipts.mjs';
+// [2026-12-17 09:22 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-07b — `migrate meta`: since / reversible / sha256 theo tệp, đọc tĩnh
+import { checkMigrationMeta, CORE_MIGRATION_DIRS, latestRelease, migrationRange, renderMigrationMeta, stableTags, writeMigrationMeta } from './migration-meta.mjs';
 
 export const EXIT = Object.freeze({ OK: 0, FAILED: 1, USAGE: 2 });
 // [2026-12-07 06:41 PM Johnny Chu - Chu Hoàng Anh] S005-ML-3 (cll:0002) — phiên bản của chính gói CLI (package.json cạnh src/)
@@ -47,8 +49,8 @@ export const REPAIR_ACTIONS = Object.freeze({
   'repair apply': { action: 'core.repair.apply', method: 'POST', path: '/api/v1/system/repair/apply' },
 });
 const READY_PATH = '/api/v1/system/health/ready';
-const CORE_COMMANDS = ['uif check', 'doctor', 'status', 'module list', 'module enable', 'module disable', 'module install', 'module uninstall', 'migrate plan', 'migrate apply', 'instance export', 'instance restore', 'instance backup', 'instance check', 'instance verify', 'module new', 'module check', 'dev link-core', 'template list', 'template check', 'template digest', 'template create', 'repair list', 'repair plan', 'repair apply', 'upgrade plan', 'upgrade apply', 'upgrade rollback', 'tool list', 'tool run', 'release check', 'phase close-check', 'phase scoreboard', 'version', 'help'];
-const VALUE_FLAGS = new Set(['--dir', '--keep', '--prefix', '--admin-url', '--app', '--url', '--key', '--token', '--reason', '--by', '--policy', '--core', '--limit', '--label', '--id', '--owner', '--into', '--template', '--to', '--param', '--recipe', '--out', '--platform', '--release', '--plan', '--level', '--budget', '--ref', '--base', '--head', '--changed', '--kind', '--apps', '--cohort', '--evidence', '--release-report', '--receipt', '--tool-receipt', '--app-ledger', '--apply-receipt',
+const CORE_COMMANDS = ['uif check', 'doctor', 'status', 'module list', 'module enable', 'module disable', 'module install', 'module uninstall', 'migrate plan', 'migrate apply', 'migrate meta', 'instance export', 'instance restore', 'instance backup', 'instance check', 'instance verify', 'module new', 'module check', 'dev link-core', 'template list', 'template check', 'template digest', 'template create', 'repair list', 'repair plan', 'repair apply', 'upgrade plan', 'upgrade apply', 'upgrade rollback', 'tool list', 'tool run', 'release check', 'phase close-check', 'phase scoreboard', 'version', 'help'];
+const VALUE_FLAGS = new Set(['--dir', '--keep', '--prefix', '--admin-url', '--app', '--url', '--key', '--token', '--reason', '--by', '--policy', '--core', '--limit', '--label', '--id', '--owner', '--into', '--template', '--to', '--param', '--recipe', '--out', '--platform', '--release', '--plan', '--level', '--budget', '--ref', '--base', '--head', '--changed', '--kind', '--apps', '--cohort', '--evidence', '--release-report', '--receipt', '--tool-receipt', '--app-ledger', '--apply-receipt', '--from', '--since',
   // [2026-12-16 01:36 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05b — cờ có giá trị của tool run intake.start / intake.report
   // [2026-12-16 02:39 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-AT-20 — cờ của tool run silk.new (--rule lặp được)
   '--title', '--intent', '--rule', '--keywords', '--related', '--distinct-from', '--language', '--repo-name', '--origin',
@@ -74,6 +76,12 @@ Against a running app (HTTP — no SSH, no database access):
 Deploy time, in the app folder, with the migration role (DATABASE_URL):
   migrate plan                             migrations not applied yet (core + app)
   migrate apply [--dry-run]                apply them (advisory lock, checksums)
+  migrate meta [--dir <d>,…] [--from <v> --to <v>] [--write [--since <v> | --from-tags]]
+                                           no database: each migration folder's migrations.meta.json (since, reversible, sha256).
+                                           Checks every file is listed, released files are unchanged, versions follow file order, an
+                                           irreversible file not released yet has an owner-approved plan. --from/--to lists the files an
+                                           upgrade runs and which are irreversible. --write adds new files (version from --since or the
+                                           release tags) and never rewrites a released entry. Default folders: the core's. Exit 1 on a problem.
   module install [--dry-run]               record the app's modules (order, code hash, lifecycle hooks)
   module uninstall <key…> [--dry-run]      soft uninstall: data and schema stay
   instance export <file.dump>              dump this app's database + <file>.manifest.json (release artifact, schema, row counts)
@@ -502,6 +510,37 @@ function releaseCheckCmd(pos, flags, env, cwd) {
   return report;
 }
 
+// ── migrate meta — [2026-12-17 09:22 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-07b ──
+const META_USAGE = 'bizcity migrate meta [--dir <folder>,…] [--from 0.9.3 --to 0.9.5] [--write [--since 0.9.5 | --from-tags]]';
+function migrationDirs(flags, env, cwd) {
+  if (typeof flags.dir === 'string') return flags.dir.split(',').filter(Boolean).map((d) => path.resolve(cwd, d));
+  const coreDir = findCoreDir(flags, env, cwd);
+  if (!coreDir) throw usage('no migration folder: pass --dir, or run in an open-silk checkout', META_USAGE);
+  return CORE_MIGRATION_DIRS.map((d) => path.join(coreDir, d));
+}
+const releasedOf = (dir) => { const tags = stableTags(dir); return { tags, released: tags === null ? undefined : latestRelease(tags) }; };
+const bareVersion = (v) => (typeof v === 'string' ? v.replace(/^v/, '') : v);
+function metaWrite(dirs, flags) {
+  const results = dirs.map((d) => { const r = releasedOf(d); return { kind: 'write', ...writeMigrationMeta(d, { since: bareVersion(flags.since), fromTags: flags['from-tags'] === true, released: r.released ?? null, tags: r.tags }) }; });
+  if (results.some((r) => !r.written)) throw usage(renderMigrationMeta({ results }), META_USAGE);
+  return results;
+}
+function metaRange(dirs, flags) {
+  if (flags.from === undefined && flags.to === undefined) return [];
+  if (typeof flags.from !== 'string' || typeof flags.to !== 'string') throw usage('--from and --to go together', META_USAGE);
+  return dirs.map((d) => ({ kind: 'range', from: bareVersion(flags.from), to: bareVersion(flags.to), ...migrationRange(d, bareVersion(flags.from), bareVersion(flags.to)) }));
+}
+function migrateMetaCmd(pos, flags, env, cwd) {
+  if (pos.length) throw usage('migrate meta takes no arguments', META_USAGE);
+  const dirs = migrationDirs(flags, env, cwd);
+  const written = flags.write === true ? metaWrite(dirs, flags) : [];
+  const checks = dirs.map((d) => ({ kind: 'check', ...checkMigrationMeta(d, { released: releasedOf(d).released }) }));
+  const data = { results: [...written, ...checks, ...metaRange(dirs, flags)] };
+  const bad = checks.reduce((n, r) => n + r.errors.length, 0);
+  if (bad) throw new CliError('UIU_MIGRATION_META_INVALID', `${bad} migration metadata problem(s)\n${renderMigrationMeta(data)}`, { remedy: 'fix the files listed above; a released migration is never edited — add a new one', details: data });
+  return data;
+}
+
 // ── phase close-check — [2026-12-16 01:24 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05b ──
 const readJsonOrNull = (file) => { try { return JSON.parse(readFileSync(file, 'utf8')); } catch { return null; } };
 const parseOrNull = (text) => { try { return JSON.parse(text); } catch { return null; } };
@@ -575,6 +614,7 @@ const RENDER = {
   'upgrade rollback': (data) => renderApply(data),
   'tool list': (data) => renderTool(data),
   'release check': (data) => renderRelease(data),
+  'migrate meta': (data) => renderMigrationMeta(data),
   'phase close-check': (data) => renderClosure(data),
   'phase scoreboard': (data) => renderScoreboard(data),
   'tool run': (data) => renderTool(data),
@@ -613,6 +653,7 @@ const LOCAL_HANDLERS = {
   'upgrade rollback': (rest, flags, env, cwd) => upgradeRollbackCmd(rest, flags, env, cwd),
   'tool list': (rest, flags, env, cwd) => toolListCmd(rest, flags, env, cwd),
   'release check': (rest, flags, env, cwd) => releaseCheckCmd(rest, flags, env, cwd),
+  'migrate meta': (rest, flags, env, cwd) => migrateMetaCmd(rest, flags, env, cwd),
   'phase close-check': (rest, flags, env, cwd) => phaseCloseCmd(rest, flags, env, cwd),
   'phase scoreboard': (rest, flags, env, cwd) => phaseScoreboardCmd(rest, flags, env, cwd),
   'tool run': (rest, flags, env, cwd) => toolRunCmd(rest, flags, env, cwd),
