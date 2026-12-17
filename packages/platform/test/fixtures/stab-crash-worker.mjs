@@ -35,6 +35,8 @@ if (mode === 'emit') {
     id: 'stab.rc02', module: 'stab', on: ['stab.rc02.da-tao'], retry: { maxAttempts: 20, baseDelayMs: 0, maxDelayMs: 0 },
     async handle(ctx, e) {
       await sql`INSERT INTO stab_crash_effects (event_id, pid) VALUES (${e.id}::uuid, ${process.pid})`.execute(mutant ? db : ctx.tx);
+      // [2026-12-17 10:02 AM Johnny Chu - Chu Hoàng Anh] STAB-P2 RC-02 (L-212) — đột biến báo hiệu ứng đã tự commit: ca âm giết đúng lúc giao dịch giao việc còn mở
+      if (mutant) out(`EFFECT ${e.id}`);
       await sleep(5 + Math.floor(r() * 30));
     },
   })]);
@@ -52,6 +54,8 @@ if (mode === 'emit') {
         await sql`INSERT INTO stab_rs03_claims (event_id, pid) VALUES (${e.id}::uuid, ${process.pid}) ON CONFLICT (event_id) DO NOTHING`.execute(db);
         const owner = (await sql`SELECT pid FROM stab_rs03_claims WHERE event_id = ${e.id}::uuid`.execute(db)).rows[0]?.pid;
         if (owner !== process.pid) throw new Error('stab-rs03 đã có tiến trình khác nhận');
+        // [2026-12-17 09:42 AM Johnny Chu - Chu Hoàng Anh] STAB-P2 RS-03 (L-212) — báo đã giữ dấu: ca âm giết đúng lúc này, không trông vào lịch giết theo seed (dưới tải lịch đó có thể trượt cả 12 lần)
+        out(`CLAIM ${e.id}`);
         await sleep(30 + Math.floor(r() * 50)); // đột biến giữ dấu trong lúc làm việc dài
       }
       await sql`INSERT INTO stab_rs03_effects (event_id, pid) VALUES (${e.id}::uuid, ${process.pid})`.execute(ctx.tx);

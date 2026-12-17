@@ -45,11 +45,13 @@ function spawnWorker(env) {
   children.add(child); let out = '';
   child.stdout.on('data', (b) => { out += b; }); child.stderr.on('data', (b) => { out += b; });
   const exited = new Promise((ok) => child.on('exit', (code, sig) => { children.delete(child); ok({ code, sig }); }));
+  // [2026-12-17 09:42 AM Johnny Chu - Chu Hoàng Anh] STAB-P2 RS-03 (L-212) — chờ một dòng ra của con (vd CLAIM của đột biến), có hạn
+  const saw = async (word, ms) => { const t0 = Date.now(); while (!out.includes(word)) { if (Date.now() - t0 > ms) return false; await sleep(5); } return true; };
   const ready = (async () => { const t0 = Date.now(); while (!out.includes('READY')) { if (Date.now() - t0 > 30_000) throw new Error(`worker không READY: ${out.slice(-300)}`); await sleep(10); } })();
-  return { child, exited, ready };
+  return { child, exited, ready, saw };
 }
 
-async function propertyRS03({ seed, events, kills: maxKills, mutant = false, recoveryMs = 20_000 }) {
+async function propertyRS03({ seed, events, kills: maxKills, mutant = false, recoveryMs = 20_000, killOnClaim = false }) {
   const r = rng(seed); const tag = `rs03-${seed}-${mutant ? 'm' : 's'}`; const evs = [];
   for (let i = 0; i < events; i++) {
     const poison = r() < 0.15;
@@ -60,10 +62,12 @@ async function propertyRS03({ seed, events, kills: maxKills, mutant = false, rec
   const prober = (async () => { while (probe.on) { const t0 = Date.now(); try { await sql`SELECT 1`.execute(db); } catch { probe.fail++; } probe.n++; probe.maxMs = Math.max(probe.maxMs, Date.now() - t0); await sleep(50); } })();
   const mu = mutant ? '1' : '0';
   const B = spawnWorker({ STAB_SEED: String(seed * 7), STAB_MUTANT: mu }); await B.ready; const bPid = B.child.pid;
-  let kills = 0;
+  let kills = 0; let claimedKills = 0;
   while (kills < maxKills) {
     const A = spawnWorker({ STAB_SEED: String(seed + kills), STAB_MUTANT: mu }); await A.ready;
-    await sleep(int(r, 20, 250)); A.child.kill('SIGKILL'); await A.exited; kills++;
+    // [2026-12-17 09:42 AM Johnny Chu - Chu Hoàng Anh] STAB-P2 RS-03 (L-212) — killOnClaim: giết ngay khi A giữ dấu (nếu A kịp nhận trong 5 s), đếm số lần giết trúng
+    if (killOnClaim) { if (await A.saw('CLAIM', 5000)) claimedKills++; } else await sleep(int(r, 20, 250));
+    A.child.kill('SIGKILL'); await A.exited; kills++;
   }
   const lastKill = Date.now();
   const pending = async () => Number((await c.query("SELECT count(*) n FROM event_deliveries d JOIN event_outbox o ON o.id = d.event_id WHERE d.consumer = 'stab.rs03' AND o.data->>'tag' = $1 AND d.status NOT IN ('done', 'dead')", [tag])).rows[0].n);
@@ -82,7 +86,7 @@ async function propertyRS03({ seed, events, kills: maxKills, mutant = false, rec
   }
   if (bad.length) problems.push(`${bad.length} sự kiện sai kết cục`);
   const byA = Number((await c.query('SELECT count(*) n FROM stab_rs03_effects WHERE pid <> $1', [bPid])).rows[0].n);
-  return problems.length ? { counterexample: { seed, kills, recoveryMs: recovery, probe, problems, sample: bad.slice(0, 3), replay: `STAB_SEED=${seed}` }, kills, probe } : { counterexample: null, kills, probe, byA, poison: evs.filter((e) => e.poison).length };
+  return problems.length ? { counterexample: { seed, kills, claimedKills, recoveryMs: recovery, probe, problems, sample: bad.slice(0, 3), replay: `STAB_SEED=${seed}` }, kills, claimedKills, probe } : { counterexample: null, kills, claimedKills, probe, byA, poison: evs.filter((e) => e.poison).length };
 }
 
 test('STAB RS-03 positive: 4 sự kiện, A bị giết một lần, B chạy tiếp ⇒ xong đúng một lần, API không gián đoạn', { skip, timeout: 120_000 }, async () => {
@@ -97,6 +101,8 @@ test(`STAB RS-03 systematic: 30 sự kiện (có sự kiện độc), A bị gi�
 });
 
 test('STAB RS-03 negative: (60 sự kiện, 12 lần giết) đột biến đánh dấu "đã nhận" bằng kết nối tự commit ⇒ bản bị giết để lại dấu, sự kiện thường bị bỏ — thuộc tính bắt được', { skip, timeout: 240_000 }, async () => {
-  const res = await propertyRS03({ seed: SEED + 1, events: 60, kills: 12, mutant: true });
+  // [2026-12-17 09:42 AM Johnny Chu - Chu Hoàng Anh] STAB-P2 RS-03 (L-212) — lượt 4 worker (Adaptive Test Memory benchmark 2026-12-17) trượt: không lần giết nào trúng lúc A giữ dấu ⇒ giết theo tín hiệu CLAIM
+  const res = await propertyRS03({ seed: SEED + 1, events: 60, kills: 12, mutant: true, killOnClaim: true });
+  assert.ok(res.claimedKills >= 1, `phép thử rỗng: không lần giết nào trúng lúc A giữ dấu (${res.claimedKills}/${res.kills})`);
   assert.ok(res.counterexample && res.counterexample.sample.some((x) => !x.poison && x.effects === 0 && x.status === 'dead'), `phải bắt đúng lý do (sự kiện thường bị bỏ): ${JSON.stringify(res.counterexample)}`);
 });
