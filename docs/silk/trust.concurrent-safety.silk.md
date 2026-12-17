@@ -9,7 +9,7 @@ keywords: [TS-02, đồng thời, tranh chấp, khoá dòng, chuyển trạng th
 version: 0.1.0
 language: vi
 repo: hoanganh8389/open-silk
-commit: 41f0416b16fda1957314acb66996869fd73d473e
+commit: 9662665b7e1b63114aad17f01417153b5bc95fb9
 updated: 2026-12-17
 origin: retrospective
 spec: proposed
@@ -47,7 +47,7 @@ thao tác đồng thời giữ bất biến và chuyển trạng thái hợp l�
 
 ## Cảnh báo
 
-- Không có giới hạn đã khai trong catalog.
+- Lỗi đã gặp `docs/LOI-DA-GAP.md#L-212` (KG · P2, đã sửa)
 - Kết quả PASS của verifier chỉ đúng trong phạm vi ở trên; không suy rộng, không chuyển sang repo khác. Độ trưởng thành và health đọc ở docs/trust/STABILITY-MATURITY.md (máy sinh), không ghi ở đây.
 
 ## Tests

@@ -9,7 +9,7 @@ keywords: [TS-01, giao dịch, rollback, huỷ, nửa vời, atomicity, transact
 version: 0.1.0
 language: vi
 repo: hoanganh8389/open-silk
-commit: 41f0416b16fda1957314acb66996869fd73d473e
+commit: 9662665b7e1b63114aad17f01417153b5bc95fb9
 updated: 2026-12-17
 origin: retrospective
 spec: proposed
