@@ -9,7 +9,7 @@ keywords: [DI-03, ràng buộc, bất biến dữ liệu, tổng dòng, số ch�
 version: 0.1.0
 language: vi
 repo: hoanganh8389/open-silk
-commit: 0cf7d1d5c8cbbc4e08474ceed52d0aaef4e1cb29
+commit: aa5f43cb85bb9485593cbe337f1b38b2c47d56e9
 updated: 2026-12-17
 origin: retrospective
 spec: proposed
@@ -49,6 +49,7 @@ dữ liệu nhận vào thoả ràng buộc, quan hệ và bất biến đã kha
 
 - Chỉ tiền 0 chữ số lẻ, số tới 10^12; chưa sinh tiền nhiều chữ số lẻ / ngoại tệ
 - Dòng âm hợp lệ theo R-MONEY-11 (giảm giá); oracle ban đầu sai ở điểm này và đã sửa theo hợp đồng
+- Lỗi đã gặp `docs/LOI-DA-GAP.md#L-212` (KG · P2, đã sửa)
 - Kết quả PASS của verifier chỉ đúng trong phạm vi ở trên; không suy rộng, không chuyển sang repo khác. Độ trưởng thành và health đọc ở docs/trust/STABILITY-MATURITY.md (máy sinh), không ghi ở đây.
 
 ## Tests

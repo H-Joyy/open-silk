@@ -9,7 +9,7 @@ keywords: [RL-01, phát hành, chữ ký, digest, artifact, release signature, t
 version: 0.1.0
 language: vi
 repo: hoanganh8389/open-silk
-commit: 0cf7d1d5c8cbbc4e08474ceed52d0aaef4e1cb29
+commit: aa5f43cb85bb9485593cbe337f1b38b2c47d56e9
 updated: 2026-12-17
 origin: retrospective
 spec: proposed

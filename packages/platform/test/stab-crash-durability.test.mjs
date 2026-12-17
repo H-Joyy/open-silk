@@ -84,23 +84,26 @@ test('STAB DI-01 negative: đột biến ACK trước commit ⇒ có ACK không 
 });
 
 // ── RC-02 ────────────────────────────────────────────────────────────────────
-async function propertyRC02({ seed, events, mutant = false, deadlineMs = 60_000 }) {
+async function propertyRC02({ seed, events, mutant = false, deadlineMs = 60_000, killOnEffect = false }) {
   const r = rng(seed); const tag = `rc02-${seed}-${mutant ? 'm' : 's'}`; const ids = [];
   for (let i = 0; i < events; i++) ids.push(await db.transaction().execute((trx) => emitEvent(trx, { tenantId: t, type: 'stab.rc02.da-tao', subject: `stab.rc02:${tag}:${i % 4}`, source: 'stab', data: { tag, i }, actor: { kind: 'system', id: 'stab' } })));
-  const t0 = Date.now(); let kills = 0;
+  const t0 = Date.now(); let kills = 0; let effectKills = 0;
   const pending = async () => Number((await c.query("SELECT count(*) n FROM event_deliveries d JOIN event_outbox o ON o.id = d.event_id WHERE d.consumer = 'stab.rc02' AND o.data->>'tag' = $1 AND d.status <> 'done'", [tag])).rows[0].n);
   while (await pending() && Date.now() - t0 < deadlineMs) {
     const w = spawnWorker({ STAB_MODE: 'dispatch', STAB_SEED: String(seed + kills), STAB_MUTANT: mutant ? '1' : '0' });
     await w.ready;
     // Phần lớn các bản bị giết sau 20–250 ms; cứ vài bản để chạy lâu hơn để chắc chắn tiến được.
-    await sleep(kills % 4 === 3 ? 1500 : int(r, 20, 250)); w.child.kill('SIGKILL'); await w.exited; kills++;
+    // [2026-12-17 10:02 AM Johnny Chu - Chu Hoàng Anh] STAB-P2 RC-02 (L-212) — killOnEffect: bản đầu và cứ hai bản một bị giết ngay khi đột biến báo EFFECT (giữa handler); còn lại chạy lâu để tiến được
+    const waitEffect = async (ms) => { const s = Date.now(); while (!w.out().includes('EFFECT')) { if (Date.now() - s > ms) return false; await sleep(2); } return true; };
+    if (killOnEffect && kills % 2 === 0) { if (await waitEffect(5000)) effectKills++; } else await sleep(kills % 4 === 3 ? 1500 : int(r, 20, 250));
+    w.child.kill('SIGKILL'); await w.exited; kills++;
   }
   for (const id of ids) {
     const eff = Number((await c.query('SELECT count(*) n FROM stab_crash_effects WHERE event_id = $1::uuid', [id])).rows[0].n);
     const st = (await c.query("SELECT status FROM event_deliveries WHERE consumer = 'stab.rc02' AND event_id = $1::uuid", [id])).rows.map((x) => x.status).join();
-    if (eff !== 1 || st !== 'done') return { counterexample: { seed, event: id, effects: eff, status: st, kills, elapsedMs: Date.now() - t0, replay: `STAB_SEED=${seed}` }, kills };
+    if (eff !== 1 || st !== 'done') return { counterexample: { seed, event: id, effects: eff, status: st, kills, elapsedMs: Date.now() - t0, replay: `STAB_SEED=${seed}` }, kills, effectKills };
   }
-  return { counterexample: null, kills };
+  return { counterexample: null, kills, effectKills };
 }
 
 test('STAB RC-02 positive: một sự kiện, dispatcher bị giết rồi bản mới lên ⇒ xong đúng một lần', { skip, timeout: 120_000 }, async () => {
@@ -115,6 +118,8 @@ test(`STAB RC-02 systematic: 24 sự kiện, dispatcher bị giết lặp ở th
 });
 
 test('STAB RC-02 negative: đột biến ghi hiệu ứng bằng kết nối tự commit ⇒ giết giữa handler gây trùng, thuộc tính bắt được', { skip, timeout: 180_000 }, async () => {
-  const res = await propertyRC02({ seed: SEED + 1, events: 24, mutant: true });
+  // [2026-12-17 10:02 AM Johnny Chu - Chu Hoàng Anh] STAB-P2 RC-02 (L-212) — lượt 4 worker (benchmark Adaptive Test Memory 2026-12-17) trượt: không lần giết nào rơi vào cửa sổ 5–35 ms ⇒ giết theo tín hiệu EFFECT
+  const res = await propertyRC02({ seed: SEED + 1, events: 24, mutant: true, killOnEffect: true });
+  assert.ok(res.effectKills >= 1, `phép thử rỗng: không lần giết nào trúng giữa handler (${res.effectKills}/${res.kills})`);
   assert.ok(res.counterexample && res.counterexample.effects > 1, `phải bắt đúng lý do (trùng): ${JSON.stringify(res.counterexample)}`);
 });

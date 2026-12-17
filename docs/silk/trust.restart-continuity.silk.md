@@ -9,7 +9,7 @@ keywords: [RC-02, khởi động lại, mất việc, outbox, restart, durable j
 version: 0.1.0
 language: vi
 repo: hoanganh8389/open-silk
-commit: 0cf7d1d5c8cbbc4e08474ceed52d0aaef4e1cb29
+commit: aa5f43cb85bb9485593cbe337f1b38b2c47d56e9
 updated: 2026-12-17
 origin: retrospective
 spec: proposed
@@ -49,6 +49,7 @@ khởi động lại không mất việc bền vững trong failure model đã k
 
 - Hiệu ứng ngoài CSDL (HTTP, tin nhắn) vẫn là ít nhất một lần — ngoài phạm vi (docs/uar/50)
 - Lỗi đã gặp `docs/LOI-DA-GAP.md#L-211` (KG · P2, đã sửa)
+- Lỗi đã gặp `docs/LOI-DA-GAP.md#L-212` (KG · P2, đã sửa)
 - Kết quả PASS của verifier chỉ đúng trong phạm vi ở trên; không suy rộng, không chuyển sang repo khác. Độ trưởng thành và health đọc ở docs/trust/STABILITY-MATURITY.md (máy sinh), không ghi ở đây.
 
 ## Tests
