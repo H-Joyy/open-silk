@@ -16,6 +16,8 @@ export interface BatchResult {
   source: SourceState;
   files: FileOutcome[] | null;
   duration_ms: number;
+  // [2026-12-17 09:19 AM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-1 — lúc mẻ xong, tính từ đầu lượt: đo thời gian tới lỗi đầu tiên */
+  ended_ms?: number;
   evidenceError?: string;
   cleanupError?: string;
 }
