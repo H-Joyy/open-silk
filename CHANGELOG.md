@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-17 09:25 AM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-1 -->
+- **@bizcity/testing (additive, opt-in):** `bizcity-test plan|run --prioritize` runs first the test files that the repository's Trust Silks name (`docs/silk/*.silk.md`, `kind: trust`), files linked to known failures before the others. Scope is unchanged: every planned file still runs and `PASS (full)` keeps its meaning. `plan.json` records which Silk (id, version, commit, digest) moved which file; a retry whose order differs from the original run is refused. Every run now records `ended_ms` per batch and, when a batch fails, the metric `first_failure_ms`. No cache and no test selection yet (Adaptive Test Memory step a).
+
 <!-- [2026-12-17 12:10 AM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-09b -->
 - **CLI (additive):** `bizcity upgrade apply --plan <f> --receipt <file>` writes an apply receipt outside the app: app, plan commit, plan digest, status, files written, digest. `phase scoreboard --apply-receipt <file>` (repeatable) ⇒ **Idempotency**: every applied plan needs a second apply of the same plan that is ALREADY_APPLIED with 0 files written. A missing repeat gives UNKNOWN; a repeat that still writes is measured as not idempotent. Edited receipts are rejected.
 

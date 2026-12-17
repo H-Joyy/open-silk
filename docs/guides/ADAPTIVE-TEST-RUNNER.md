@@ -54,6 +54,22 @@ Adopt it in this order: compare the case count with your own command; get a gree
 
 The number of workers is capped by CPUs, free memory and free database connections; the run says when it lowers your request.
 
+### Run the risky files first
+
+<!-- [2026-12-17 09:25 AM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-1 -->
+
+```bash
+npx bizcity-test plan --prioritize        # shows which files move forward and why
+npx bizcity-test run --prioritize
+```
+
+`--prioritize` reads the Trust Silks of your repository (`docs/silk/*.silk.md` with `kind: trust`). A test file a Silk names moves forward; a Silk that links known failures (`Lỗi đã gặp`) moves it further. Files no Silk names keep their order after them. Nothing is skipped: the run is still full, and the result means the same as without the flag. A failure only shows up sooner (metric `first_failure_ms`).
+
+The plan records the id, version, commit and digest of every Silk it used, so you can trace why a file ran first. Change a Silk and the order changes. A retry must use the same order as the run it retries. Only your own repository's Silks count: a Silk that names another app's file does not move anything here.
+
+<!-- [2026-12-17 09:59 AM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-1 — đo thật, không tuyên bố tiết kiệm -->
+Measured once on Open Silk's own `packages/platform` suite (204 files, 4 workers, local Postgres, same commit): with a fake regression that removes the permission check, 39 of the 40 newly failing files were the same in both orders (the 40th differed: one flaky verifier per run, see LOI-DA-GAP L-212) and both runs took about 605 s; the first failure came after 11.6 s without the flag and 9.8 s with it. That regression breaks a file that already sorts first by name, so this run does not show what prioritising is worth. No saving is claimed yet.
+
 ## 5. Read the result
 
 Only `PASS (full)` means every planned file ran, from a clean commit.
