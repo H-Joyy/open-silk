@@ -56,7 +56,9 @@ const VALUE_FLAGS = new Set(['--dir', '--keep', '--prefix', '--admin-url', '--ap
   '--title', '--intent', '--rule', '--keywords', '--related', '--distinct-from', '--language', '--repo-name', '--origin',
   '--task', '--target', '--query', '--decision', '--ids', '--pr', '--contributor', '--attribution', '--mode', '--runs', '--compare', '--required-skipped', '--review', '--manual', '--body', '--rules-used', '--changed-reason', '--profile', '--agent',
   // [2026-12-18 09:55 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05c SCG-7 — silk.shadow --business-path (trước đây parser coi là công tắc ⇒ luôn bị từ chối)
-  '--business-path']);
+  '--business-path',
+  // [2026-12-18 10:07 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05c SCG-7 — silk.gate --pr-body, intake.start --assets (0.9.6: parser bỏ giá trị ⇒ "unexpected argument")
+  '--pr-body', '--assets']);
 const MULTI_FLAGS = new Set(['--param', '--rule', '--plan', '--tool-receipt', '--app-ledger', '--apply-receipt', '--business-path']);
 // [2026-12-18 09:55 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05c SCG-7 — một giá trị là chuỗi (intake.report --contributor, migrate meta --from); lặp lại ⇒ danh sách (silk.new ghi công nhiều người, nhiều nguồn)
 const LIST_WHEN_REPEATED = new Set(['--contributor', '--from']); // lặp được: --param a=1 --param b=2 ⇒ ['a=1', 'b=2']

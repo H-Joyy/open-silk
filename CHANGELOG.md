@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-18 10:07 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05c SCG-7 — cờ --pr-body / --assets -->
+- **CLI (fix):** `bizcity tool run silk.gate --pr-body <file>` and `tool run intake.start --assets <…>` no longer fail with "unexpected argument(s)" (0.9.6: the parser did not know these value flags). A test now checks that every value flag in the tool allowlist is a value flag of the parser.
+
 <!-- [2026-12-18 09:05 PM Johnny Chu - Chu Hoàng Anh] STAB RS-01 / PS-01 -->
 - **Trust:** RS-01 (heap / RSS) and PS-01 (latency / errors) have verifiers that read the owner-approved budgets (Q-STAB-1/2 A) and run the golden module in a separate process. Positive and systematic cases count only on the linux-ref machine (a container limited to 2 CPU + 4 GiB with Postgres inside, `sh tools/stab-linux-ref.sh`); elsewhere they are skipped, so the property is BLOCKED, never PASS. Mutants (kept ~4 KB heap per round, 10 % slow rounds, one failing round) are caught on any machine. PS-03 (queue / retry / drain after a dispatcher is killed and restarted) gets the same treatment (Q-STAB-3 A). Fixed L-214: a `skip: null` option made node:test report a case that ran as SKIP. `stability-maturity --only=ID,…` runs a few properties and merges them into the existing evidence, recording machine and commit.
 
