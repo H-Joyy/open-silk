@@ -81,7 +81,7 @@ PS-01 vượt SLO trên linux-ref (ca dương p95 65,3 ms, một biến thể sy
 | Q-STAB-1 | RS-01 | PASS (linux-ref, 5 seed) | #810 |
 | Q-STAB-2 | PS-01 | FAIL — chủ giữ SLO, PERF-PS01 | #810 |
 | Q-STAB-3 | PS-03 | PASS (linux-ref, đo trước khi chốt) | #810 |
-| Q-STAB-4 | BC-03 | verifier đã có; kết quả ở STABILITY-MATURITY.md | PR BC-03 |
+| Q-STAB-4 | BC-03 | PASS (v0.9.6 + v0.9.5, 5 seed) | #812 |
 
 ## Máy linux-ref <!-- [2026-12-18 09:05 PM Johnny Chu - Chu Hoàng Anh] STAB RS-01 / PS-01 -->
 
