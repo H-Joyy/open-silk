@@ -88,6 +88,22 @@ A changed file that is not a test file and that no Silk names is listed as `unma
 
 Tried once on Open Silk itself (`packages/platform`, changes since the merge of #783): 73 changed files, 32 test files proposed, 172 deferred, and the proposal was not confident, because 38 changed files (`README.md`, `CHANGELOG.md`, `package.json`, CLI files) are named by no Silk. The Silk regeneration commit also rewrites every Trust Silk, so every file a Silk names counts as affected. Both make the proposal larger, never smaller.
 
+<!-- [2026-12-18 01:49 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-3 -->
+
+Two things keep the proposal honest without making it larger than needed:
+
+- **A Silk that was only re-pinned** (its text is the same except the `commit:` line, as after the Silk regeneration commit) does not count as changed. It is listed under `pin_only`.
+- **`shadowIgnore`** in `bizcity.test.json` lists repo-relative paths that cannot break a test, each with a reason: a folder (`docs/guides/`), a suffix (`*.md`) or one file (`CITATION.cff`). Changed files that match are listed under `ignored` instead of `unmapped`. Code, `package.json`, lockfiles, `.json`/`.yaml`/`.sql` files, the Silk folder and the test roots are refused: they can change a result. A Silk that really changed still counts, even when `*.md` is ignored.
+
+```json
+"shadowIgnore": [
+  { "path": "*.md", "reason": "prose; Trust Silks are read before this list" },
+  { "path": "CITATION.cff", "reason": "citation metadata" }
+]
+```
+
+On the same Open Silk change as above, with `*.md` and `CITATION.cff` ignored: 25 Silks were only re-pinned, so the proposal went from 32 files to 14. It was still not confident, because `package.json` files and evidence JSON changed, and those can affect a test.
+
 ## 5. Read the result
 
 Only `PASS (full)` means every planned file ran, from a clean commit.

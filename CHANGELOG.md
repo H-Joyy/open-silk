@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-18 01:49 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-3 -->
+- **@bizcity/testing (additive):** `bizcity.test.json` takes `shadowIgnore` (`{ path, reason }`: `dir/`, `*.ext` or one file) for paths that cannot break a test; `--shadow-since` lists them as `ignored` instead of `unmapped`. Code, package files, lockfiles, data files, the Silk folder and test roots are refused. A Trust Silk whose text changed only in its `commit:` line counts as re-pinned (`pin_only`), not changed. Still nothing is skipped.
+
 <!-- [2026-12-18 01:33 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-2 -->
 - **@bizcity/testing (additive, opt-in):** `bizcity-test plan|run --shadow-since REF` records which test files the repository's Trust Silks would pick for the change since REF (the file changed, a Silk names it with a changed file, or the Silk changed) and which they would defer. The run still runs every file and reports `shadow_impacted`, `shadow_deferred` and `shadow_missed` (failing files the proposal would have deferred). Changed files no Silk names are listed as `unmapped` and the proposal is marked not confident. Nothing is skipped (Adaptive Test Memory step b).
 
