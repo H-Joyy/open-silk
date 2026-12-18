@@ -22,6 +22,9 @@ const CAU_HINH = [
   ['không đọc danh sách', { listEvery: 1e9 }],
   ['không đọc lại', { getEvery: 1e9 }],
   ['không có dòng sẵn', { seedRows: 0 }],
+  // [2026-12-18 10:44 PM Johnny Chu - Chu Hoàng Anh] PERF-PS01 — ANALYZE ngay sau khi nạp dòng sẵn: tách phần chậm do thống kê bảng cũ (do-ps01-plan.mjs) khỏi phần chậm thật.
+  ['hồ sơ đã duyệt + ANALYZE sau nạp', { analyze: true }],
+  ['hồ sơ đã duyệt (lặp lại)', {}],
 ];
 const f = (x) => (x == null ? '—' : x.toFixed(1).replace('.', ','));
 console.log(`PS-01 phân rã · ${B.rounds} lượt · Node ${process.version} · ${process.platform} · máy ${process.env.STAB_MACHINE ?? 'không khai'}\n`);
@@ -29,7 +32,9 @@ console.log('| Cấu hình | p50 | p95 | p99 | p95 tạo | p95 đọc lại | p9
 console.log('|---|---|---|---|---|---|---|---|---|');
 for (const [i, [ten, doi]] of CAU_HINH.entries()) {
   const h = { ...HO_SO, ...doi };
-  const r = chayTai({ tenant: await donViTai(url, `ps01d${i}`, h.seedRows), rounds: h.rounds, warmup: 100, concurrency: h.concurrency, heapPoints: 1, seed: 20261218 + i, getEvery: h.getEvery, listEvery: h.listEvery, mutant: null, split: true });
+  const tenant = await donViTai(url, `ps01d${i}`, h.seedRows);
+  if (h.analyze) { const c = new pg.Client({ connectionString: url }); await c.connect(); try { await c.query('ANALYZE golden_nhom_khach'); } finally { await c.end(); } }
+  const r = chayTai({ tenant, rounds: h.rounds, warmup: 100, concurrency: h.concurrency, heapPoints: 1, seed: 20261218 + i, getEvery: h.getEvery, listEvery: h.listEvery, mutant: null, split: true });
   const b = r.buocMs;
   console.log(`| ${ten} | ${f(phanVi(r.ms, 50))} | ${f(phanVi(r.ms, 95))} | ${f(phanVi(r.ms, 99))} | ${f(phanVi(b.create, 95))} | ${f(phanVi(b.get, 95))} | ${f(phanVi(b.list, 95))} | ${r.poolChoMax} / ${r.poolMax} | ${r.errors} |`);
 }
