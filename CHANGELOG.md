@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-19 01:39 AM Võ Hoàng] PHASE-008 VFER-018 (đóng góp) -->
+- **Errors (i18n):** every core and MCP error code now has an English message and hint (`ErrorSpec.message_en`, `hint_en`; optional per R-ERR-10), and `@bizcity/contracts` exports `errorText(code, lang)` (VFER-018). `en…` returns the English text, falling back to Vietnamese when it is missing; other languages return Vietnamese; an unknown code returns `undefined` so the caller keeps the server's message. HTTP error responses are unchanged (`error.message` stays Vietnamese); the web picks the text by `error.code`. The English accounting wording still needs review by a qualified person (Q-I18N-5).
+
 <!-- [2026-12-19 01:09 AM Võ Hoàng] PHASE-008 VFER-019 (đóng góp) -->
 - **Module SDK (i18n):** a module declares its UI text in `defineModule({ messages: { vi, en } })` (VFER-019). The catalog is checked first (new `messageErrors`, split out of `defineMessages`; a bad catalog stops the module from loading and registers nothing) and then registered under the module key as namespace, so `core.i18n.catalog` serves it to the web and `labelKey: '<key>:…'` (VFER-014) resolves. The SDK re-exports `defineMessages`, `isMessageId`, `messageErrors`; `WebMenuItem` takes an optional `labelKey` that must belong to the module's namespace.
 
