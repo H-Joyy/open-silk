@@ -52,6 +52,19 @@ const params = (s: string): string[] => [...new Set([...s.matchAll(PARAM_RE)].ma
  * @bizcity-role UIX GRD
  */
 export function defineMessages(ns: string, cat: { vi: Catalog } & Partial<Record<Locale, Catalog>>): void {
+  const bad = messageErrors(ns, cat); // [2026-12-19 01:09 AM Võ Hoàng] PHASE-008 VFER-019 — tách phần kiểm để defineModule kiểm trước khi đăng ký (đóng góp)
+  if (bad.length) throw new Error(`defineMessages ${ns}: ${bad.join('; ')}`);
+  const cur = catalogs.get(ns) ?? {};
+  for (const loc of LOCALES) if (cat[loc]) cur[loc] = { ...(cur[loc] ?? {}), ...cat[loc] };
+  catalogs.set(ns, cur);
+}
+
+/**
+ * Problems with a message catalog (empty = valid): namespace shape, missing Vietnamese source, unsupported locale, bad key, empty text,
+ * a translation key absent from Vietnamese, or translation params that differ from the Vietnamese source. Registers nothing.
+ * @bizcity-role GRD UIX
+ */
+export function messageErrors(ns: string, cat: Partial<Record<Locale, Catalog>>): string[] {
   const bad: string[] = [];
   if (!NS_RE.test(ns)) bad.push(`vùng tên "${ns}" sai khuôn`);
   if (!cat.vi || typeof cat.vi !== 'object') bad.push('thiếu bản tiếng Việt (ngôn ngữ nguồn)');
@@ -67,10 +80,7 @@ export function defineMessages(ns: string, cat: { vi: Catalog } & Partial<Record
       }
     }
   }
-  if (bad.length) throw new Error(`defineMessages ${ns}: ${bad.join('; ')}`);
-  const cur = catalogs.get(ns) ?? {};
-  for (const loc of LOCALES) if (cat[loc]) cur[loc] = { ...(cur[loc] ?? {}), ...cat[loc] };
-  catalogs.set(ns, cur);
+  return bad;
 }
 
 /**
