@@ -9,7 +9,7 @@ keywords: [PS-03, hàng đợi, tồn đọng, thử lại, backlog, queue depth
 version: 0.1.0
 language: vi
 repo: hoanganh8389/open-silk
-commit: d304529dd8df236dfd936d3191cba28a6e9332a3
+commit: 89f8bd6310b682922f7259fb988cc7e88a9952dd
 updated: 2026-12-18
 origin: retrospective
 spec: proposed
@@ -47,7 +47,7 @@ hàng đợi, thử lại và tài nguyên trong giới hạn; tồn đọng x�
 
 ## Cảnh báo
 
-- BLOCKED: chưa có ngân sách độ sâu hàng đợi / tỉ lệ thử lại / hạn xả tồn đọng đã duyệt; phần "việc bền vững xử lý sau phục hồi" đã có ở RC-02 / RS-03 — cần: chủ duyệt ngân sách hàng đợi + hạn xả theo tải; hồ sơ tải + ngắt (thời lượng ngắt, tốc độ phát) chuẩn (từ 2026-12-16)
+- BLOCKED: ngân sách đã duyệt (Q-STAB-3 A, 2026-12-18) nhưng phương án A yêu cầu một lượt đo trước khi chốt; chưa đo lần nào, chưa có verifier — cần: một lượt đo hạn xả / tỉ lệ thử lại / độ sâu hàng đợi theo hồ sơ đã duyệt; verifier stab-ps03 dùng lại cách ngắt của RS-03 / RC-02 (từ 2026-12-18)
 - Kết quả PASS của verifier chỉ đúng trong phạm vi ở trên; không suy rộng, không chuyển sang repo khác. Độ trưởng thành và health đọc ở docs/trust/STABILITY-MATURITY.md (máy sinh), không ghi ở đây.
 
 ## Tests

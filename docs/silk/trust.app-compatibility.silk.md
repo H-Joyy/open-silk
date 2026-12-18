@@ -9,7 +9,7 @@ keywords: [BC-03, app, chứng nhận app, artifact lõi, smoke, app compatibili
 version: 0.1.0
 language: vi
 repo: hoanganh8389/open-silk
-commit: d304529dd8df236dfd936d3191cba28a6e9332a3
+commit: 89f8bd6310b682922f7259fb988cc7e88a9952dd
 updated: 2026-12-18
 origin: retrospective
 spec: proposed
@@ -47,7 +47,7 @@ app đã chứng nhận chạy đúng trên artifact lõi phù hợp. Trust Silk
 
 ## Cảnh báo
 
-- BLOCKED: chứng nhận app cần chạy smoke nghiệp vụ của app thật (open-ketoan, open-cake) trên CSDL có dữ liệu, ghim đúng artifact lõi; repo app thuộc lane khác và chưa có bộ smoke dữ liệu được chủ duyệt — cần: chủ duyệt danh sách app được chứng nhận + bộ smoke dữ liệu; môi trường có repo app (OPENSILK_KETOAN_DIR, OPENSILK_CAKE_DIR) + CSDL dữ liệu mẫu; T04.matrix-* chạy --strict trên cùng artifact (từ 2026-12-16)
+- BLOCKED: danh sách app đã duyệt (Q-STAB-4 A, 2026-12-18): chứng nhận personal-assets trước; chưa có bộ smoke 4 bước và chưa có verifier — cần: bộ smoke personal-assets: tạo, đọc lại, một hành động ghi sổ, khôi phục bản sao lưu trên CSDL mẫu; verifier chạy tools/ma-tran-ban-phat-hanh.mjs --strict trên artifact đã phát hành; open-cake sau UAR-05A, open-ketoan sau UAR-05B (từ 2026-12-18)
 - Kết quả PASS của verifier chỉ đúng trong phạm vi ở trên; không suy rộng, không chuyển sang repo khác. Độ trưởng thành và health đọc ở docs/trust/STABILITY-MATURITY.md (máy sinh), không ghi ở đây.
 
 ## Tests
