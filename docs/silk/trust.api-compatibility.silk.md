@@ -9,7 +9,7 @@ keywords: [BC-01, tương thích, api công khai, phá vỡ, semver, api compati
 version: 0.1.0
 language: vi
 repo: hoanganh8389/open-silk
-commit: 89f8bd6310b682922f7259fb988cc7e88a9952dd
+commit: 1e6d4b0fb7b675fec4bc3fa55e9d8ba38ccefbf5
 updated: 2026-12-18
 origin: retrospective
 spec: proposed

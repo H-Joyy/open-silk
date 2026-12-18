@@ -9,12 +9,12 @@ keywords: [RS-01, bộ nhớ, rò bộ nhớ, heap, rss, memory leak, memory]
 version: 0.1.0
 language: vi
 repo: hoanganh8389/open-silk
-commit: 89f8bd6310b682922f7259fb988cc7e88a9952dd
+commit: 1e6d4b0fb7b675fec4bc3fa55e9d8ba38ccefbf5
 updated: 2026-12-18
 origin: retrospective
 spec: proposed
-implementation: spec-only
-verification: none
+implementation: partial
+verification: reported
 acceptance: not-recorded
 sharing: repo
 contributors: [Johnny Chu - Chu Hoàng Anh]
@@ -37,22 +37,24 @@ heap và RSS không tăng ngoài ngân sách theo tải và thời lượng. Tru
 
 | ID | Quy tắc | Loại | Nguồn |
 |---|---|---|---|
-| R01 | Heap / RSS không tăng ngoài ngân sách đã duyệt trong tải và thời lượng xác định (RS-01, revision 1) | invariant | `docs/trust/stability-properties.json#RS-01` |
+| R01 | Heap / RSS không tăng ngoài ngân sách đã duyệt trong tải và thời lượng xác định (RS-01, revision 1) | invariant | `docs/trust/stability-properties.json#RS-01` · `packages/platform/test/stab-rs01-memory-budget.test.mjs` |
 
 ## Phạm vi áp dụng
 
-- Phạm vi đã kiểm: chưa khai (chưa có verifier)
-- Oracle độc lập: chưa khai
+- Phạm vi đã kiểm: module golden (Nhóm khách) qua runAction thật trên Postgres thật, tiến trình con riêng --expose-gc: hồ sơ đã duyệt 10 000 lượt tuần tự + 100 lượt khởi động; systematic 3 biến thể từ seed (song song 1–4, tỉ lệ đọc lại / danh sách), 30 % số lượt; chỉ tính trên máy linux-ref (cgroup 2 CPU + 4 GiB)
+- Oracle độc lập: hợp đồng viết tay từ approved_budget (Q-STAB-1 A): heapUsed sau ép dọn rác cuối − đầu ≤ 5 MB; độ dốc heap (bình phương tối thiểu, 10 điểm) ≤ 0,5 MB / 1 000 lượt; RSS cuối − đầu ≤ 64 MB
 - Bắt buộc ở cổng phát hành: chưa (chờ chủ duyệt) · phạm vi / oracle đã duyệt: chưa
 
 ## Cảnh báo
 
-- BLOCKED: ngân sách đã duyệt (Q-STAB-1 A, 2026-12-18) nhưng chưa có verifier và chưa có lượt đo trên máy linux-ref; số đo trên máy dev không tính — cần: verifier stab-rs01 dùng lại lượt do-moc, đọc ngân sách từ approved_budget; định nghĩa máy linux-ref cố định (ảnh, CPU, RAM) để chạy lượt DEEP (từ 2026-12-18)
+- Bộ nhớ ngoài heap V8 (Buffer / ArrayBuffer) chỉ được RSS (64 MB) chặn, không có ngân sách riêng
+- Chỉ một module golden; tải của app thật và HTTP chưa phủ
+- Máy linux-ref là container trên máy dev (cgroup cố định), chưa phải máy đo riêng
 - Kết quả PASS của verifier chỉ đúng trong phạm vi ở trên; không suy rộng, không chuyển sang repo khác. Độ trưởng thành và health đọc ở docs/trust/STABILITY-MATURITY.md (máy sinh), không ghi ở đây.
 
 ## Tests
 
-- Chưa có verifier.
+- Verifier: `packages/platform/test/stab-rs01-memory-budget.test.mjs` (ca có tiền tố "STAB RS-01")
 - Test nền liên quan: `packages/platform/test/inspect.test.mjs`
 
 ## Dùng lại
