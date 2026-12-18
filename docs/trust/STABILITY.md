@@ -87,7 +87,7 @@ Bài học khi viết P2 (áp cho mọi verifier mới):
 |---|---|---|---|
 | QUICK | `node tools/stability-maturity.mjs --run --budget=quick` | chỉ ca positive + negative, seed mặc định | không (chỉ báo, thoát 1 nếu hỏng) |
 | PR | `node tools/stability-maturity.mjs --run` (mặc định) | mọi vai, seed mặc định của từng tệp | có |
-| DEEP | `node tools/stability-maturity.mjs --run --budget=deep` | mọi vai × 5 seed cố định; ca hỏng / bỏ qua / thiếu ở một seed ⇒ không PASS | có, mỗi seed một lượt sổ |
+| DEEP | `node tools/stability-maturity.mjs --run --budget=deep` | mọi vai × 5 seed cố định; ca hỏng / bỏ qua / thiếu ở một seed ⇒ không PASS; node chết khi khởi động (0xC0000409, chưa chạy ca nào, L-160) ⇒ chạy lại seed đó đúng một lần, bằng chứng giữ cả run_id lượt hỏng (`crash_run_id`) <!-- [2026-12-18 08:06 PM Johnny Chu - Chu Hoàng Anh] STAB L-160 --> | có, mỗi seed một lượt sổ |
 
 Cần `TEST_DATABASE_URL` (CSDL thử cách ly) và `TEST_PG_CONTAINER` (RC-01). Ảnh chụp ký bằng `ssh-keygen -Y sign -n opensilk-stability` với khoá có trong `docs/trust/stability-signers` (namespace riêng, không dùng khoá / namespace phát hành). Công cụ chỉ kiểm: không chữ ký ⇒ UNSIGNED, chưa có người ký ⇒ NO_SIGNERS, đúng ⇒ VERIFIED (mức **LOCAL_SIGNED**), sai ⇒ BAD_SIGNATURE. `--run` xoá chữ ký cũ vì bằng chứng đã đổi. Agent không ký thay chủ.
 

@@ -115,3 +115,14 @@ test('chữ ký ảnh chụp: không .sig ⇒ UNSIGNED; người ký chưa có k
     assert.match(md, /Mức bằng chứng: \*\*LOCAL_SIGNED\*\*/);
   } finally { rmSync(d, { recursive: true, force: true }); }
 });
+
+// [2026-12-18 08:06 PM Johnny Chu - Chu Hoàng Anh] STAB L-160 — crash gốc Windows chưa chạy ca nào ⇒ chạy lại đúng một lần; mọi trường hợp khác giữ kết quả
+test('stability-maturity: chạy lại một lần chỉ khi node chết khi khởi động (L-160)', () => {
+  const run = (exit, run_status, tests = []) => ({ exit, run_status, tests });
+  assert.equal(M.WIN_NATIVE_CRASH, 0xC0000409);
+  assert.equal(M.nativeCrashRetry(run(3221226505, 'FAIL')), true, 'crash gốc, 0 ca ⇒ chạy lại');
+  assert.equal(M.nativeCrashRetry(run(3221226505, 'FAIL'), true), false, 'đã chạy lại một lần ⇒ không chạy lần ba');
+  assert.equal(M.nativeCrashRetry(run(3221226505, 'FAIL', [{ name: 'a', status: 'fail' }])), false, 'đã có ca chạy ⇒ kết quả thật, không chạy lại');
+  assert.equal(M.nativeCrashRetry(run(1, 'FAIL')), false, 'mã thoát khác ⇒ không chạy lại');
+  assert.equal(M.nativeCrashRetry(run(3221226505, 'PASS')), false);
+});

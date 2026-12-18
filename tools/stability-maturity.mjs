@@ -41,6 +41,12 @@ export const BUDGETS = Object.freeze({
   pr: { roles: ['positive', 'systematic', 'negative', 'limit'], seeds: [null], persist: true },
   deep: { roles: ['positive', 'systematic', 'negative', 'limit'], seeds: [null, 7, 99, 3, 20270101], persist: true },
 });
+// [2026-12-18 08:06 PM Johnny Chu - Chu Hoàng Anh] STAB L-160 — node chết khi khởi động trên Windows (0xC0000409, chưa chạy ca nào) là lỗi môi trường, không phải kết quả của verifier
+export const WIN_NATIVE_CRASH = 3221226505;
+/** Có chạy lại lượt này đúng MỘT lần không: chỉ khi mã thoát là crash gốc Windows (L-160) VÀ chưa có ca nào trong TAP. Lượt chạy lại hỏng tiếp ⇒ giữ nguyên, không PASS. */
+export function nativeCrashRetry(run, retried = false) {
+  return !retried && run.exit === WIN_NATIVE_CRASH && run.run_status !== 'PASS' && run.tests.length === 0;
+}
 /** Gộp kết quả nhiều seed của một tệp: ca hỏng / bỏ qua ở bất kỳ seed nào thắng; ca thiếu ở một seed ⇒ không PASS. */
 export function mergeSeedRuns(runs) {
   if (runs.length === 1) return runs[0].tests;
@@ -197,15 +203,24 @@ if (isMain) {
           const tap = path.join(tmp, `${i}-${runs.length}.tap`); const junit = path.join(tmp, `${i}-${runs.length}.xml`);
           if (seed === null) delete process.env.STAB_SEED; else process.env.STAB_SEED = String(seed); // tiến trình test kế thừa môi trường
           // Một lượt sổ bằng chứng thật cho mỗi tệp × seed: JUnit ⇒ số ca của lượt; TAP ⇒ tên ca để chọn theo verifier.
-          const r = await recordCommand({
+          const args = {
             argv: [process.execPath, '--test', '--test-concurrency=1', ...pattern, '--test-reporter=tap', `--test-reporter-destination=${tap}`, '--test-reporter=junit', `--test-reporter-destination=${junit}`, f],
             root: path.join(ROOT, '.bizcity', 'evidence'), cwd: ROOT, repo: 'open-silk', kind: 'test', scope: { mode: budget.roles.length < ROLES.length ? 'partial' : 'full', name: `stability:${budgetName}:${f}` }, reportFile: junit, toolVersion: cat.version, echo: false,
-          });
-          runs.push({ seed, run_id: r.run_id, run_status: r.status, exit: r.exitCode ?? -1, tests: existsSync(tap) ? parseTap(readFileSync(tap, 'utf8')) : [] });
+          };
+          const r = await recordCommand({ ...args });
+          let run = { seed, run_id: r.run_id, run_status: r.status, exit: r.exitCode ?? -1, tests: existsSync(tap) ? parseTap(readFileSync(tap, 'utf8')) : [] };
+          // [2026-12-18 08:06 PM Johnny Chu - Chu Hoàng Anh] STAB L-160 — một lượt crash gốc chưa chạy ca nào ⇒ chạy lại seed đó một lần, giữ run_id lượt hỏng trong bằng chứng
+          if (nativeCrashRetry(run)) {
+            console.log(`  ! ${f} seed ${seed ?? 'mặc định'}: node chết khi khởi động (${WIN_NATIVE_CRASH}, L-160) lượt ${run.run_id} — chạy lại một lần`);
+            rmSync(tap, { force: true }); rmSync(junit, { force: true });
+            const r2 = await recordCommand({ ...args });
+            run = { seed, run_id: r2.run_id, run_status: r2.status, exit: r2.exitCode ?? -1, tests: existsSync(tap) ? parseTap(readFileSync(tap, 'utf8')) : [], crash_run_id: run.run_id };
+          }
+          runs.push(run);
         }
         delete process.env.STAB_SEED;
         const tests = mergeSeedRuns(runs); const worst = runs.find((x) => x.run_status !== 'PASS') ?? runs[0];
-        next.files[f] = { sha: current(f), exit: worst.exit, run_id: worst.run_id, run_status: worst.run_status, tests, ...(runs.length > 1 ? { seed_runs: runs.map(({ seed, run_id, run_status }) => ({ seed, run_id, run_status })) } : {}) };
+        next.files[f] = { sha: current(f), exit: worst.exit, run_id: worst.run_id, run_status: worst.run_status, tests, ...(runs.some((x) => x.crash_run_id) ? { native_crash_retries: runs.filter((x) => x.crash_run_id).map(({ seed, crash_run_id }) => ({ seed, crash_run_id })) } : {}), ...(runs.length > 1 ? { seed_runs: runs.map(({ seed, run_id, run_status, crash_run_id }) => ({ seed, run_id, run_status, ...(crash_run_id ? { crash_run_id } : {}) })) } : {}) };
         console.log(`  ${worst.run_status === 'PASS' ? '✓' : '✗'} ${f} — ${tests.length} ca · ${runs.map((x) => `lượt ${x.run_id} ${x.run_status}`).join(' · ')}`);
       }
     } finally { rmSync(tmp, { recursive: true, force: true }); }
