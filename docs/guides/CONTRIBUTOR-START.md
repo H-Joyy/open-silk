@@ -46,6 +46,32 @@ node ../bizcity-platform/tools/standard-check.mjs --repo .
 
 Tests that need Postgres use a disposable test server only (`TEST_DATABASE_URL`, a container you started). Never point a test at a real or shared database. `bizcity-test` ([ADAPTIVE-TEST-RUNNER.md](ADAPTIVE-TEST-RUNNER.md)) runs the platform suite in parallel with one database per batch and keeps the evidence.
 
+### Windows and Linux cover different cases
+
+<!-- [2026-12-18 06:57 PM Johnny Chu - Chu Hoàng Anh] CONTRIB-START — Linux và Windows phủ ca khác nhau; công thức chạy trên Linux -->
+
+Some cases run on one system only, and a skipped case is not a pass. Measured once on `packages/platform` (Windows: `main` 1d182df9, 1052 passed, 7 skipped; Linux: `main` e8bb9371, 1050 passed, 9 skipped; 0 failed on both):
+
+| Only Windows here runs | Only Linux runs | Skipped on both |
+|---|---|---|
+| the five restore tests that `docker exec` into `TEST_PG_CONTAINER` (`at20`, `at28`, `dien-tap-khoi-phuc`, `stab-rc01`, the retry case of `backup-access-retry`) | POSIX file modes (`backup-access-retry`, guards the #678 fix) and symlink cases (`at05-load-policy`, `khuon-mau`; Windows needs developer mode) | opt-in cases: `LIST_EXPORT_BENCH=1`, `TEST_DB_SUFFIX` |
+
+A fix in one of those areas is covered only when the system that runs its case has run it. To run the suite on Linux without a Linux machine, use the `postgres:16` image (it has `pg_dump` 16) with Node 22 copied in, a git clone of your commit with tags, `bizcity-platform` next to it, and your disposable test database:
+
+```bash
+git bundle create ../oc.bundle HEAD --tags                      # your commit and the release tags
+docker volume create node22 && docker run --rm -v node22:/n node:22-bookworm cp -a /usr/local/. /n/
+docker run --rm -v node22:/opt/node:ro -v "$PWD/..":/fix:ro -v "$PWD":/src:ro -v "$PWD/../bizcity-platform":/bizcity-platform:ro \
+  -e TEST_DATABASE_URL="postgres://USER:PASSWORD@host.docker.internal:PORT/postgres" --entrypoint sh postgres:16 -c '
+  export PATH=/opt/node/bin:$PATH COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+  apt-get update -qq && apt-get install -y -qq git >/dev/null
+  git clone -q /fix/oc.bundle /w && cd /w && cp /src/packages/platform/bizcity.test.json packages/platform/
+  corepack pnpm install --frozen-lockfile && corepack pnpm -r run build
+  node packages/testing/bin/bizcity-test.mjs run --config packages/platform/bizcity.test.json --workers 4'
+```
+
+Your `packages/platform/bizcity.test.json` (see [ADAPTIVE-TEST-RUNNER.md](ADAPTIVE-TEST-RUNNER.md) §2) is copied in. The test database is on your machine, so it must list `"allowHosts": ["host.docker.internal"]` under `database`; the runner refuses any other non-local host. Work inside the container's own file system: file modes do not exist on a folder mounted from Windows. In Git Bash on Windows, put `MSYS_NO_PATHCONV=1` before each `docker run` and write `$(pwd -W)` instead of `$PWD`, or Git Bash rewrites the paths. This recipe was run as written (Git Bash form) on `main` 6b38cf1e: 204 files, 1049 passed, 9 skipped, and `sync-pull.test.mjs` failed once in the parallel run but passed 13/13 cases three times on its own, a flaky test under load rather than a regression.
+
 ## 4. When your change touches what a Trust Silk names
 
 The 30 Trust Silks in `docs/silk/trust.*.silk.md` are generated from [docs/trust/stability-properties.json](../trust/stability-properties.json); never edit them by hand.
@@ -61,7 +87,7 @@ The 30 Trust Silks in `docs/silk/trust.*.silk.md` are generated from [docs/trust
 | Capabilities apps rewrote that belong in the core | [docs/scoreboard/UNG-VIEN-LOI.md](../scoreboard/UNG-VIEN-LOI.md), `node tools/ung-vien-loi.mjs` |
 | Code-quality debt (complexity, duplicates, cycles) | `tools/lean-code/no.json`; after you pay some back, shrink it as [tools/lean-code/README.md](../../tools/lean-code/README.md) says (entries are only ever removed) |
 | Stability properties still BLOCKED (DI-03, RS-01, BC-03, PS-01, PS-03) | [docs/trust/STABILITY-MATURITY.md](../trust/STABILITY-MATURITY.md), each with its known gap |
-| Cases your machine skips | On Windows seven platform test files skip a case (POSIX file modes, `pg_dump` in a container); a skip is not a pass. Run the suite on Linux before you say a fix is covered ([ADAPTIVE-TEST-RUNNER.md](ADAPTIVE-TEST-RUNNER.md), the #678 note) <!-- [2026-12-18 04:18 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM — #678 có test, chỉ chạy trên POSIX --> |
+| Cases your machine skips | On Windows seven platform test files skip a case (POSIX file modes, symlinks, opt-in cases); a skip is not a pass. Run the suite on the other system before you say a fix is covered (§3) ([ADAPTIVE-TEST-RUNNER.md](ADAPTIVE-TEST-RUNNER.md), the #678 note) <!-- [2026-12-18 04:18 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM — #678 có test, chỉ chạy trên POSIX --> |
 | Failures fixed without a test | `node tools/kiem-loi-da-gap.mjs` ("đã sửa chưa test") |
 
 Measure before and after, and write down what you measured. A claim such as "faster" or "fewer tests" needs runs to back it.
