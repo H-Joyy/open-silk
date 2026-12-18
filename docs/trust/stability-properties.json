@@ -1,6 +1,6 @@
 {
   "_note": "[2026-12-16 09:24 PM Johnny Chu - Chu Hoàng Anh] STAB-P0 (lane I) — catalog 30 thuộc tính ổn định (10 nhóm × 3). Bổ sung cho Trust Engine, KHÔNG phải 10 trụ cột Trust mới; không đổi trọng số T01–T09. Chỉ khai thuộc tính, verifier, oracle, phạm vi — KHÔNG ghi PASS / FAIL ở đây: kết quả do tools/stability-maturity.mjs --run sinh vào stability-evidence-latest.json. `related` = test nền tái dùng được (chưa phải verifier, không tính mức). `review` = chủ duyệt phạm vi + oracle; null ⇒ mức tính M0 dù có bằng chứng (hiện \"chờ duyệt\").",
-  "version": "0.6-draft",
+  "version": "0.7-draft",
   "rubric": {
     "version": "M0-M5 0.1-draft",
     "approved": false,
@@ -44,6 +44,11 @@
       "version": "0.6-draft",
       "date": "2026-12-16",
       "change": "ONE-SILK lát A: mỗi thuộc tính có trường silk (mã Trust Silk trust.*, phiên bản tri thức, tiêu đề, ý định ngắn, từ khoá vi/en, concepts / aliases Neuralese) — nguồn ánh xạ duy nhất; tệp docs/silk/trust.*.silk.md SINH từ đây (tools/stability-silk.mjs), không sửa tay. Mã thuộc tính giữ nguyên."
+    },
+    {
+      "version": "0.7-draft",
+      "date": "2026-12-18",
+      "change": "Chủ duyệt phương án A cho Q-STAB-1…4 (RS-01, PS-01, PS-03, BC-03): ngân sách / SLO / danh sách app ghi ở trường approved_budget { by, date, decision, source, … }. Bốn thuộc tính vẫn BLOCKED, lý do chuyển sang việc còn lại (verifier, máy linux-ref, lượt đo PS-03 trước khi chốt). approved_budget KHÔNG phải review mức bằng chứng M0–M5."
     }
   ],
   "pillars": [
@@ -694,13 +699,12 @@
       ],
       "plan": "Khởi động nóng, nhiều cửa sổ đo, xu hướng heap; chưa có ngân sách đã duyệt",
       "blocked": {
-        "reason": "chưa có ngân sách heap / RSS đã duyệt cho tải và thời lượng xác định; đo xu hướng mà không có ngân sách thì không có oracle",
+        "reason": "ngân sách đã duyệt (Q-STAB-1 A, 2026-12-18) nhưng chưa có verifier và chưa có lượt đo trên máy linux-ref; số đo trên máy dev không tính",
         "needs": [
-          "chủ duyệt ngân sách heap / RSS theo hồ sơ tải",
-          "máy đo cố định (cùng cấu hình) để so giữa các lượt",
-          "hồ sơ tải chuẩn (số yêu cầu, thời lượng, cỡ dữ liệu)"
+          "verifier stab-rs01 dùng lại lượt do-moc, đọc ngân sách từ approved_budget",
+          "định nghĩa máy linux-ref cố định (ảnh, CPU, RAM) để chạy lượt DEEP"
         ],
-        "since": "2026-12-16"
+        "since": "2026-12-18"
       },
       "silk": {
         "id": "trust.memory-stability",
@@ -724,6 +728,20 @@
           "rò bộ nhớ",
           "tiến trình phình ra"
         ]
+      },
+      "approved_budget": {
+        "by": "hoanganh8389 (Johnny Chu - Chu Hoàng Anh)",
+        "date": "2026-12-18",
+        "decision": "Q-STAB-1 A",
+        "source": "chủ duyệt trong phiên làm việc 2026-12-18: \"duyệt phương án A\" (docs/trust/STABILITY-BLOCKED-DECISIONS.md)",
+        "load": "lượt module golden của packages/platform/test/inspect/do-moc.mjs, tuần tự",
+        "rounds": 10000,
+        "warmup": 100,
+        "heap_growth_mb_max": 5,
+        "heap_points": 10,
+        "heap_slope_mb_per_1000_max": 0.5,
+        "rss_growth_mb_max": 64,
+        "machine": "linux-ref"
       }
     },
     {
@@ -1090,13 +1108,13 @@
       "related": [],
       "plan": "Ma trận app theo ghim chính xác (T04.matrix-*), test trên CSDL có dữ liệu; không suy ra từ typecheck",
       "blocked": {
-        "reason": "chứng nhận app cần chạy smoke nghiệp vụ của app thật (open-ketoan, open-cake) trên CSDL có dữ liệu, ghim đúng artifact lõi; repo app thuộc lane khác và chưa có bộ smoke dữ liệu được chủ duyệt",
+        "reason": "danh sách app đã duyệt (Q-STAB-4 A, 2026-12-18): chứng nhận personal-assets trước; chưa có bộ smoke 4 bước và chưa có verifier",
         "needs": [
-          "chủ duyệt danh sách app được chứng nhận + bộ smoke dữ liệu",
-          "môi trường có repo app (OPENSILK_KETOAN_DIR, OPENSILK_CAKE_DIR) + CSDL dữ liệu mẫu",
-          "T04.matrix-* chạy --strict trên cùng artifact"
+          "bộ smoke personal-assets: tạo, đọc lại, một hành động ghi sổ, khôi phục bản sao lưu trên CSDL mẫu",
+          "verifier chạy tools/ma-tran-ban-phat-hanh.mjs --strict trên artifact đã phát hành",
+          "open-cake sau UAR-05A, open-ketoan sau UAR-05B"
         ],
-        "since": "2026-12-16"
+        "since": "2026-12-18"
       },
       "silk": {
         "id": "trust.app-compatibility",
@@ -1119,6 +1137,32 @@
         "aliases": [
           "nâng lõi xong app lỗi"
         ]
+      },
+      "approved_budget": {
+        "by": "hoanganh8389 (Johnny Chu - Chu Hoàng Anh)",
+        "date": "2026-12-18",
+        "decision": "Q-STAB-4 A",
+        "source": "chủ duyệt trong phiên làm việc 2026-12-18: \"duyệt phương án A\" (docs/trust/STABILITY-BLOCKED-DECISIONS.md)",
+        "certify_first": [
+          "personal-assets"
+        ],
+        "later": [
+          {
+            "app": "open-cake",
+            "after": "UAR-05A"
+          },
+          {
+            "app": "open-ketoan",
+            "after": "UAR-05B"
+          }
+        ],
+        "smoke": [
+          "create",
+          "read-back",
+          "ledger-write",
+          "restore-backup"
+        ],
+        "strict": true
       }
     },
     {
@@ -1905,13 +1949,12 @@
       "related": [],
       "plan": "Tải tham số hoá / đột biến tải; p95 / p99; chưa có SLO đã duyệt",
       "blocked": {
-        "reason": "chưa có SLO độ trễ / tỉ lệ lỗi đã duyệt, chưa có máy tải và cỡ dữ liệu chuẩn; p95 / p99 trên máy dev không phải bằng chứng",
+        "reason": "SLO đã duyệt (Q-STAB-2 A, 2026-12-18) nhưng chưa có verifier và chưa có lượt đo trên máy linux-ref; p95 / p99 trên máy dev không tính",
         "needs": [
-          "chủ duyệt SLO (p95, p99, tỉ lệ lỗi) theo hồ sơ tải",
-          "môi trường đo cách ly có cấu hình cố định",
-          "bộ dữ liệu chuẩn theo cỡ đã khai"
+          "verifier stab-ps01 dùng lại lượt do-moc, 4 luồng, đọc SLO từ approved_budget",
+          "định nghĩa máy linux-ref cố định (ảnh, CPU, RAM) để chạy lượt DEEP"
         ],
-        "since": "2026-12-16"
+        "since": "2026-12-18"
       },
       "silk": {
         "id": "trust.latency-budget",
@@ -1934,6 +1977,22 @@
         "aliases": [
           "hệ thống chậm khi đông người"
         ]
+      },
+      "approved_budget": {
+        "by": "hoanganh8389 (Johnny Chu - Chu Hoàng Anh)",
+        "date": "2026-12-18",
+        "decision": "Q-STAB-2 A",
+        "source": "chủ duyệt trong phiên làm việc 2026-12-18: \"duyệt phương án A\" (docs/trust/STABILITY-BLOCKED-DECISIONS.md)",
+        "load": "lượt module golden của do-moc.mjs",
+        "rounds": 1000,
+        "concurrency": 4,
+        "seed_rows": 10000,
+        "p95_ms_max": 50,
+        "p99_ms_max": 100,
+        "error_rate_max": 0,
+        "min_samples_p95": 20,
+        "min_samples_p99": 100,
+        "machine": "linux-ref"
       }
     },
     {
@@ -2041,12 +2100,12 @@
       "related": [],
       "plan": "Tải + ngắt + phục hồi; chỉ số hàng đợi, hạn xả",
       "blocked": {
-        "reason": "chưa có ngân sách độ sâu hàng đợi / tỉ lệ thử lại / hạn xả tồn đọng đã duyệt; phần \"việc bền vững xử lý sau phục hồi\" đã có ở RC-02 / RS-03",
+        "reason": "ngân sách đã duyệt (Q-STAB-3 A, 2026-12-18) nhưng phương án A yêu cầu một lượt đo trước khi chốt; chưa đo lần nào, chưa có verifier",
         "needs": [
-          "chủ duyệt ngân sách hàng đợi + hạn xả theo tải",
-          "hồ sơ tải + ngắt (thời lượng ngắt, tốc độ phát) chuẩn"
+          "một lượt đo hạn xả / tỉ lệ thử lại / độ sâu hàng đợi theo hồ sơ đã duyệt",
+          "verifier stab-ps03 dùng lại cách ngắt của RS-03 / RC-02"
         ],
-        "since": "2026-12-16"
+        "since": "2026-12-18"
       },
       "silk": {
         "id": "trust.queue-stability",
@@ -2068,6 +2127,19 @@
         "aliases": [
           "hàng đợi ứ không xả"
         ]
+      },
+      "approved_budget": {
+        "by": "hoanganh8389 (Johnny Chu - Chu Hoàng Anh)",
+        "date": "2026-12-18",
+        "decision": "Q-STAB-3 A",
+        "source": "chủ duyệt trong phiên làm việc 2026-12-18: \"duyệt phương án A\" (docs/trust/STABILITY-BLOCKED-DECISIONS.md)",
+        "events": 1000,
+        "outage": "SIGKILL dispatcher 10 s rồi khởi động lại (cách ngắt của RS-03 / RC-02)",
+        "drain_s_max": 60,
+        "retry_rate_max": 0.01,
+        "queue_depth_max": "không vượt số sự kiện đã phát",
+        "machine": "linux-ref",
+        "measured_before_lock": false
       }
     },
     {

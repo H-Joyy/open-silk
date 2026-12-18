@@ -9,7 +9,7 @@ keywords: [PS-01, độ trễ, slo, chậm, p95, latency, performance]
 version: 0.1.0
 language: vi
 repo: hoanganh8389/open-silk
-commit: d304529dd8df236dfd936d3191cba28a6e9332a3
+commit: 89f8bd6310b682922f7259fb988cc7e88a9952dd
 updated: 2026-12-18
 origin: retrospective
 spec: proposed
@@ -47,7 +47,7 @@ neuralese:
 
 ## Cảnh báo
 
-- BLOCKED: chưa có SLO độ trễ / tỉ lệ lỗi đã duyệt, chưa có máy tải và cỡ dữ liệu chuẩn; p95 / p99 trên máy dev không phải bằng chứng — cần: chủ duyệt SLO (p95, p99, tỉ lệ lỗi) theo hồ sơ tải; môi trường đo cách ly có cấu hình cố định; bộ dữ liệu chuẩn theo cỡ đã khai (từ 2026-12-16)
+- BLOCKED: SLO đã duyệt (Q-STAB-2 A, 2026-12-18) nhưng chưa có verifier và chưa có lượt đo trên máy linux-ref; p95 / p99 trên máy dev không tính — cần: verifier stab-ps01 dùng lại lượt do-moc, 4 luồng, đọc SLO từ approved_budget; định nghĩa máy linux-ref cố định (ảnh, CPU, RAM) để chạy lượt DEEP (từ 2026-12-18)
 - Kết quả PASS của verifier chỉ đúng trong phạm vi ở trên; không suy rộng, không chuyển sang repo khác. Độ trưởng thành và health đọc ở docs/trust/STABILITY-MATURITY.md (máy sinh), không ghi ở đây.
 
 ## Tests

@@ -9,7 +9,7 @@ keywords: [SI-02, phân quyền, quyền, từ chối, authorization, permission
 version: 0.1.0
 language: vi
 repo: hoanganh8389/open-silk
-commit: d304529dd8df236dfd936d3191cba28a6e9332a3
+commit: 89f8bd6310b682922f7259fb988cc7e88a9952dd
 updated: 2026-12-18
 origin: retrospective
 spec: proposed

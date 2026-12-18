@@ -2,7 +2,7 @@
 
 <!-- [2026-12-18 08:41 PM Johnny Chu - Chu Hoàng Anh] STAB gỡ blocker — gói quyết định cho RS-01 · PS-01 · PS-03 · BC-03; mọi con số là ĐỀ XUẤT, chưa duyệt -->
 
-> Trạng thái: **đề xuất, chưa duyệt.** Không con số nào dưới đây có hiệu lực cho tới khi chủ ghi duyệt vào `docs/trust/stability-properties.json`.
+> Trạng thái: **chủ đã duyệt phương án A cho cả bốn quyết định (2026-12-18)** <!-- [2026-12-18 08:51 PM Johnny Chu - Chu Hoàng Anh] STAB Q-STAB A -->. Lời chủ trong phiên làm việc: "duyệt phương án A". Agent ghi quyết định vào trường `approved_budget` của `docs/trust/stability-properties.json` (catalog 0.7-draft) theo đúng lời chủ; phương án B không được chọn.
 > Agent không tự đặt ngân sách, không tự duyệt, không gỡ `blocked` khi chưa có quyết định của chủ.
 > Catalog: [stability-properties.json](stability-properties.json) · bảng sinh: [STABILITY-MATURITY.md](STABILITY-MATURITY.md) · đặc tả: [STABILITY.md](STABILITY.md).
 
@@ -72,11 +72,11 @@ Mỗi quyết định gồm: đề xuất, công cụ dùng lại (không thêm 
 
 ## Cách ghi duyệt
 
-Chủ duyệt bằng một commit sửa `docs/trust/stability-properties.json`: thay `blocked` của thuộc tính bằng ngân sách đã chọn, kèm `"review": {"by", "date"}`. Sau đó mới thêm verifier, rồi `node tools/stability-maturity.mjs --run --budget=deep` sẽ chấm. Commit duyệt không đi qua agent.
+Quyết định ghi ở `approved_budget: { by, date, decision, source, … }` của từng thuộc tính; `tools/stability-maturity.mjs` bắt khuôn thiếu. `approved_budget` không phải `review` mức bằng chứng M0–M5 và không gỡ `blocked`: thuộc tính chỉ hết BLOCKED khi có verifier đọc ngân sách đó và một lượt DEEP trên máy linux-ref. PS-03: phương án A yêu cầu đo một lượt trước khi chốt.
 
 | Mã | Thuộc tính | Phương án khuyên | Đã đo? | Chủ quyết |
 |---|---|---|---|---|
-| Q-STAB-1 | RS-01 | A | heap 300 lượt (dev) | ☐ |
-| Q-STAB-2 | PS-01 | A | p50 / p95 tuần tự (dev) | ☐ |
-| Q-STAB-3 | PS-03 | A, sau một lượt đo | chưa | ☐ |
-| Q-STAB-4 | BC-03 | A | ma trận hiện có (SKIPPED ngoài) | ☐ |
+| Q-STAB-1 | RS-01 | A | heap 300 lượt (dev) | ☑ A (2026-12-18) |
+| Q-STAB-2 | PS-01 | A | p50 / p95 tuần tự (dev) | ☑ A (2026-12-18) |
+| Q-STAB-3 | PS-03 | A, sau một lượt đo | chưa | ☑ A (2026-12-18) |
+| Q-STAB-4 | BC-03 | A | ma trận hiện có (SKIPPED ngoài) | ☑ A (2026-12-18) |

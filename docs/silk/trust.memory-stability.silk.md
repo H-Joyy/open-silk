@@ -9,7 +9,7 @@ keywords: [RS-01, bộ nhớ, rò bộ nhớ, heap, rss, memory leak, memory]
 version: 0.1.0
 language: vi
 repo: hoanganh8389/open-silk
-commit: d304529dd8df236dfd936d3191cba28a6e9332a3
+commit: 89f8bd6310b682922f7259fb988cc7e88a9952dd
 updated: 2026-12-18
 origin: retrospective
 spec: proposed
@@ -47,7 +47,7 @@ heap và RSS không tăng ngoài ngân sách theo tải và thời lượng. Tru
 
 ## Cảnh báo
 
-- BLOCKED: chưa có ngân sách heap / RSS đã duyệt cho tải và thời lượng xác định; đo xu hướng mà không có ngân sách thì không có oracle — cần: chủ duyệt ngân sách heap / RSS theo hồ sơ tải; máy đo cố định (cùng cấu hình) để so giữa các lượt; hồ sơ tải chuẩn (số yêu cầu, thời lượng, cỡ dữ liệu) (từ 2026-12-16)
+- BLOCKED: ngân sách đã duyệt (Q-STAB-1 A, 2026-12-18) nhưng chưa có verifier và chưa có lượt đo trên máy linux-ref; số đo trên máy dev không tính — cần: verifier stab-rs01 dùng lại lượt do-moc, đọc ngân sách từ approved_budget; định nghĩa máy linux-ref cố định (ảnh, CPU, RAM) để chạy lượt DEEP (từ 2026-12-18)
 - Kết quả PASS của verifier chỉ đúng trong phạm vi ở trên; không suy rộng, không chuyển sang repo khác. Độ trưởng thành và health đọc ở docs/trust/STABILITY-MATURITY.md (máy sinh), không ghi ở đây.
 
 ## Tests
