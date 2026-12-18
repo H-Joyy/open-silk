@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-18 04:18 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM — #678 có test, chỉ chạy trên POSIX -->
+- **Docs (correction):** the #678 row of the `shadow_missed` measurement said no test catches that fix. `backup-access-retry.test.mjs` does, on Linux: undoing #678 there fails it (`0o644` instead of `0o600`); on Windows the case is skipped. `CONTRIBUTOR-START.md` now says to run the suite on Linux before calling a fix covered.
+
 <!-- [2026-12-18 03:18 PM Võ Hoàng] PHASE-008 SUC-01d (đóng góp) -->
 - **@bizcity/web-shell (additive):** `DataGrid` gives apps CSS hooks for icons, with no new prop and no visual change. Each toolbar button keeps `.bz-grid-btn` and gets its own class: `.bz-grid-btn-clear` (toolbar and slim footer), `.bz-grid-btn-export`, `.bz-grid-btn-export-all`, `.bz-grid-btn-export-page`, `.bz-grid-btn-columns`, `.bz-grid-btn-expand`, `.bz-grid-btn-collapse`. The group-row arrow (▾ / ▸) is now inside `<span class="bz-grid-caret" aria-hidden="true">` instead of a bare text node, so an app can swap it for an icon (open-ketoan S047-45).
 
