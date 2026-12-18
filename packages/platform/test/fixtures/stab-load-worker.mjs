@@ -7,18 +7,21 @@
 const cfg = JSON.parse(process.env.STAB_LOAD ?? '{}');
 const { nguoi } = await import('../_csdl.mjs');
 const { runAction } = await import('../../dist/core/actions.js');
-const { db } = await import('../../dist/db/client.js');
+const { db, pool } = await import('../../dist/db/client.js');
 const nk = await import('../golden/nhom-khach.mjs');
 
 const ai = nguoi(cfg.tenant, 1, 'documents:read', 'documents:write');
+// [2026-12-18 10:38 PM Johnny Chu - Chu Hoàng Anh] PERF-PS01 — split: thời gian từng bước (tạo / đọc lại / danh sách) + số yêu cầu chờ pool lớn nhất (đo, không đổi tải)
+const buocMs = { create: [], get: [], list: [] }; let poolChoMax = 0;
+const doBuoc = async (ten, fn) => { const s = performance.now(); const r = await fn(); if (cfg.split) buocMs[ten].push(performance.now() - s); return r; };
 const giu = []; // chỉ đột biến 'leak' ghi vào đây
 let k = 0;
 const luot = async () => {
   const i = ++k;
   if (cfg.mutant === 'error' && i === cfg.warmup + 7) throw new Error('đột biến: lượt hỏng');
-  const a = (await runAction(nk.createNhomKhach, { code: `L${cfg.seed % 1000}X${i}`.slice(0, 20), name: `Nhóm ${i}`, discount: String(i % 100) }, { auth: ai, requestId: `r-ld-${i}`, idempotencyKey: `ld-${cfg.seed}-${String(i).padStart(7, '0')}` })).data;
-  if (i % cfg.getEvery === 0) await runAction(nk.getNhomKhach, { id: a.id }, { auth: ai, requestId: `r-ld-g${i}` });
-  if (i % cfg.listEvery === 0) await runAction(nk.nhomKhachList.list, {}, { auth: ai, requestId: `r-ld-l${i}` });
+  const a = (await doBuoc('create', () => runAction(nk.createNhomKhach, { code: `L${cfg.seed % 1000}X${i}`.slice(0, 20), name: `Nhóm ${i}`, discount: String(i % 100) }, { auth: ai, requestId: `r-ld-${i}`, idempotencyKey: `ld-${cfg.seed}-${String(i).padStart(7, '0')}` }))).data;
+  if (i % cfg.getEvery === 0) await doBuoc('get', () => runAction(nk.getNhomKhach, { id: a.id }, { auth: ai, requestId: `r-ld-g${i}` }));
+  if (i % cfg.listEvery === 0) await doBuoc('list', () => runAction(nk.nhomKhachList.list, {}, { auth: ai, requestId: `r-ld-l${i}` }));
   if (cfg.mutant === 'leak') giu.push(Array.from({ length: 512 }, (_, j) => i + j)); // trong heap V8 (Buffer nằm ngoài heapUsed, chỉ RSS thấy)
   if (cfg.mutant === 'slow' && i % 10 === 0) await new Promise((r) => setTimeout(r, 80));
 };
@@ -40,7 +43,9 @@ const chay = async (n, doDo) => {
   await Promise.all(Array.from({ length: cfg.concurrency }, luong));
 };
 
+const theoDoi = cfg.split ? setInterval(() => { poolChoMax = Math.max(poolChoMax, pool.waitingCount); }, 5) : null;
 await chay(cfg.warmup, false);
+if (cfg.split) { for (const k of Object.keys(buocMs)) buocMs[k] = []; poolChoMax = 0; }
 gc();
 const heap0 = mb(process.memoryUsage().heapUsed); const rss0 = mb(process.memoryUsage().rss);
 const heap = [];
@@ -50,5 +55,6 @@ for (let da = 0; da < cfg.rounds; da += buoc) {
   gc(); heap.push(mb(process.memoryUsage().heapUsed));
 }
 const heap1 = heap.at(-1); const rss1 = mb(process.memoryUsage().rss);
+if (theoDoi) clearInterval(theoDoi);
 await db.destroy();
-console.log(JSON.stringify({ n: ms.length, errors, ms, heap, heap0, heap1, rss0, rss1, kept: giu.length }));
+console.log(JSON.stringify({ n: ms.length, errors, ms, heap, heap0, heap1, rss0, rss1, kept: giu.length, ...(cfg.split ? { buocMs, poolChoMax, poolMax: pool.options.max } : {}) }));

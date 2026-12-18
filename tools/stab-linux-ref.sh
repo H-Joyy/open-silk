@@ -5,9 +5,11 @@
 #   Mã lấy từ commit HEAD đã commit (git bundle), không từ cây làm việc; bằng chứng (.bizcity/evidence) và tệp sinh ra ghi ra ../linux-evidence.
 #   Dùng (Git Bash trên Windows hoặc Linux, tại gốc repo, cây làm việc sạch):
 #     sh tools/stab-linux-ref.sh RS-01,PS-01 [deep|pr]
+#     sh tools/stab-linux-ref.sh --script packages/platform/test/inspect/do-ps01.mjs   (chạy một script đo trên linux-ref, in kết quả; không đổi bằng chứng)
+# [2026-12-18 10:38 PM Johnny Chu - Chu Hoàng Anh] PERF-PS01 — thêm chế độ --script
 #   Kết quả: docs/trust/stability-evidence-latest.json + STABILITY-MATURITY.md được chép đè từ lượt --only; commit nếu đúng như đo.
 set -e
-ONLY="${1:?cần danh sách mã thuộc tính, vd RS-01,PS-01}"; BUDGET="${2:-deep}"
+SCRIPT=""; if [ "$1" = "--script" ]; then SCRIPT="${2:?cần đường dẫn script}"; ONLY=""; BUDGET=""; else ONLY="${1:?cần danh sách mã thuộc tính, vd RS-01,PS-01}"; BUDGET="${2:-deep}"; fi
 [ -z "$(git status --porcelain)" ] || { echo "✗ cây làm việc có thay đổi chưa commit — linux-ref chỉ chạy mã đã commit"; exit 1; }
 ROOT="$(pwd)"; case "$(uname -s)" in MINGW*|MSYS*) ROOT="$(pwd -W)";; esac
 OUT="$ROOT/../linux-evidence/stab-$(date -u +%Y%m%dT%H%M%SZ)"; mkdir -p "$OUT"
@@ -19,7 +21,7 @@ docker run -d --name "$NAME" --cpus=2 --memory=4g --shm-size=1g -e POSTGRES_USER
   -v node22:/opt/node:ro -v "$OUT":/out -v "$ROOT/../bizcity-platform":/bizcity-platform:ro postgres:16 >/dev/null
 trap 'docker rm -f "$NAME" >/dev/null 2>&1 || true' EXIT
 docker exec "$NAME" sh -c 'for i in $(seq 1 60); do pg_isready -q -U octest && exit 0; sleep 1; done; exit 1'
-docker exec -e ONLY="$ONLY" -e BUDGET="$BUDGET" "$NAME" sh -c '
+docker exec -e ONLY="$ONLY" -e BUDGET="$BUDGET" -e SCRIPT="$SCRIPT" "$NAME" sh -c '
   set -e
   export PATH=/opt/node/bin:$PATH COREPACK_ENABLE_DOWNLOAD_PROMPT=0
   apt-get update -qq >/dev/null && apt-get install -y -qq git >/dev/null
@@ -28,10 +30,12 @@ docker exec -e ONLY="$ONLY" -e BUDGET="$BUDGET" "$NAME" sh -c '
   echo "cgroup cpu.max=$(cat /sys/fs/cgroup/cpu.max) memory.max=$(cat /sys/fs/cgroup/memory.max) · node $(node -v)"
   corepack pnpm install --frozen-lockfile --reporter=silent >/out/install.log 2>&1 || { tail -20 /out/install.log; exit 1; }
   corepack pnpm -r run build >/out/build.log 2>&1 || { tail -30 /out/build.log; exit 1; }
+  if [ -n "$SCRIPT" ]; then STAB_MACHINE=linux-ref TEST_DATABASE_URL=postgres://octest:octest@127.0.0.1:5432/postgres node "$SCRIPT" 2>&1 | tee /out/script.log; exit 0; fi
   STAB_MACHINE=linux-ref STAB_TAP_DIR=/out/tap TEST_DATABASE_URL=postgres://octest:octest@127.0.0.1:5432/postgres \
     node tools/stability-maturity.mjs --run --budget="$BUDGET" --only="$ONLY" 2>&1 | tee /out/run.log
   cp docs/trust/stability-evidence-latest.json docs/trust/STABILITY-MATURITY.md /out/
   cp -a .bizcity/evidence /out/evidence
 '
+[ -n "$SCRIPT" ] && { echo "✓ kết quả script: $OUT/script.log"; exit 0; }
 cp "$OUT/stability-evidence-latest.json" "$OUT/STABILITY-MATURITY.md" docs/trust/
 echo "✓ bằng chứng linux-ref đã chép vào docs/trust/ — sổ bằng chứng: $OUT/evidence"
