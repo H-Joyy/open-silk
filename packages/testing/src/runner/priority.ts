@@ -6,38 +6,10 @@ import path from 'node:path';
 import { canonicalJson, sha256Of } from '../evidence/index.js';
 import { makeBatches, type TestPlan } from './plan.js';
 import type { RunnerConfig } from './config.js';
+import type { PlanPriority, RankedFile, TrustSilkSource } from './plan-memory.js';
 
-/** One Trust Silk read from the repository, with what the ranking used from it. */
-export interface TrustSilkSource {
-  id: string;
-  version: string;
-  /** Commit the Silk is pinned to; empty when the Silk does not say. */
-  commit: string;
-  /** Path of the Silk file, relative to the repository root. */
-  path: string;
-  /** sha256 of the Silk file: the ranking is only valid for this exact text. */
-  digest: string;
-  /** Files the Silk names, relative to the repository root, without `#symbol`. */
-  refs: string[];
-  /** Known failures the Silk links (`Lỗi đã gặp` lines). */
-  failures: number;
-}
+export type { PlanPriority, RankedFile, TrustSilkSource } from './plan-memory.js';
 
-/** Why one test file was moved forward. */
-export interface RankedFile { file: string; score: number; reasons: string[] }
-
-/**
- * Provenance of a prioritised plan. Ordering only: every planned file still runs.
- * @bizcity-role TST CTR
- */
-export interface PlanPriority {
-  basis: 'trust-silk';
-  silks: Omit<TrustSilkSource, 'refs'>[];
-  ranked: RankedFile[];
-  /** Silk refs that are not test files of this plan (tools, sources, other apps). */
-  refs_outside_plan: number;
-  digest: string;
-}
 
 const FRONT = /^---\r?\n([\s\S]*?)\r?\n---\r?\n/;
 const REF = /`([^`\s]+\/[^`\s]+?)(?:#[^`\s]*)?`/g;

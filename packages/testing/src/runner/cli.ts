@@ -11,23 +11,26 @@ import { loadConfig, type RunnerConfig } from './config.js';
 import { adminUrl, dropRun } from './isolate.js';
 import { buildPlan, confirmDiscovery, selectBatches, type TestPlan } from './plan.js';
 import { prioritizePlan, readTrustSilks } from './priority.js';
-import { runPlan } from './run.js';
+import { changedFiles, shadowPlan, shadowSelect } from './shadow.js';
+import { runPlan, type RunOutcome } from './run.js';
 
 const HELP = `bizcity-test — run an app's tests with a bounded pool, one database per batch and recorded evidence
 
-  bizcity-test plan    [--config bizcity.test.json] [--prioritize] [--json]
-  bizcity-test run     [--config …] [--workers N] [--prioritize] [--profile NAME] [--fail-fast] [--batch N … --retry-of RUN_ID]
+  bizcity-test plan    [--config bizcity.test.json] [--prioritize] [--shadow-since REF] [--json]
+  bizcity-test run     [--config …] [--workers N] [--prioritize] [--shadow-since REF] [--profile NAME] [--fail-fast] [--batch N … --retry-of RUN_ID]
   bizcity-test inspect --run-id RUN_ID [--require-full] [--config …]
   bizcity-test clean   --run-id RUN_ID [--config …]   drop databases a killed run left behind
 
 Database apps need TEST_DATABASE_URL (a test server). DATABASE_URL is never used.
 --prioritize runs files named by the repo's Trust Silks (docs/silk, kind trust) first; every file still runs.
+--shadow-since REF records which files the Trust Silks would pick for the change since REF; every file still runs,
+  and the run reports the failing files the proposal would have deferred (shadow_missed).
 Exit code: 0 PASS · 1 not PASS · 2 the command could not run. A release gate uses inspect --require-full.`;
 
 const OPTIONS = {
   config: { type: 'string', default: 'bizcity.test.json' }, workers: { type: 'string', default: '1' }, profile: { type: 'string' },
   'fail-fast': { type: 'boolean' }, batch: { type: 'string', multiple: true }, 'retry-of': { type: 'string' }, 'run-id': { type: 'string' },
-  root: { type: 'string' }, prioritize: { type: 'boolean' }, json: { type: 'boolean' }, help: { type: 'boolean' }, 'require-full': { type: 'boolean' },
+  root: { type: 'string' }, prioritize: { type: 'boolean' }, 'shadow-since': { type: 'string' }, json: { type: 'boolean' }, help: { type: 'boolean' }, 'require-full': { type: 'boolean' },
 } as const;
 
 type Values = ReturnType<typeof parseArgs<{ options: typeof OPTIONS; allowPositionals: true }>>['values'];
@@ -43,27 +46,53 @@ function appOf(values: Values): App {
 }
 
 // [2026-12-17 09:19 AM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-1 — --prioritize: Trust Silk của chính repo xếp thứ tự; kiểm phạm vi trên kế hoạch gốc trước khi xếp
-function planOf(app: App, prioritize?: boolean): TestPlan {
+function repoOf(appDir: string): { repoRoot: string; prefix: string } {
+  const git = spawnSync('git', ['-C', appDir, 'rev-parse', '--show-toplevel'], { encoding: 'utf8', windowsHide: true });
+  const repoRoot = git.status === 0 ? path.resolve(git.stdout.trim()) : appDir;
+  return { repoRoot, prefix: path.relative(repoRoot, appDir).split(path.sep).join('/') };
+}
+
+function planOf(app: App, prioritize?: boolean, shadowSince?: string): TestPlan {
   const plan = buildPlan(app.appDir, app.config);
   confirmDiscovery(app.appDir, app.config, plan);
-  if (!prioritize) return plan;
-  const git = spawnSync('git', ['-C', app.appDir, 'rev-parse', '--show-toplevel'], { encoding: 'utf8', windowsHide: true });
-  const repoRoot = git.status === 0 ? path.resolve(git.stdout.trim()) : app.appDir;
-  const prefix = path.relative(repoRoot, app.appDir).split(path.sep).join('/');
-  return prioritizePlan(plan, app.config, readTrustSilks(repoRoot), prefix);
+  if (!prioritize && !shadowSince) return plan;
+  const { repoRoot, prefix } = repoOf(app.appDir);
+  const silks = readTrustSilks(repoRoot);
+  const ordered = prioritize ? prioritizePlan(plan, app.config, silks, prefix) : plan;
+  // [2026-12-18 01:29 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-2 — chọn bóng: chỉ ghi đề xuất, không đổi tệp / mẻ
+  if (!shadowSince) return ordered;
+  return shadowPlan(ordered, shadowSelect(plan.files, silks, prefix, { since: shadowSince, ...changedFiles(repoRoot, shadowSince), ignore: app.config.shadowIgnore }));
+}
+
+function printPriority({ priority: p }: TestPlan): void {
+  if (!p) return;
+  console.log(`priority: ${p.ranked.length} file(s) moved forward by ${p.silks.length} Trust Silk(s); ${p.refs_outside_plan} Silk ref(s) are not test files of this plan`);
+  for (const r of p.ranked.slice(0, 10)) console.log(`  ${r.score} ${r.file} ← ${r.reasons.join(', ')}`);
+}
+
+// [2026-12-18 01:29 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-2 — in đề xuất chọn bóng; không tự tin khi có tệp đổi không Silk nào nêu
+function printShadow({ shadow: s }: TestPlan): void {
+  if (!s) return;
+  const doubt = s.confident ? '' : ` · NOT confident: ${s.unmapped.length} changed file(s) no Silk names`;
+  console.log(`shadow since ${s.since} (${s.since_commit.slice(0, 12)}): ${s.changed.length} changed file(s) · would run ${s.impacted.length} · would defer ${s.deferred}${doubt}`);
+  for (const i of s.impacted.slice(0, 10)) console.log(`  run ${i.file} ← ${i.reasons.join(', ')}`);
+  for (const u of s.unmapped.slice(0, 5)) console.log(`  unmapped ${u}`);
+  if (s.ignored.length || s.pin_only.length) console.log(`  ${s.ignored.length} changed file(s) ignored by shadowIgnore · ${s.pin_only.length} Silk(s) only re-pinned`);
 }
 
 function printPlan(plan: TestPlan, json: boolean | undefined): number {
   if (json) { console.log(JSON.stringify(plan, null, 2)); return 0; }
   console.log(`${plan.repo}: ${plan.files.length} files in ${plan.batches.length} batches (${plan.batches.filter((b) => b.exclusive).length} run alone), ${plan.excluded.length} excluded`);
   for (const e of plan.excluded) console.log(`  excluded ${e.file}: ${e.reason}`);
-  if (plan.priority) {
-    const p = plan.priority;
-    console.log(`priority: ${p.ranked.length} file(s) moved forward by ${p.silks.length} Trust Silk(s); ${p.refs_outside_plan} Silk ref(s) are not test files of this plan`);
-    for (const r of p.ranked.slice(0, 10)) console.log(`  ${r.score} ${r.file} ← ${r.reasons.join(', ')}`);
-  }
+  printPriority(plan);
+  printShadow(plan);
   console.log(`commit ${plan.source.commit ?? 'UNKNOWN'}${plan.source.dirty ? ' (dirty: cannot give a full PASS)' : ''}\nplan ${plan.plan_digest}`);
   return 0;
+}
+
+// [2026-12-18 01:29 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-2 — cùng thứ tự (Silk xếp) và cùng đề xuất bóng
+function sameOrder(before: TestPlan, plan: TestPlan): boolean {
+  return before.priority?.digest === plan.priority?.digest && before.shadow?.digest === plan.shadow?.digest;
 }
 
 // chạy lại mẻ: chỉ khi cùng commit và cùng nội dung test với lượt gốc — không ghép kết quả khác nguồn
@@ -73,16 +102,22 @@ function retryPlan(app: App, plan: TestPlan, values: Values): TestPlan {
   if (!retryOf) throw new Error('--batch needs --retry-of <run_id>');
   const before = JSON.parse(readFileSync(path.join(runDir(app.root, retryOf), 'artifacts', 'plan.json'), 'utf8')) as TestPlan;
   // [2026-12-17 09:19 AM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-1 — số mẻ chỉ khớp khi cùng thứ tự: lượt gốc xếp ưu tiên khác ⇒ từ chối
-  if (before.priority?.digest !== plan.priority?.digest) throw new Error(`run ${retryOf} was planned with a different test order (--prioritize or Trust Silks changed); start a full run instead`);
+  if (!sameOrder(before, plan)) throw new Error(`run ${retryOf} was planned with a different test order (--prioritize or Trust Silks changed); start a full run instead`);
   if (before.source.commit !== plan.source.commit || before.test_digest !== plan.test_digest || before.config_digest !== plan.config_digest) {
     throw new Error(`run ${retryOf} was made from another commit, test files or config; start a full run instead`);
   }
   return selectBatches(plan, values.batch.map(Number), app.appDir);
 }
 
+function printShadowOutcome(s: RunOutcome['shadow'], plan: TestPlan): void {
+  if (!s || !plan.shadow) return;
+  const missed = s.missed.length ? ` (${s.missed.slice(0, 5).join(', ')})` : '';
+  console.log(`shadow: would run ${s.impacted}, defer ${s.deferred} · ${s.failed} failing file(s): caught ${s.caught.length}, missed ${s.missed.length}${missed}${plan.shadow.confident ? '' : ' · proposal NOT confident'}`);
+}
+
 async function run(values: Values): Promise<number> {
   const app = appOf(values);
-  const plan = retryPlan(app, planOf(app, values.prioritize), values);
+  const plan = retryPlan(app, planOf(app, values.prioritize, values['shadow-since']), values);
   const stop = new AbortController();
   process.once('SIGINT', () => stop.abort());
   process.once('SIGTERM', () => stop.abort());
@@ -94,6 +129,7 @@ async function run(values: Values): Promise<number> {
   });
   for (const p of out.problems.slice(0, 20)) console.log(`  ${p.code}${p.file ? ` ${p.file}` : p.batch ? ` batch ${p.batch}` : ''}: ${p.message}`);
   console.log(`${out.status}${out.full ? ' (full)' : ' (not a full PASS)'} · files ${out.filesTerminal}/${out.filesExpected} · ${out.counts.passed} passed, ${out.counts.failed} failed, ${out.counts.skipped} skipped, ${out.counts.todo} todo · ${out.workers} worker(s) · ${Math.round(out.duration_ms / 1000)} s`);
+  printShadowOutcome(out.shadow, plan);
   console.log(`run_id ${out.run_id}`);
   return out.status === 'PASS' ? 0 : 1;
 }
@@ -153,7 +189,7 @@ export async function main(argv: string[]): Promise<number> {
     const { values, positionals } = parseArgs({ args: argv, options: OPTIONS, allowPositionals: true });
     const [command] = positionals;
     if (values.help || !command) { console.log(HELP); return command ? 0 : 2; }
-    if (command === 'plan') return printPlan(planOf(appOf(values), values.prioritize), values.json);
+    if (command === 'plan') return printPlan(planOf(appOf(values), values.prioritize, values['shadow-since']), values.json);
     if (command === 'run') return await run(values);
     if (command === 'inspect') return inspect(values);
     if (command === 'clean') return await clean(values);

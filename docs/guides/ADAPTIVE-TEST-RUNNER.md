@@ -73,6 +73,37 @@ Measured once on Open Silk's own `packages/platform` suite (204 files, 4 workers
 <!-- [2026-12-17 01:05 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-1 — đo lần hai -->
 Measured a second time (same suite, commit 4ce24d1d, 204 files, 4 workers, built `dist` with the migration checksum check turned off): both runs planned the same files with the same test digest and took about 330 s. The regression failed `migrate.test.mjs` and `stab-sm02-sm03-migration-runner.test.mjs` in both orders. They finished at 198 s and 290 s without the flag, and at 4.4 s and 21 s with it, because the `trust.migration-idempotency` and `trust.migration-recovery` Silks name those files, each with a known failure. Two other files failed only in the run without the flag, with no case passing, and passed in the run with the flag while the regression was still there: a startup crash, not the regression. So with the flag no regression file was missed, and the first one showed up about 45 times sooner. This is one regression in one run, on a file a Silk already names; it says nothing about a fault no Silk points at. The full run still takes as long, so there is no time saving, and the runner still does not select or skip files.
 
+### See what a smaller run would have missed
+
+<!-- [2026-12-18 01:33 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-2 -->
+
+```bash
+npx bizcity-test plan --shadow-since origin/main   # which files the Silks would pick for this change
+npx bizcity-test run  --shadow-since origin/main   # runs every file anyway, then compares
+```
+
+`--shadow-since REF` looks at the files changed since the merge base of REF and HEAD, uncommitted files included. A test file counts as affected when it changed itself, or when a Trust Silk names both it and a changed file, or when the Silk file itself changed. Every other file would be deferred. The plan records this proposal, but the run still runs every file, so it can check the proposal: when the run ends it reports the failing files the proposal would have deferred (metric `shadow_missed`, with `shadow_impacted` and `shadow_deferred`).
+
+A changed file that is not a test file and that no Silk names is listed as `unmapped`, and the proposal is marked not confident: no Silk says which tests cover that file. Nothing is skipped yet. Skipping deferred files needs `shadow_missed` to stay at 0 over many real changes, and an owner decision; until then the full run is the result.
+
+Tried once on Open Silk itself (`packages/platform`, changes since the merge of #783): 73 changed files, 32 test files proposed, 172 deferred, and the proposal was not confident, because 38 changed files (`README.md`, `CHANGELOG.md`, `package.json`, CLI files) are named by no Silk. The Silk regeneration commit also rewrites every Trust Silk, so every file a Silk names counts as affected. Both make the proposal larger, never smaller.
+
+<!-- [2026-12-18 01:49 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-3 -->
+
+Two things keep the proposal honest without making it larger than needed:
+
+- **A Silk that was only re-pinned** (its text is the same except the `commit:` line, as after the Silk regeneration commit) does not count as changed. It is listed under `pin_only`.
+- **`shadowIgnore`** in `bizcity.test.json` lists repo-relative paths that cannot break a test, each with a reason: a folder (`docs/guides/`), a suffix (`*.md`) or one file (`CITATION.cff`). Changed files that match are listed under `ignored` instead of `unmapped`. Code, `package.json`, lockfiles, `.json`/`.yaml`/`.sql` files, the Silk folder and the test roots are refused: they can change a result. A Silk that really changed still counts, even when `*.md` is ignored.
+
+```json
+"shadowIgnore": [
+  { "path": "*.md", "reason": "prose; Trust Silks are read before this list" },
+  { "path": "CITATION.cff", "reason": "citation metadata" }
+]
+```
+
+On the same Open Silk change as above, with `*.md` and `CITATION.cff` ignored: 25 Silks were only re-pinned, so the proposal went from 32 files to 14. It was still not confident, because `package.json` files and evidence JSON changed, and those can affect a test.
+
 ## 5. Read the result
 
 Only `PASS (full)` means every planned file ran, from a clean commit.
