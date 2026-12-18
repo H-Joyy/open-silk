@@ -22,7 +22,7 @@
  *   Chữ ký ảnh chụp: docs/trust/stability-evidence-latest.json.sig (ssh-keygen -Y sign, namespace opensilk-stability, người ký trong docs/trust/stability-signers).
  *     Công cụ chỉ KIỂM, không ký (khoá ở người chủ); --run xoá chữ ký cũ vì bằng chứng đã đổi. VERIFIED ⇒ mức LOCAL_SIGNED, còn lại LOCAL_REPORTED.
  */
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -232,6 +232,8 @@ if (isMain) {
             const r2 = await recordCommand({ ...args });
             run = { seed, run_id: r2.run_id, run_status: r2.status, exit: r2.exitCode ?? -1, tests: existsSync(tap) ? parseTap(readFileSync(tap, 'utf8')) : [], crash_run_id: run.run_id };
           }
+          // [2026-12-18 09:24 PM Johnny Chu - Chu Hoàng Anh] STAB RS-01 / PS-01 — STAB_TAP_DIR: giữ TAP của từng lượt (dòng chẩn đoán: số đo heap / p95 / hạn xả) theo run_id; mặc định không giữ
+          if (process.env.STAB_TAP_DIR && existsSync(tap)) { mkdirSync(process.env.STAB_TAP_DIR, { recursive: true }); copyFileSync(tap, path.join(process.env.STAB_TAP_DIR, `${run.run_id}.tap`)); }
           runs.push(run);
         }
         delete process.env.STAB_SEED;

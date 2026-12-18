@@ -9,24 +9,23 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { csdlMoi, skip } from './_csdl.mjs';
-import { nganSach, laLinuxRef, donViTai, chayTai, viPhamDoTre, phanVi, rng } from './_stab-load.mjs';
+import { nganSach, boQua, donViTai, chayTai, viPhamDoTre, phanVi, rng } from './_stab-load.mjs';
 
 const SEED = Number(process.env.STAB_SEED ?? 20261218);
 const B = nganSach('PS-01');
 const url = await csdlMoi('oc_t_stab_ps01');
 if (url) { const pg = (await import('pg')).default; const c = new pg.Client({ connectionString: url }); await c.connect(); try { await c.query(readFileSync(new URL('./golden/0001_golden.sql', import.meta.url), 'utf8')); } finally { await c.end(); } }
-const may = laLinuxRef();
 const base = { warmup: 100, heapPoints: 1, getEvery: 1, listEvery: 1, mutant: null };
 const tom = (r) => `mẫu ${r.n} · p95 ${phanVi(r.ms, 95)?.toFixed(1)} ms · p99 ${phanVi(r.ms, 99)?.toFixed(1)} ms · lỗi ${r.errors}`;
 
-test('STAB PS-01 positive: hồ sơ tải đã duyệt (số lượt, số luồng, cỡ dữ liệu) nằm trong SLO p95 / p99 / tỉ lệ lỗi', { skip: skip || may }, async (t) => {
+test('STAB PS-01 positive: hồ sơ tải đã duyệt (số lượt, số luồng, cỡ dữ liệu) nằm trong SLO p95 / p99 / tỉ lệ lỗi', { skip: boQua(skip, true) }, async (t) => {
   const r = chayTai({ ...base, tenant: await donViTai(url, `ps01p${SEED % 1000}`, B.seed_rows), rounds: B.rounds, concurrency: B.concurrency, seed: SEED });
   t.diagnostic(tom(r));
   assert.equal(r.n, B.rounds);
   assert.deepEqual(viPhamDoTre(r, B), []);
 });
 
-test(`STAB PS-01 systematic: 3 biến thể tải sinh từ seed ${SEED} (song song 1–${B.concurrency}, tỉ lệ đọc / danh sách) giữ SLO`, { skip: skip || may }, async (t) => {
+test(`STAB PS-01 systematic: 3 biến thể tải sinh từ seed ${SEED} (song song 1–${B.concurrency}, tỉ lệ đọc / danh sách) giữ SLO`, { skip: boQua(skip, true) }, async (t) => {
   const r0 = rng(SEED); const n = Math.max(B.min_samples_p99, Math.round(B.rounds * 0.3));
   const tenant = await donViTai(url, `ps01s${SEED % 1000}`, B.seed_rows);
   for (let i = 0; i < 3; i++) {
@@ -37,7 +36,7 @@ test(`STAB PS-01 systematic: 3 biến thể tải sinh từ seed ${SEED} (song s
   }
 });
 
-test('STAB PS-01 negative: đột biến chậm 10 % lượt và đột biến một lượt hỏng đều bị oracle bắt', { skip }, async () => {
+test('STAB PS-01 negative: đột biến chậm 10 % lượt và đột biến một lượt hỏng đều bị oracle bắt', { skip: boQua(skip) }, async () => {
   const tenant = await donViTai(url, `ps01n${SEED % 1000}`);
   const cham = chayTai({ ...base, tenant, rounds: 200, warmup: 20, concurrency: 2, seed: SEED, mutant: 'slow' });
   assert.ok(viPhamDoTre(cham, B).some((x) => x.startsWith('p95')), `p95 phải vượt: ${tom(cham)}`);

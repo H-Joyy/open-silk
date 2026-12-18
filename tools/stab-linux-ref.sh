@@ -28,7 +28,7 @@ docker exec -e ONLY="$ONLY" -e BUDGET="$BUDGET" "$NAME" sh -c '
   echo "cgroup cpu.max=$(cat /sys/fs/cgroup/cpu.max) memory.max=$(cat /sys/fs/cgroup/memory.max) · node $(node -v)"
   corepack pnpm install --frozen-lockfile --reporter=silent >/out/install.log 2>&1 || { tail -20 /out/install.log; exit 1; }
   corepack pnpm -r run build >/out/build.log 2>&1 || { tail -30 /out/build.log; exit 1; }
-  STAB_MACHINE=linux-ref TEST_DATABASE_URL=postgres://octest:octest@127.0.0.1:5432/postgres \
+  STAB_MACHINE=linux-ref STAB_TAP_DIR=/out/tap TEST_DATABASE_URL=postgres://octest:octest@127.0.0.1:5432/postgres \
     node tools/stability-maturity.mjs --run --budget="$BUDGET" --only="$ONLY" 2>&1 | tee /out/run.log
   cp docs/trust/stability-evidence-latest.json docs/trust/STABILITY-MATURITY.md /out/
   cp -a .bizcity/evidence /out/evidence

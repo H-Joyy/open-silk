@@ -9,23 +9,22 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { csdlMoi, skip } from './_csdl.mjs';
-import { nganSach, laLinuxRef, donViTai, chayTai, viPhamBoNho, rng } from './_stab-load.mjs';
+import { nganSach, boQua, donViTai, chayTai, viPhamBoNho, rng } from './_stab-load.mjs';
 
 const SEED = Number(process.env.STAB_SEED ?? 20261218);
 const B = nganSach('RS-01');
 const url = await csdlMoi('oc_t_stab_rs01');
 if (url) { const pg = (await import('pg')).default; const c = new pg.Client({ connectionString: url }); await c.connect(); try { await c.query(readFileSync(new URL('./golden/0001_golden.sql', import.meta.url), 'utf8')); } finally { await c.end(); } }
-const may = laLinuxRef();
 const base = { warmup: B.warmup, concurrency: 1, heapPoints: B.heap_points, getEvery: 1, listEvery: 1, mutant: null };
 
-test('STAB RS-01 positive: hồ sơ tải đã duyệt (tuần tự, đủ số lượt) nằm trong ngân sách heap / RSS', { skip: skip || may }, async (t) => {
+test('STAB RS-01 positive: hồ sơ tải đã duyệt (tuần tự, đủ số lượt) nằm trong ngân sách heap / RSS', { skip: boQua(skip, true) }, async (t) => {
   const r = chayTai({ ...base, tenant: await donViTai(url, `rs01p${SEED % 1000}`), rounds: B.rounds, seed: SEED });
   t.diagnostic(`lượt ${r.n} · heap ${r.heap0.toFixed(2)}→${r.heap1.toFixed(2)} MB · RSS ${r.rss0.toFixed(0)}→${r.rss1.toFixed(0)} MB · lỗi ${r.errors}`);
   assert.equal(r.n, B.rounds); assert.equal(r.errors, 0, 'lượt hỏng ⇒ tải không đúng hồ sơ');
   assert.deepEqual(viPhamBoNho(r, B, B.rounds), []);
 });
 
-test(`STAB RS-01 systematic: 3 biến thể tải sinh từ seed ${SEED} (song song 1–4, tỉ lệ đọc / danh sách) giữ ngân sách heap / RSS`, { skip: skip || may }, async (t) => {
+test(`STAB RS-01 systematic: 3 biến thể tải sinh từ seed ${SEED} (song song 1–4, tỉ lệ đọc / danh sách) giữ ngân sách heap / RSS`, { skip: boQua(skip, true) }, async (t) => {
   const r0 = rng(SEED); const n = Math.round(B.rounds * 0.3);
   for (let i = 0; i < 3; i++) {
     const v = { concurrency: 1 + Math.floor(r0() * 4), getEvery: 1 + Math.floor(r0() * 3), listEvery: 1 + Math.floor(r0() * 5) };
@@ -36,7 +35,7 @@ test(`STAB RS-01 systematic: 3 biến thể tải sinh từ seed ${SEED} (song s
   }
 });
 
-test('STAB RS-01 negative: đột biến giữ ~4 KB mỗi lượt bị oracle bắt (heap tăng và độ dốc vượt ngân sách)', { skip }, async () => {
+test('STAB RS-01 negative: đột biến giữ ~4 KB mỗi lượt bị oracle bắt (heap tăng và độ dốc vượt ngân sách)', { skip: boQua(skip) }, async () => {
   const n = 2000;
   const r = chayTai({ ...base, tenant: await donViTai(url, `rs01n${SEED % 1000}`), rounds: n, warmup: 50, seed: SEED, mutant: 'leak' });
   assert.equal(r.kept, n + 50, 'đột biến phải thật sự giữ dữ liệu');

@@ -148,3 +148,16 @@ test('--only: đọc danh sách mã; không có cờ ⇒ null; mã lạ hoặc r
   assert.throws(() => M.onlyIds(['--only=RS-01,XX-09'], cat), /XX-09/);
   assert.throws(() => M.onlyIds(['--only='], cat), /rỗng/);
 });
+
+// [2026-12-18 09:24 PM Johnny Chu - Chu Hoàng Anh] STAB L-214 — skip: null vẫn chạy thân test nhưng báo SKIP ⇒ điều kiện bỏ qua của verifier tải không bao giờ là null / false
+test('boQua: chỉ trả lý do (chuỗi) hoặc undefined — không bao giờ null / false (L-214)', async () => {
+  const { boQua } = await import('./_stab-load.mjs');
+  assert.equal(boQua(false), undefined);
+  assert.equal(boQua(false, true, () => null), undefined, 'đúng linux-ref ⇒ chạy và báo đúng');
+  assert.equal(boQua(false, true, () => 'không phải linux-ref'), 'không phải linux-ref');
+  assert.equal(boQua('không có TEST_DATABASE_URL', true, () => null), 'không có TEST_DATABASE_URL');
+  for (const f of ['stab-rs01-memory-budget', 'stab-ps01-latency-slo', 'stab-ps03-queue-drain']) {
+    const src = readFileSync(new URL(`./${f}.test.mjs`, import.meta.url), 'utf8');
+    assert.ok(!/skip: skip \|\| may|skip: null/.test(src) && /skip: boQua\(/.test(src), f + ' phải dùng boQua()');
+  }
+});

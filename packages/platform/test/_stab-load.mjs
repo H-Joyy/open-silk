@@ -16,13 +16,22 @@ export function nganSach(id) {
 /** Máy linux-ref (docs/trust/STABILITY-BLOCKED-DECISIONS.md): Linux, STAB_MACHINE=linux-ref, cgroup v2 giới hạn 2 CPU + 4 GiB. Trả null nếu đúng, ngược lại lý do. */
 export const LINUX_REF = Object.freeze({ cpuMax: '200000 100000', memoryMax: '4294967296' });
 export function laLinuxRef(doc = (f) => readFileSync(f, 'utf8').trim()) {
-  if (process.env.STAB_MACHINE !== 'linux-ref') return 'chưa đặt STAB_MACHINE=linux-ref — số đo trên máy khác không tính (Q-STAB-1/2 A)';
+  if (process.env.STAB_MACHINE !== 'linux-ref') return 'chưa đặt STAB_MACHINE=linux-ref — số đo trên máy khác không tính (Q-STAB-1…3 A)';
   if (process.platform !== 'linux') return `STAB_MACHINE=linux-ref nhưng hệ điều hành là ${process.platform}`;
   try {
     const cpu = doc('/sys/fs/cgroup/cpu.max'); const mem = doc('/sys/fs/cgroup/memory.max');
     if (cpu !== LINUX_REF.cpuMax || mem !== LINUX_REF.memoryMax) return `cgroup khác linux-ref: cpu.max=${cpu}, memory.max=${mem}`;
   } catch (e) { return `không đọc được cgroup v2: ${e.code ?? e.message}`; }
   return null;
+}
+
+// [2026-12-18 09:24 PM Johnny Chu - Chu Hoàng Anh] STAB L-214 — node:test coi `skip: null` là "bỏ qua" trong báo cáo (TAP `# SKIP`, JUnit <skipped>) dù VẪN CHẠY thân test
+//   ⇒ ca dương đo thật bị chấm SKIPPED. Mọi điều kiện bỏ qua của verifier tải đi qua đây: chỉ trả chuỗi lý do hoặc undefined, không bao giờ null / false.
+/** Giá trị `skip` cho node:test: lý do (chuỗi) hoặc undefined. `linuxRef`: ca chỉ tính trên máy linux-ref. */
+export function boQua(skipCsdl, linuxRef = false, kiem = laLinuxRef) {
+  if (skipCsdl) return String(skipCsdl);
+  const may = linuxRef ? kiem() : null;
+  return may ? String(may) : undefined;
 }
 
 /** Thêm một đơn vị mới và `seedRows` dòng có sẵn (một câu generate_series, vai chủ CSDL). */

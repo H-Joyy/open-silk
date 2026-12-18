@@ -68,7 +68,7 @@ Chạy lại một phản ví dụ: `STAB_SEED=<seed> TEST_DATABASE_URL=… node
 | RS-03 | `packages/platform/test/stab-rs03-worker-isolation.test.mjs` | chính sách subscriber + API thăm dò ≤ 2 s + hồi phục ≤ 20 s | đánh dấu "đã nhận" bằng kết nối tự commit |
 | PS-02 | `packages/platform/test/stab-ps02-query-budget.test.mjs` | O(1) câu theo lực lượng (độ dốc 0), 0 nhóm n1 | đọc hoạt động kiểu N+1 |
 | RS-01 · PS-01 | `stab-rs01-memory-budget` · `stab-ps01-latency-slo` | ngân sách / SLO chủ duyệt (approved_budget, Q-STAB-1/2 A) trên module golden; positive / systematic chỉ tính trên máy linux-ref (`sh tools/stab-linux-ref.sh RS-01,PS-01`), ngoài linux-ref ⇒ bỏ qua ⇒ BLOCKED <!-- [2026-12-18 09:05 PM Johnny Chu - Chu Hoàng Anh] STAB RS-01 / PS-01 --> | đột biến giữ ~4 KB heap mỗi lượt · chậm 10 % lượt · một lượt hỏng |
-| PS-03 | — | **BLOCKED có lý do**: chưa có ngân sách heap / SLO / hàng đợi được chủ duyệt, chưa có máy đo và hồ sơ tải chuẩn; gói quyết định Q-STAB-1…3: [STABILITY-BLOCKED-DECISIONS.md](STABILITY-BLOCKED-DECISIONS.md) <!-- [2026-12-18 08:41 PM Johnny Chu - Chu Hoàng Anh] STAB gỡ blocker --> | — |
+| PS-03 | `stab-ps03-queue-drain` | ngân sách chủ duyệt (Q-STAB-3 A) trên event outbox thật: phát 1 000 sự kiện, SIGKILL dispatcher, 10 s ngắt, khởi động lại; hạn xả ≤ 60 s, thử lại ≤ 1 %, hàng đợi ≤ số sự kiện, mỗi sự kiện đúng một hiệu ứng; positive / systematic chỉ tính trên linux-ref <!-- [2026-12-18 09:24 PM Johnny Chu - Chu Hoàng Anh] STAB PS-03 --> | đột biến 3 % hỏng lần đầu · việc 200 ms / sự kiện |
 | FP-03 | `packages/platform/test/stab-fp03-selffix-scope.test.mjs` | bảng trạng thái ADR-0015 + phạm vi đơn vị + bảng bảo vệ | áp lỏng (bỏ băm + chạy lại phép kiểm) |
 
 Bài học khi viết P2 (áp cho mọi verifier mới):
