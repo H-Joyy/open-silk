@@ -97,6 +97,41 @@ export function resolveLocale(a: { requested?: unknown; user?: unknown; tenant?:
   return 'vi';
 }
 
+// [2026-12-19 12:20 AM Võ Hoàng] PHASE-008 VFER-014 — nhãn khai báo dịch được: `labelKey` dạng `<vùng tên>:<khoá>` cạnh `label` (Q-I18N-1) (đóng góp)
+/**
+ * True when `id` has the `<namespace>:<key>` shape used by `t()` and by `labelKey` on entity fields, entities, screens and menus.
+ * @bizcity-role GRD UIX
+ */
+export function isMessageId(id: unknown): id is string {
+  if (typeof id !== 'string') return false;
+  const i = id.indexOf(':');
+  return i > 0 && NS_RE.test(id.slice(0, i)) && KEY_RE.test(id.slice(i + 1));
+}
+/**
+ * Label to show for `locale`: `vi` always gets the declared `label` (Vietnamese is the source, old apps unchanged);
+ * another locale gets that locale's message for `labelKey` when the catalog has it, else the declared `label`.
+ * @bizcity-role UIX
+ */
+export function translateLabel(locale: Locale, labelKey: string | undefined, label: string): string {
+  if (!labelKey || locale === 'vi') return label;
+  const i = labelKey.indexOf(':');
+  return (i > 0 ? catalogs.get(labelKey.slice(0, i))?.[locale]?.[labelKey.slice(i + 1)] : undefined) ?? label;
+}
+/**
+ * Locale of the caller of an action: the user's `bizcity.ui.locale`, then the tenant setting, then `vi` (same order as `core.i18n.catalog`).
+ * A caller that is not a person (API key) or has no tenant skips that step.
+ * @bizcity-role UIX
+ */
+export async function callerLocale(ctx: { userMeta: { get(key: string): Promise<unknown> }; data: { tx: unknown }; tenant?: { id: string } }, requested?: unknown): Promise<{ locale: Locale; source: 'requested' | 'user' | 'tenant' | 'default' }> {
+  let user: unknown;
+  try { user = await ctx.userMeta.get(LOCALE_KEY); } catch { user = undefined; } // nuot-loi: khoá API / phiên không phải người ⇒ không có tuỳ chọn cá nhân
+  let tenant: unknown;
+  if (ctx.tenant?.id) { const tr = await getSetting(ctx.data.tx as Db, ctx.tenant.id, LOCALE_KEY); tenant = tr.source === 'default' ? undefined : tr.value; } // chưa đặt ở đơn vị ⇒ mặc định quyết
+  const locale = resolveLocale({ requested, user, tenant });
+  const source = isLocale(requested) ? 'requested' : isLocale(user) ? 'user' : isLocale(tenant) ? 'tenant' : 'default';
+  return { locale, source };
+}
+
 const DEC_RE = /^(-?)(\d+)(?:\.(\d+))?$/;
 /**
  * Số thập phân (chuỗi hoặc số nguyên) ⇒ chữ theo ngôn ngữ. Không qua Number. Sai khuôn ⇒ trả nguyên chuỗi.
@@ -140,12 +175,7 @@ export const i18nCatalogAction = defineAction({
   output: z.object({ locale: z.enum(LOCALES), source: z.enum(['requested', 'user', 'tenant', 'default']), messages: z.record(z.string(), z.record(z.string(), z.string())) }),
   expose: { http: { method: 'GET', path: '/api/v1/i18n' }, mcp: false, ai: 'read' },
   async handler(ctx, { locale, ns }) {
-    let user: unknown;
-    try { user = await ctx.userMeta.get(LOCALE_KEY); } catch { user = undefined; } // nuot-loi: khoá API / phiên không phải người ⇒ không có tuỳ chọn cá nhân
-    const tr = await getSetting(ctx.data.tx as Db, ctx.tenant.id, LOCALE_KEY);
-    const tenant = tr.source === 'default' ? undefined : tr.value; // chưa đặt ở đơn vị ⇒ để Accept-Language / mặc định quyết
-    const chosen = resolveLocale({ requested: locale, user, tenant });
-    const source: 'requested' | 'user' | 'tenant' | 'default' = isLocale(locale) ? 'requested' : isLocale(user) ? 'user' : isLocale(tenant) ? 'tenant' : 'default';
+    const { locale: chosen, source } = await callerLocale(ctx, locale); // [2026-12-19 12:20 AM Võ Hoàng] PHASE-008 VFER-014 — cùng một cách chọn ngôn ngữ với core.meta.* (đóng góp)
     const want = ns === undefined ? null : new Set(Array.isArray(ns) ? ns : ns.split(','));
     const messages: Record<string, Catalog> = {};
     for (const [name, c] of catalogs) {
