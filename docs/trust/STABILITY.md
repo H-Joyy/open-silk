@@ -59,7 +59,7 @@ Chạy lại một phản ví dụ: `STAB_SEED=<seed> TEST_DATABASE_URL=… node
 | RC-03 | `packages/platform/test/stab-sync-recovery-contract.test.mjs` | một hiệu ứng + một biên nhận, thứ tự nhận lần đầu trong subject | handler ghi bằng kết nối tự commit |
 | BC-01 | `packages/platform/test/stab-bc01-public-surface.test.mjs` | hợp đồng semver viết tay trên chữ ký thật | bộ so bỏ kiểm chữ ký |
 | BC-02 | `packages/platform/test/stab-sync-recovery-contract.test.mjs` | bảng hợp đồng bizcity_sync@1 viết tay | handler "bắt tất" |
-| BC-03 | — | **BLOCKED có lý do**: cần smoke nghiệp vụ của app thật trên CSDL dữ liệu, ghim artifact lõi (chủ duyệt danh sách app + bộ smoke) | — |
+| BC-03 | — | **BLOCKED có lý do**: cần smoke nghiệp vụ của app thật trên CSDL dữ liệu, ghim artifact lõi (chủ duyệt danh sách app + bộ smoke); Q-STAB-4 ở [STABILITY-BLOCKED-DECISIONS.md](STABILITY-BLOCKED-DECISIONS.md) | — |
 | RL-01 | `packages/cli/test/stab-rl01-rl02-release.test.mjs` | nhận ⇔ bộ nguyên vẹn + đúng chữ ký (khoá tạm) | cổng nhận bỏ bước chữ ký (giả mạo nhất quán lọt) |
 | RL-02 | cùng tệp | bước pass ⇔ mọi lượt PASS, Σ bỏ qua + todo = 0; ĐẠT ⇔ mọi điều kiện SC-UC | bộ phán bỏ qua số ca bỏ qua |
 | RL-03 | `packages/testing/test/stab-rl03-regression-gate.test.mjs` | ngữ nghĩa tập trên lượt thật của sổ bằng chứng | kết luận theo số đếm |
@@ -67,7 +67,7 @@ Chạy lại một phản ví dụ: `STAB_SEED=<seed> TEST_DATABASE_URL=… node
 | RS-02 | `packages/platform/test/stab-rs02-connection-hygiene.test.mjs` | 0 kết nối đang mượn + pg_stat_activity sạch sau khi lặng | mượn kết nối thô quên trả khi lỗi |
 | RS-03 | `packages/platform/test/stab-rs03-worker-isolation.test.mjs` | chính sách subscriber + API thăm dò ≤ 2 s + hồi phục ≤ 20 s | đánh dấu "đã nhận" bằng kết nối tự commit |
 | PS-02 | `packages/platform/test/stab-ps02-query-budget.test.mjs` | O(1) câu theo lực lượng (độ dốc 0), 0 nhóm n1 | đọc hoạt động kiểu N+1 |
-| RS-01 · PS-01 · PS-03 | — | **BLOCKED có lý do**: chưa có ngân sách heap / SLO / hàng đợi được chủ duyệt, chưa có máy đo và hồ sơ tải chuẩn | — |
+| RS-01 · PS-01 · PS-03 | — | **BLOCKED có lý do**: chưa có ngân sách heap / SLO / hàng đợi được chủ duyệt, chưa có máy đo và hồ sơ tải chuẩn; gói quyết định Q-STAB-1…3: [STABILITY-BLOCKED-DECISIONS.md](STABILITY-BLOCKED-DECISIONS.md) <!-- [2026-12-18 08:41 PM Johnny Chu - Chu Hoàng Anh] STAB gỡ blocker --> | — |
 | FP-03 | `packages/platform/test/stab-fp03-selffix-scope.test.mjs` | bảng trạng thái ADR-0015 + phạm vi đơn vị + bảng bảo vệ | áp lỏng (bỏ băm + chạy lại phép kiểm) |
 
 Bài học khi viết P2 (áp cho mọi verifier mới):
