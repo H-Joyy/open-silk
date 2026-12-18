@@ -110,6 +110,19 @@ Bậc 0 là hiện trạng. Từ bậc 1 trở đi mỗi bậc cần chủ duy�
 
 **Không làm:** không bật `--strict` toàn hệ sinh thái; allowlist của `bizcity tool run` không có `--strict` (#798). SKIP / UNKNOWN không bao giờ là PASS.
 
+## 5b. Sau bản sửa SCG-6b (bizcity-platform #298)
+
+<!-- [2026-12-18 06:51 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05c SCG-6b -->
+Sợi chỉ đổi qua lần gộp nhánh khác không còn được tính là quyết định của PR; gate nhắc `INHERITED_VIA_MERGE`. Chạy bóng lại cùng 122 PR (đường API), chỉ ba dòng đổi:
+
+| PR | Trước | Sau | Đánh giá |
+|---|---|---|---|
+| #1988 | INVALID INDEX_STALE | MISSING | hết báo nhầm duy nhất; PR không có quyết định Silk của mình |
+| #1901 | COVERED | MISSING | hết **COVERED giả**: `sales.pos-line-money` đến qua gộp main (tác giả khác); mô tả viết `Silk NO-OP` thiếu dấu hai chấm nên máy không đọc |
+| #1943 | INVALID VERSION_NOT_BUMPED | giữ nguyên + nhắc | lỗi `hr.payroll` là của chính PR |
+
+Số mới (đường API): MISSING 20 · INVALID 8 · COVERED 37 · NOT_BUSINESS 57. Trên 28 PR bị gắn cờ: **0 báo nhầm**, 1 còn tranh luận (#1899). `INDEX_STALE` có thể vào bậc 1 khi chủ duyệt.
+
 ## 6. Việc tiếp theo
 
 - **SCG-5:** hook app gọi `tool run silk.gate` ở chế độ chỉ nhắc, sau khi 0.9.6 phát hành (chủ ký). PR app chờ chủ rà.

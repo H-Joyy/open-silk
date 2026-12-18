@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-18 06:51 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05c SCG-6b -->
+- **@bizcity/cli:** Platform tooling pin moves to `d4570b76` (bizcity-platform #298). `silk.gate` no longer counts a Silk that changed only through merging another branch as the PR's decision: it does not make the PR INVALID and does not cover it (warning `INHERITED_VIA_MERGE`). The shadow rerun is in `57-SCG-SHADOW-REPORT.md` §5b: no false alarm among the 28 flagged PRs (one debatable, #1899).
+
 <!-- [2026-12-18 06:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05c SCG-6 -->
 - **Docs:** `57-SCG-SHADOW-REPORT.md` — Silk Completion Gate run in shadow on 122 merged open-ketoan PRs (16–18/12): 22 flagged, 20 right, 1 debatable, 1 false alarm; 18 of 32 business PRs had no Silk decision. Proposes enforcement in steps for the owner to approve; nothing is enabled.
 
