@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-18 08:51 PM Johnny Chu - Chu Hoàng Anh] STAB Q-STAB A -->
+- **Trust:** the owner approved option A for Q-STAB-1…4. The stability catalog (0.7-draft) records each budget, SLO and app list in `approved_budget` { by, date, decision, source }, and `stability-maturity` rejects an incomplete one. RS-01, PS-01, PS-03 and BC-03 stay BLOCKED until a verifier reads the budget and a DEEP run on a linux-ref machine (PS-03: after one measuring run, as option A requires).
+
 <!-- [2026-12-18 08:41 PM Johnny Chu - Chu Hoàng Anh] STAB gỡ blocker -->
 - **Docs:** `docs/trust/STABILITY-BLOCKED-DECISIONS.md` — the four BLOCKED stability properties (RS-01, PS-01, PS-03, BC-03) need an owner-approved budget, SLO or app list; the page proposes each one (marked unapproved), names the existing tool it reuses and how to record approval, with dev-machine reference numbers from `inspect/do-moc.mjs` that are not evidence.
 

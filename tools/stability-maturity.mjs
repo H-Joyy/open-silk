@@ -97,6 +97,8 @@ export function validateCatalog(cat, exists = (f) => existsSync(path.join(ROOT, 
     // [2026-12-16 10:05 PM Johnny Chu - Chu Hoàng Anh] STAB-P2 — thuộc tính chưa kiểm được trong môi trường hiện có khai `blocked: { reason, needs[], since }` (không verifier) ⇒ health BLOCKED + lý do, không bao giờ PASS
     if (p.blocked && (!p.blocked.reason || !p.blocked.needs?.length || !/^\d{4}-\d{2}-\d{2}$/.test(p.blocked.since ?? ''))) bad.push(`${p.id}: blocked cần { reason, needs[], since }`);
     if (p.blocked && p.verifiers?.length) bad.push(`${p.id}: đã có verifier thì không khai blocked`);
+    // [2026-12-18 08:51 PM Johnny Chu - Chu Hoàng Anh] STAB Q-STAB A — ngân sách chủ duyệt phải ghi ai duyệt, ngày, mã quyết định, nguồn; không phải review mức M0–M5
+    if (p.approved_budget && (!p.approved_budget.by || !/^\d{4}-\d{2}-\d{2}$/.test(p.approved_budget.date ?? '') || !p.approved_budget.decision || !p.approved_budget.source)) bad.push(`${p.id}: approved_budget cần { by, date, decision, source }`);
   }
   if (seen.size !== 30) bad.push(`cần 30 thuộc tính, có ${seen.size}`);
   return bad;
