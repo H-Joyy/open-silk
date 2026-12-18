@@ -104,6 +104,20 @@ Two things keep the proposal honest without making it larger than needed:
 
 On the same Open Silk change as above, with `*.md` and `CITATION.cff` ignored: 25 Silks were only re-pinned, so the proposal went from 32 files to 14. It was still not confident, because `package.json` files and evidence JSON changed, and those can affect a test.
 
+<!-- [2026-12-18 02:51 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM đo shadow_missed — lỗi thật cài lại -->
+
+**Measured: do not skip on this proposal.** Five fixes that Open Silk merged earlier were undone, one at a time, on `main` (commit 1d182df9, `packages/platform`, 204 files, 4 workers, isolated test Postgres), and every run used `--shadow-since HEAD`:
+
+| Fix undone | Test files that failed | Proposal | Missed |
+|---|---|---|---|
+| #678 | none: no test catches it | 0 files, not confident | 0 |
+| #622 | `kiem-tien.test.mjs` | 0 files, not confident | 1 |
+| L-206 (#653) | `entity-activities`, `l206-tra-chu-module` | 0 files, not confident | 2 |
+| L-202 (#587) | `l202-mat-ket-noi` | 0 files, not confident | 1 |
+| L-200 (#564) | `l200-touch-api-key` | 0 files, not confident | 1 |
+
+The baseline run had no failing file. Trust Silks name test files, not source files, so a source change never reaches them: every proposal deferred all 204 files and was rightly marked not confident. Linking tests to source files by import was checked on the same five failing files, without running anything: direct imports catch 2 of 5; transitive imports catch 4 of 5 but propose 127 to 161 of 204 files; `kiem-tien.test.mjs` reads source as data through a scanner and no import graph reaches it. The first run of #622 stopped after 49 s with no output (the runner process itself crashed, see L-212) and was run again. So `--shadow-since` stays a measurement: `shadow_missed` must reach 0 on real changes, with a confident proposal, before any file is skipped.
+
 ## 5. Read the result
 
 Only `PASS (full)` means every planned file ran, from a clean commit.

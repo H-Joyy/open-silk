@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-18 02:51 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM đo shadow_missed — lỗi thật cài lại -->
+- **Docs:** `ADAPTIVE-TEST-RUNNER.md` records `shadow_missed` on five past fixes undone on `main`: the Trust Silk proposal missed every failing file (5 of 5) and marked itself not confident each time; linking by direct imports would catch 2 of 5, transitive imports 4 of 5 while proposing 62–79 % of the files. Nothing may be skipped on this proposal.
+
 <!-- [2026-12-18 01:49 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-3 -->
 - **@bizcity/testing (additive):** `bizcity.test.json` takes `shadowIgnore` (`{ path, reason }`: `dir/`, `*.ext` or one file) for paths that cannot break a test; `--shadow-since` lists them as `ignored` instead of `unmapped`. Code, package files, lockfiles, data files, the Silk folder and test roots are refused. A Trust Silk whose text changed only in its `commit:` line counts as re-pinned (`pin_only`), not changed. Still nothing is skipped.
 
