@@ -61,7 +61,7 @@ The 30 Trust Silks in `docs/silk/trust.*.silk.md` are generated from [docs/trust
 | Capabilities apps rewrote that belong in the core | [docs/scoreboard/UNG-VIEN-LOI.md](../scoreboard/UNG-VIEN-LOI.md), `node tools/ung-vien-loi.mjs` |
 | Code-quality debt (complexity, duplicates, cycles) | `tools/lean-code/no.json`; after you pay some back, shrink it as [tools/lean-code/README.md](../../tools/lean-code/README.md) says (entries are only ever removed) |
 | Stability properties still BLOCKED (DI-03, RS-01, BC-03, PS-01, PS-03) | [docs/trust/STABILITY-MATURITY.md](../trust/STABILITY-MATURITY.md), each with its known gap |
-| Fixes that no test protects yet | [ADAPTIVE-TEST-RUNNER.md](ADAPTIVE-TEST-RUNNER.md): undoing #678 on `main` made no test fail |
+| Cases your machine skips | On Windows seven platform test files skip a case (POSIX file modes, `pg_dump` in a container); a skip is not a pass. Run the suite on Linux before you say a fix is covered ([ADAPTIVE-TEST-RUNNER.md](ADAPTIVE-TEST-RUNNER.md), the #678 note) <!-- [2026-12-18 04:18 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM — #678 có test, chỉ chạy trên POSIX --> |
 | Failures fixed without a test | `node tools/kiem-loi-da-gap.mjs` ("đã sửa chưa test") |
 
 Measure before and after, and write down what you measured. A claim such as "faster" or "fewer tests" needs runs to back it.
