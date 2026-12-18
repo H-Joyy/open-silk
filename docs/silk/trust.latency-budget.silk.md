@@ -9,12 +9,12 @@ keywords: [PS-01, độ trễ, slo, chậm, p95, latency, performance]
 version: 0.1.0
 language: vi
 repo: hoanganh8389/open-silk
-commit: 89f8bd6310b682922f7259fb988cc7e88a9952dd
+commit: d5e0d58a06a739ec9aac7ed861bab13836a5fa55
 updated: 2026-12-18
 origin: retrospective
 spec: proposed
-implementation: spec-only
-verification: none
+implementation: partial
+verification: reported
 acceptance: not-recorded
 sharing: repo
 contributors: [Johnny Chu - Chu Hoàng Anh]
@@ -37,22 +37,25 @@ neuralese:
 
 | ID | Quy tắc | Loại | Nguồn |
 |---|---|---|---|
-| R01 | Độ trễ / tỉ lệ lỗi trong SLO cho tải, máy và cỡ dữ liệu đã khai (PS-01, revision 1) | invariant | `docs/trust/stability-properties.json#PS-01` |
+| R01 | Độ trễ / tỉ lệ lỗi trong SLO cho tải, máy và cỡ dữ liệu đã khai (PS-01, revision 1) | invariant | `docs/trust/stability-properties.json#PS-01` · `packages/platform/test/stab-ps01-latency-slo.test.mjs` |
 
 ## Phạm vi áp dụng
 
-- Phạm vi đã kiểm: chưa khai (chưa có verifier)
-- Oracle độc lập: chưa khai
+- Phạm vi đã kiểm: module golden qua runAction thật trên Postgres thật, đơn vị có sẵn 10 000 dòng; hồ sơ đã duyệt 1 000 lượt × 4 luồng; systematic 3 biến thể từ seed (song song 1–4, tỉ lệ đọc lại / danh sách), ≥ 300 lượt; chỉ tính trên máy linux-ref
+- Oracle độc lập: hợp đồng viết tay từ approved_budget (Q-STAB-2 A): p95 ≤ 50 ms khi ≥ 20 mẫu (thiếu mẫu ⇒ không PASS), p99 ≤ 100 ms khi ≥ 100 mẫu, tỉ lệ lỗi = 0 với lượt hỏng trong mẫu số; phân vị hạng gần nhất
 - Bắt buộc ở cổng phát hành: chưa (chờ chủ duyệt) · phạm vi / oracle đã duyệt: chưa
 
 ## Cảnh báo
 
-- BLOCKED: SLO đã duyệt (Q-STAB-2 A, 2026-12-18) nhưng chưa có verifier và chưa có lượt đo trên máy linux-ref; p95 / p99 trên máy dev không tính — cần: verifier stab-ps01 dùng lại lượt do-moc, 4 luồng, đọc SLO từ approved_budget; định nghĩa máy linux-ref cố định (ảnh, CPU, RAM) để chạy lượt DEEP (từ 2026-12-18)
+- Độ trễ đo ở runAction trong tiến trình, chưa qua HTTP
+- Postgres cùng container với ứng dụng trên linux-ref; mạng thật chưa phủ
+- Máy linux-ref là container trên máy dev (cgroup cố định), chưa phải máy đo riêng
+- Lượt linux-ref 2026-12-18 vượt SLO (p95 65,3 ms ở ca dương) — chủ giữ SLO, việc tối ưu hiệu năng PERF-PS01 mở ở CLAIMS
 - Kết quả PASS của verifier chỉ đúng trong phạm vi ở trên; không suy rộng, không chuyển sang repo khác. Độ trưởng thành và health đọc ở docs/trust/STABILITY-MATURITY.md (máy sinh), không ghi ở đây.
 
 ## Tests
 
-- Chưa có verifier.
+- Verifier: `packages/platform/test/stab-ps01-latency-slo.test.mjs` (ca có tiền tố "STAB PS-01")
 
 ## Dùng lại
 

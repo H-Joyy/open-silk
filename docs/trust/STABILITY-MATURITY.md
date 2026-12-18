@@ -2,16 +2,17 @@
 
 <!-- SINH TỰ ĐỘNG bởi tools/stability-maturity.mjs — không sửa tay; sửa catalog ở docs/trust/stability-properties.json rồi chạy lại -->
 
-Catalog **0.7-draft** · thước đo **M0-M5 0.1-draft** (**chưa duyệt**) · cổng **NOT_CONFIGURED**.
+Catalog **0.9-draft** · thước đo **M0-M5 0.1-draft** (**chưa duyệt**) · cổng **NOT_CONFIGURED**.
 Đích: `main@c6e58984ec` · node v24.15.0 · CSDL thử có · đo lúc 2026-12-18T13:07:15.213Z. Bản phát hành: **chưa đo** (chưa có lượt nào trên artifact phát hành) ⇒ UNKNOWN.
 Mức bằng chứng: **LOCAL_REPORTED** — run_id trỏ sổ bằng chứng cục bộ của máy đo (`.bizcity/evidence`, không công khai); CI GitHub không chạy. Không phải CI_VERIFIED.
 Ngân sách lượt đo: **deep** (seed: mặc định, 7, 99, 3, 20270101) · chữ ký ảnh chụp: **UNSIGNED** (`docs/trust/stability-evidence-latest.json.sig`, người ký `docs/trust/stability-signers`).
 
+Lượt bổ sung (`--only`): **RS-01, PS-01, PS-03** · deep · linux / linux-ref · node v22.23.5 · `8fb2d5d12e` · 2026-12-18T14:27Z.
 Stability Maturity KHÔNG phải Trust Score và không đổi trọng số T01–T09. Mức phản ánh độ kiểm chứng, không phải xác suất không có lỗi.
 
-**Maturity 0.0 / 100 · Ready 0.0 / 100 · có kết quả hợp lệ 26 / 30 · cổng NOT_CONFIGURED**
+**Maturity 0.0 / 100 · Ready 0.0 / 100 · có kết quả hợp lệ 29 / 30 · cổng NOT_CONFIGURED**
 
-Health: PASS 26 · FAIL 0 · UNKNOWN 0 · BLOCKED 4 · N/A 0 · mức bằng chứng chờ duyệt: DI-01 (M3), DI-02 (M3), DI-03 (M3), TS-01 (M3), TS-02 (M3), TS-03 (M3), RS-02 (M3), RS-03 (M3), BC-01 (M3), BC-02 (M3), SM-01 (M3), SM-02 (M3), SM-03 (M3), RC-01 (M3), RC-02 (M3), RC-03 (M3), SI-01 (M3), SI-02 (M3), SI-03 (M3), PS-02 (M3), RL-01 (M3), RL-02 (M3), RL-03 (M3), FP-01 (M3), FP-02 (M3), FP-03 (M3)
+Health: PASS 28 · FAIL 1 · UNKNOWN 0 · BLOCKED 1 · N/A 0 · mức bằng chứng chờ duyệt: DI-01 (M3), DI-02 (M3), DI-03 (M3), TS-01 (M3), TS-02 (M3), TS-03 (M3), RS-01 (M3), RS-02 (M3), RS-03 (M3), BC-01 (M3), BC-02 (M3), SM-01 (M3), SM-02 (M3), SM-03 (M3), RC-01 (M3), RC-02 (M3), RC-03 (M3), SI-01 (M3), SI-02 (M3), SI-03 (M3), PS-02 (M3), PS-03 (M3), RL-01 (M3), RL-02 (M3), RL-03 (M3), FP-01 (M3), FP-02 (M3), FP-03 (M3)
 
 ## 10 nhóm
 
@@ -19,12 +20,12 @@ Health: PASS 26 · FAIL 0 · UNKNOWN 0 · BLOCKED 4 · N/A 0 · mức bằng ch�
 |---|---|---:|---:|---:|---|
 | DI Data Integrity | T02 | 0.0 | 0.0 | 3 / 3 | DI-01 M0 PASS · DI-02 M0 PASS · DI-03 M0 PASS |
 | TS Transaction Safety | T02, T06 | 0.0 | 0.0 | 3 / 3 | TS-01 M0 PASS · TS-02 M0 PASS · TS-03 M0 PASS |
-| RS Runtime Stability | T07 | 0.0 | 0.0 | 2 / 3 | RS-01 M0 BLOCKED · RS-02 M0 PASS · RS-03 M0 PASS |
+| RS Runtime Stability | T07 | 0.0 | 0.0 | 3 / 3 | RS-01 M0 PASS · RS-02 M0 PASS · RS-03 M0 PASS |
 | BC Backward Compatibility | T01, T04 | 0.0 | 0.0 | 2 / 3 | BC-01 M0 PASS · BC-02 M0 PASS · BC-03 M0 BLOCKED |
 | SM Safe Migration | T05 | 0.0 | 0.0 | 3 / 3 | SM-01 M0 PASS · SM-02 M0 PASS · SM-03 M0 PASS |
 | RC Recovery | T05, T06 | 0.0 | 0.0 | 3 / 3 | RC-01 M0 PASS · RC-02 M0 PASS · RC-03 M0 PASS |
 | SI Security & Isolation | T03 | 0.0 | 0.0 | 3 / 3 | SI-01 M0 PASS · SI-02 M0 PASS · SI-03 M0 PASS |
-| PS Performance Stability | T02, T07 | 0.0 | 0.0 | 1 / 3 | PS-01 M0 BLOCKED · PS-02 M0 PASS · PS-03 M0 BLOCKED |
+| PS Performance Stability | T02, T07 | 0.0 | 0.0 | 3 / 3 | PS-01 M0 FAIL · PS-02 M0 PASS · PS-03 M0 PASS |
 | RL Release Stability | T04, T09 | 0.0 | 0.0 | 3 / 3 | RL-01 M0 PASS · RL-02 M0 PASS · RL-03 M0 PASS |
 | FP Failure Prevention | T07, T08, T09 | 0.0 | 0.0 | 3 / 3 | FP-01 M0 PASS · FP-02 M0 PASS · FP-03 M0 PASS |
 
@@ -38,7 +39,7 @@ Health: PASS 26 · FAIL 0 · UNKNOWN 0 · BLOCKED 4 · N/A 0 · mức bằng ch�
 | `TS-01` Giao dịch bị huỷ không để lại hiệu ứng nào thuộc giao dịch đó | M0 | M3 | PASS | chưa | REUSE | = | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
 | `TS-02` Thao tác đồng thời không phá bất biến / chuyển trạng thái được bảo vệ | M0 | M3 | PASS | chưa | EXTEND | = | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
 | `TS-03` Thử lại sau lỗi / hết giờ / sập không nhân đôi hiệu ứng nghiệp vụ | M0 | M3 | PASS | chưa | REUSE | = | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
-| `RS-01` Heap / RSS không tăng ngoài ngân sách đã duyệt trong tải và thời lượng xác định | M0 | M0 | BLOCKED | chưa | NEW | = | BLOCKED: ngân sách đã duyệt (Q-STAB-1 A, 2026-12-18) nhưng chưa có verifier và chưa có lượt đo trên máy linux-ref; số đo trên máy dev không tính — cần: verifier stab-rs01 dùng lại lượt do-moc, đọc ngân sách từ approved_budget; định nghĩa máy linux-ref cố định (ảnh, CPU, RAM) để chạy lượt DEEP |
+| `RS-01` Heap / RSS không tăng ngoài ngân sách đã duyệt trong tải và thời lượng xác định | M0 | M3 | PASS | chưa | NEW | 0/BLOCKED → 0/PASS | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
 | `RS-02` Kết nối / cursor / handle trở về mức đã định sau khi lặng; không cạn pool | M0 | M3 | PASS | chưa | NEW | = | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
 | `RS-03` Worker sập được cô lập; việc bền vững xử lý theo chính sách sau khởi động lại | M0 | M3 | PASS | chưa | EXTEND | = | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
 | `BC-01` Hành vi API công khai tương thích với cặp phiên bản đã tuyên bố, trừ thay đổi đã duyệt | M0 | M3 | PASS | chưa | EXTEND | = | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
@@ -53,9 +54,9 @@ Health: PASS 26 · FAIL 0 · UNKNOWN 0 · BLOCKED 4 · N/A 0 · mức bằng ch�
 | `SI-01` Đơn vị không đọc / ghi được đối tượng của đơn vị khác ngoài quyền chia sẻ tường minh | M0 | M3 | PASS | chưa | REUSE | = | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
 | `SI-02` Action không được cấp quyền bị từ chối và không có hiệu ứng | M0 | M3 | PASS | chưa | REUSE | = | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
 | `SI-03` Quyền bị thu hồi không dùng được sau hạn thu hồi đã duyệt | M0 | M3 | PASS | chưa | EXTEND | = | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
-| `PS-01` Độ trễ / tỉ lệ lỗi trong SLO cho tải, máy và cỡ dữ liệu đã khai | M0 | M0 | BLOCKED | chưa | NEW | = | BLOCKED: SLO đã duyệt (Q-STAB-2 A, 2026-12-18) nhưng chưa có verifier và chưa có lượt đo trên máy linux-ref; p95 / p99 trên máy dev không tính — cần: verifier stab-ps01 dùng lại lượt do-moc, 4 luồng, đọc SLO từ approved_budget; định nghĩa máy linux-ref cố định (ảnh, CPU, RAM) để chạy lượt DEEP |
+| `PS-01` Độ trễ / tỉ lệ lỗi trong SLO cho tải, máy và cỡ dữ liệu đã khai | M0 | M0 | FAIL | chưa | NEW | 0/BLOCKED → 0/FAIL | verifier positive chưa PASS trên đích |
 | `PS-02` Số câu / chi phí truy vấn tăng theo ngân sách đã duyệt, không N+1 ngoài dự kiến | M0 | M3 | PASS | chưa | EXTEND | = | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
-| `PS-03` Độ sâu hàng đợi, tỉ lệ thử lại, tài nguyên trong ngân sách; tồn đọng xả trong hạn sau phục hồi | M0 | M0 | BLOCKED | chưa | EXTEND | = | BLOCKED: ngân sách đã duyệt (Q-STAB-3 A, 2026-12-18) nhưng phương án A yêu cầu một lượt đo trước khi chốt; chưa đo lần nào, chưa có verifier — cần: một lượt đo hạn xả / tỉ lệ thử lại / độ sâu hàng đợi theo hồ sơ đã duyệt; verifier stab-ps03 dùng lại cách ngắt của RS-03 / RC-02 |
+| `PS-03` Độ sâu hàng đợi, tỉ lệ thử lại, tài nguyên trong ngân sách; tồn đọng xả trong hạn sau phục hồi | M0 | M3 | PASS | chưa | EXTEND | 0/BLOCKED → 0/PASS | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
 | `RL-01` Artifact phát hành trùng digest với artifact đã chạy kiểm bắt buộc, chữ ký hợp lệ | M0 | M3 | PASS | chưa | EXTEND | 0/UNKNOWN → 0/PASS | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
 | `RL-02` Mọi phép kiểm bắt buộc được chạy và có bằng chứng hợp lệ; bỏ qua / một phần / rỗng không thành PASS đủ | M0 | M3 | PASS | chưa | REUSE | 0/UNKNOWN → 0/PASS | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
 | `RL-03` Hồi quy nghiêm trọng đã biết không tái xuất hiện trong ứng viên thuộc phạm vi chứng nhận | M0 | M3 | PASS | chưa | REUSE | = | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
@@ -85,6 +86,9 @@ Health: PASS 26 · FAIL 0 · UNKNOWN 0 · BLOCKED 4 · N/A 0 · mức bằng ch�
 | TS-03 | positive | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | TS-03 | systematic | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | TS-03 | negative | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
+| RS-01 | positive | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
+| RS-01 | systematic | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
+| RS-01 | negative | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | RS-02 | positive | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | RS-02 | systematic | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | RS-02 | negative | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
@@ -127,9 +131,15 @@ Health: PASS 26 · FAIL 0 · UNKNOWN 0 · BLOCKED 4 · N/A 0 · mức bằng ch�
 | SI-03 | systematic | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | SI-03 | negative | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | SI-03 | limit | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
+| PS-01 | positive | FAIL | 1 ca: 0 qua · 1 trượt · 0 bỏ qua |
+| PS-01 | systematic | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
+| PS-01 | negative | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | PS-02 | positive | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | PS-02 | systematic | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | PS-02 | negative | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
+| PS-03 | positive | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
+| PS-03 | systematic | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
+| PS-03 | negative | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | RL-01 | positive | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | RL-01 | systematic | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | RL-01 | negative | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
@@ -176,15 +186,15 @@ Health: PASS 26 · FAIL 0 · UNKNOWN 0 · BLOCKED 4 · N/A 0 · mức bằng ch�
 | `packages/platform/test/stab-ts02-concurrent-transition.test.mjs` | `20261218T132503522Z-b1a90f8b7c4a1235` | PASS | 3 / 3 | `de674143cf1d` |
 | `packages/testing/test/stab-fp02-evidence-integrity.test.mjs` | `20261218T132517865Z-fbb3823858be3c44` | PASS | 4 / 4 | `436e65b3af59` |
 | `packages/testing/test/stab-rl03-regression-gate.test.mjs` | `20261218T132527716Z-f15f0bf7c2932850` | PASS | 3 / 3 | `10f6d46aeb53` |
+| `packages/platform/test/stab-ps01-latency-slo.test.mjs` | `20261218T142739808Z-986e22e25a858680` | FAIL | 2 / 3 | `962ea1c1b460` |
+| `packages/platform/test/stab-ps03-queue-drain.test.mjs` | `20261218T142947467Z-5e7a5ef5698462fa` | PASS | 3 / 3 | `86c2246c5bc1` |
+| `packages/platform/test/stab-rs01-memory-budget.test.mjs` | `20261218T145033852Z-f54045f3e1b5e55d` | PASS | 3 / 3 | `659b04894892` |
 
 ## BLOCKED có lý do (chưa kiểm được trong môi trường hiện có — không tính PASS)
 
 | ID | Lý do | Cần | Từ |
 |---|---|---|---|
-| RS-01 | ngân sách đã duyệt (Q-STAB-1 A, 2026-12-18) nhưng chưa có verifier và chưa có lượt đo trên máy linux-ref; số đo trên máy dev không tính | verifier stab-rs01 dùng lại lượt do-moc, đọc ngân sách từ approved_budget; định nghĩa máy linux-ref cố định (ảnh, CPU, RAM) để chạy lượt DEEP | 2026-12-18 |
 | BC-03 | danh sách app đã duyệt (Q-STAB-4 A, 2026-12-18): chứng nhận personal-assets trước; chưa có bộ smoke 4 bước và chưa có verifier | bộ smoke personal-assets: tạo, đọc lại, một hành động ghi sổ, khôi phục bản sao lưu trên CSDL mẫu; verifier chạy tools/ma-tran-ban-phat-hanh.mjs --strict trên artifact đã phát hành; open-cake sau UAR-05A, open-ketoan sau UAR-05B | 2026-12-18 |
-| PS-01 | SLO đã duyệt (Q-STAB-2 A, 2026-12-18) nhưng chưa có verifier và chưa có lượt đo trên máy linux-ref; p95 / p99 trên máy dev không tính | verifier stab-ps01 dùng lại lượt do-moc, 4 luồng, đọc SLO từ approved_budget; định nghĩa máy linux-ref cố định (ảnh, CPU, RAM) để chạy lượt DEEP | 2026-12-18 |
-| PS-03 | ngân sách đã duyệt (Q-STAB-3 A, 2026-12-18) nhưng phương án A yêu cầu một lượt đo trước khi chốt; chưa đo lần nào, chưa có verifier | một lượt đo hạn xả / tỉ lệ thử lại / độ sâu hàng đợi theo hồ sơ đã duyệt; verifier stab-ps03 dùng lại cách ngắt của RS-03 / RC-02 | 2026-12-18 |
 
 ## Giới hạn đã biết (không tính PASS cho phần này)
 
@@ -192,6 +202,9 @@ Health: PASS 26 · FAIL 0 · UNKNOWN 0 · BLOCKED 4 · N/A 0 · mức bằng ch�
 - `DI-01` Không kiểm sập Postgres / mất đĩa (cần môi trường riêng; RC-01 lo sao lưu)
 - `DI-03` Chỉ tiền 0 chữ số lẻ, số tới 10^12; chưa sinh tiền nhiều chữ số lẻ / ngoại tệ
 - `DI-03` Dòng âm hợp lệ theo R-MONEY-11 (giảm giá); oracle ban đầu sai ở điểm này và đã sửa theo hợp đồng
+- `RS-01` Bộ nhớ ngoài heap V8 (Buffer / ArrayBuffer) chỉ được RSS (64 MB) chặn, không có ngân sách riêng
+- `RS-01` Chỉ một module golden; tải của app thật và HTTP chưa phủ
+- `RS-01` Máy linux-ref là container trên máy dev (cgroup cố định), chưa phải máy đo riêng
 - `RS-02` Chưa huỷ yêu cầu từ phía khách (đóng socket HTTP giữa chừng) — chỉ lỗi và hết giờ phía CSDL
 - `RS-02` Chưa đo cursor / handle tệp — chỉ kết nối CSDL
 - `RS-03` Tiến trình API là tiến trình cha cùng máy, không phải máy chủ HTTP thật dưới tải
@@ -209,8 +222,15 @@ Health: PASS 26 · FAIL 0 · UNKNOWN 0 · BLOCKED 4 · N/A 0 · mức bằng ch�
 - `SI-01` action-negative.test.mjs chạy bằng superuser (không DB_SET_ROLE) ⇒ ca "vượt đơn vị" ở đó chỉ chứng minh lớp repo, không chứng minh RLS
 - `SI-03` Đường không phiên bản (extraAuthz không truyền version) giữ vai cũ tới 15 giây — hạn chưa được chủ duyệt (ca known-limit)
 - `SI-03` Chưa kiểm phiên SSO mang perms trong vé (thu hồi có hiệu lực khi vé hết hạn)
+- `PS-01` Độ trễ đo ở runAction trong tiến trình, chưa qua HTTP
+- `PS-01` Postgres cùng container với ứng dụng trên linux-ref; mạng thật chưa phủ
+- `PS-01` Máy linux-ref là container trên máy dev (cgroup cố định), chưa phải máy đo riêng
+- `PS-01` Lượt linux-ref 2026-12-18 vượt SLO (p95 65,3 ms ở ca dương) — chủ giữ SLO, việc tối ưu hiệu năng PERF-PS01 mở ở CLAIMS
 - `PS-02` Trần tuyệt đối số câu / action chưa được chủ duyệt — chỉ khẳng định độ dốc
 - `PS-02` Chưa phủ các danh sách của app (chỉ sổ chứng từ lõi)
+- `PS-03` Một subscriber, một đơn vị; tải nhiều đơn vị / nhiều consumer chưa phủ
+- `PS-03` Ngắt là SIGKILL tiến trình, chưa phủ mất kết nối CSDL
+- `PS-03` Máy linux-ref là container trên máy dev (cgroup cố định), chưa phải máy đo riêng
 - `RL-01` Khoá ký tạm của test, không phải khoá phát hành thật
 - `RL-01` Chưa cài gói tgz đã nhận rồi so hành vi (chỉ băm + chữ ký)
 - `RL-02` exec giả lập biên nhận — không chạy lệnh thật của từng bước (đã có ở release-gate.test)
@@ -230,3 +250,5 @@ Health: PASS 26 · FAIL 0 · UNKNOWN 0 · BLOCKED 4 · N/A 0 · mức bằng ch�
 - 0.5-draft (2026-12-16): P2 lát 4: verifier RS-02 (pool + pg_stat_activity), RS-03 (hai dispatcher con, chỉ một bị SIGKILL, thăm dò API), PS-02 (Bàn soi, độ dốc số câu); RS-01, PS-01, PS-03 BLOCKED có lý do (chưa có ngân sách / SLO đã duyệt). Công cụ: ngân sách --budget=quick|pr|deep, kiểm chữ ký ảnh chụp (namespace opensilk-stability). Hết P2: 30/30 có verifier hoặc BLOCKED có lý do.
 - 0.6-draft (2026-12-16): ONE-SILK lát A: mỗi thuộc tính có trường silk (mã Trust Silk trust.*, phiên bản tri thức, tiêu đề, ý định ngắn, từ khoá vi/en, concepts / aliases Neuralese) — nguồn ánh xạ duy nhất; tệp docs/silk/trust.*.silk.md SINH từ đây (tools/stability-silk.mjs), không sửa tay. Mã thuộc tính giữ nguyên.
 - 0.7-draft (2026-12-18): Chủ duyệt phương án A cho Q-STAB-1…4 (RS-01, PS-01, PS-03, BC-03): ngân sách / SLO / danh sách app ghi ở trường approved_budget { by, date, decision, source, … }. Bốn thuộc tính vẫn BLOCKED, lý do chuyển sang việc còn lại (verifier, máy linux-ref, lượt đo PS-03 trước khi chốt). approved_budget KHÔNG phải review mức bằng chứng M0–M5.
+- 0.8-draft (2026-12-18): RS-01, PS-01 hết khai blocked: verifier stab-rs01-memory-budget / stab-ps01-latency-slo đọc approved_budget (Q-STAB-1/2 A), positive / systematic chỉ tính trên máy linux-ref (container cgroup 2 CPU + 4 GiB, STAB_MACHINE=linux-ref), negative là đột biến chạy mọi máy. Công cụ: --only=ID chạy riêng vài thuộc tính và gộp vào bằng chứng, ghi máy + commit của lượt bổ sung.
+- 0.9-draft (2026-12-18): PS-03 hết khai blocked: verifier stab-ps03-queue-drain đọc approved_budget (Q-STAB-3 A, thêm outage_s = 10 cùng số đã duyệt), positive / systematic chỉ tính trên linux-ref; lượt linux-ref đầu là lượt đo trước khi chốt. Sửa L-214: skip: null làm ca đã chạy bị báo SKIP — mọi verifier tải đi qua boQua().

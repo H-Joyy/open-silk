@@ -4,6 +4,7 @@
 //   STAB_MODE=dispatch-rs03 (RS-03) giao cho 'stab.rs03': sự kiện độc (data.poison) ném lỗi; còn lại ghi hiệu ứng qua ctx.tx. Đột biến STAB_MUTANT=1: đánh dấu "đã nhận"
 //     bằng kết nối tự commit trước khi làm, gặp dấu của tiến trình khác thì từ chối ⇒ bản bị giết để lại dấu không bao giờ gỡ.
 //   [2026-12-16 10:38 PM Johnny Chu - Chu Hoàng Anh] STAB-P2 RS-03 — thêm chế độ dispatch-rs03.
+//   STAB_MODE=dispatch-ps03 (PS-03) giao cho 'stab.ps03', đột biến STAB_FAIL_FIRST / STAB_WORK_MS — [2026-12-18 09:14 PM Johnny Chu - Chu Hoàng Anh] STAB PS-03.
 //   Lịch nghỉ sinh từ STAB_SEED. In "READY" khi sẵn sàng.
 const { emitEvent, defineSubscriber, registerSubscribers, dispatchOnce } = await import('../../dist/core/events.js');
 const { db } = await import('../../dist/db/client.js');
@@ -43,6 +44,26 @@ if (mode === 'emit') {
   out('READY');
   for (;;) {
     const res = await dispatchOnce({ tenantId, consumers: ['stab.rc02'], limit: 5 });
+    if (res.done + res.failed + res.dead === 0) await sleep(20);
+  }
+} else if (mode === 'dispatch-ps03') {
+  // [2026-12-18 09:14 PM Johnny Chu - Chu Hoàng Anh] STAB PS-03 (Q-STAB-3 A) — giao cho 'stab.ps03' tới khi bị giết; hiệu ứng qua ctx.tx, việc dài STAB_WORK_MS (mặc định 5–35 ms).
+  //   Đột biến STAB_FAIL_FIRST=<tỉ lệ>: lần đầu của tỉ lệ đó sự kiện ném lỗi (dấu ghi qua kết nối tự commit) ⇒ thử lại; STAB_WORK_MS lớn ⇒ xả chậm.
+  const failFirst = Number(process.env.STAB_FAIL_FIRST ?? 0); const work = process.env.STAB_WORK_MS ? Number(process.env.STAB_WORK_MS) : null;
+  registerSubscribers([defineSubscriber({
+    id: 'stab.ps03', module: 'stab', on: ['stab.ps03.da-tao'], retry: { maxAttempts: 3, baseDelayMs: 0, maxDelayMs: 0 },
+    async handle(ctx, e) {
+      if (failFirst && ((e.data?.i ?? 0) * 2654435761 % 1000) / 1000 < failFirst) {
+        const first = (await sql`INSERT INTO stab_ps03_fails (event_id) VALUES (${e.id}::uuid) ON CONFLICT DO NOTHING RETURNING event_id`.execute(db)).rows.length;
+        if (first) throw new Error('stab-ps03 đột biến: lần đầu hỏng');
+      }
+      await sql`INSERT INTO stab_ps03_effects (event_id) VALUES (${e.id}::uuid)`.execute(ctx.tx);
+      await sleep(work ?? 5 + Math.floor(r() * 30));
+    },
+  })]);
+  out('READY');
+  for (;;) {
+    const res = await dispatchOnce({ tenantId, consumers: ['stab.ps03'], limit: 5 });
     if (res.done + res.failed + res.dead === 0) await sleep(20);
   }
 } else if (mode === 'dispatch-rs03') {

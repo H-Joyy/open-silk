@@ -9,7 +9,7 @@ keywords: [DI-03, ràng buộc, bất biến dữ liệu, tổng dòng, số ch�
 version: 0.1.0
 language: vi
 repo: hoanganh8389/open-silk
-commit: 89f8bd6310b682922f7259fb988cc7e88a9952dd
+commit: d5e0d58a06a739ec9aac7ed861bab13836a5fa55
 updated: 2026-12-18
 origin: retrospective
 spec: proposed
