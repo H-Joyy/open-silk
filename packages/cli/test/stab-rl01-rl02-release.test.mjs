@@ -129,11 +129,13 @@ const LOCAL = 'postgres://t:t@127.0.0.1:55999/postgres';
 function propertyReport({ seed, cases }) {
   const r = rng(seed); const core = makeCore(); const seen = new Set();
   for (let i = 0; i < cases; i++) {
-    const withRelease = r() < 0.8; const db = ['none', 'local', 'remote', 'local', 'local'][int(r, 0, 4)]; const withApp = r() < 0.8;
-    const releaseMatches = r() < 0.8; const runCommitOk = r() < 0.85;
+    // [2026-12-18 07:54 PM Johnny Chu - Chu Hoàng Anh] STAB-P2 RL-02 — nửa số báo cáo sinh "đủ điều kiện ĐẠT": độ phủ hai kết luận không còn phụ thuộc số bước của releaseCheck (UIU-07b thêm bước ⇒ seed 3 không còn ca ĐẠT nào); oracle giữ nguyên
+    const good = r() < 0.5;
+    const withRelease = good || r() < 0.8; const db = good ? 'local' : ['none', 'local', 'remote', 'local', 'local'][int(r, 0, 4)]; const withApp = good || r() < 0.8;
+    const releaseMatches = good || r() < 0.8; const runCommitOk = good || r() < 0.85;
     const rel = withRelease ? makeReleaseIn(tmp(), '0.9.1', { commit: releaseMatches ? core.head : 'b'.repeat(40), inheritance: loadInheritanceSource(CLI_PROFILE) }) : undefined;
     const receipts = []; let k = 0;
-    const exec = ({ command }) => { const g = genRun(r, ++k); const x = r() < 0.75 ? { ...g, status: 'PASS', run_id: `20261216T000000000Z-${String(k).padStart(16, '0')}`, counts: { total: 3, passed: 3, failed: 0, skipped: 0, todo: 0 } } : g; receipts.push(x); return { ...x, command: command.join(' '), exit_code: 0, commit: runCommitOk ? core.head : 'c'.repeat(40), dirty: false }; };
+    const exec = ({ command }) => { const g = genRun(r, ++k); const x = good || r() < 0.75 ? { ...g, status: 'PASS', run_id: `20261216T000000000Z-${String(k).padStart(16, '0')}`, counts: { total: 3, passed: 3, failed: 0, skipped: 0, todo: 0 } } : g; receipts.push(x); return { ...x, command: command.join(' '), exit_code: 0, commit: runCommitOk ? core.head : 'c'.repeat(40), dirty: false }; };
     const env = db === 'none' ? {} : { TEST_DATABASE_URL: db === 'local' ? LOCAL : 'postgres://u:p@prod.example.com/postgres' };
     const rep = releaseCheck({ coreDir: core.dir, releaseDir: rel, apps: withApp ? ['/x/open-ketoan@origin/dev'] : [], env, exec, now: () => '2026-12-16T05:00:00.000Z' });
     const want = withRelease && releaseMatches && db === 'local' && withApp && runCommitOk && receipts.length > 0 && receipts.every((x) => x.status === 'PASS' && !(x.counts?.skipped || x.counts?.todo));
