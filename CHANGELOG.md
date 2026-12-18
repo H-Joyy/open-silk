@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-19 01:09 AM Võ Hoàng] PHASE-008 VFER-019 (đóng góp) -->
+- **Module SDK (i18n):** a module declares its UI text in `defineModule({ messages: { vi, en } })` (VFER-019). The catalog is checked first (new `messageErrors`, split out of `defineMessages`; a bad catalog stops the module from loading and registers nothing) and then registered under the module key as namespace, so `core.i18n.catalog` serves it to the web and `labelKey: '<key>:…'` (VFER-014) resolves. The SDK re-exports `defineMessages`, `isMessageId`, `messageErrors`; `WebMenuItem` takes an optional `labelKey` that must belong to the module's namespace.
+
 <!-- [2026-12-19 12:20 AM Võ Hoàng] PHASE-008 VFER-014 (đóng góp) -->
 - **Platform (i18n):** declared labels can be translated (VFER-014, Q-I18N-1). Entity fields, entities, screens, document screens and menu entries take an optional `labelKey` (`<namespace>:<key>`, checked at declaration) next to `label`. `core.meta.screens` and `core.meta.menu` translate them for the caller's locale (new `callerLocale(ctx)`, same order as `core.i18n.catalog`: user, tenant, `vi`). `vi` always shows the declared `label`; a locale without that message falls back to `label`. New helpers `isMessageId`, `translateLabel`, `localizeScreenMeta`, `labelKeysOf`. Apps that declare no `labelKey` get the same output and no extra query.
 
