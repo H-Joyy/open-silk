@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-18 10:07 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05c SCG-7 — cờ --pr-body / --assets -->
+- **CLI (fix):** `bizcity tool run silk.gate --pr-body <file>` and `tool run intake.start --assets <…>` no longer fail with "unexpected argument(s)" (0.9.6: the parser did not know these value flags). A test now checks that every value flag in the tool allowlist is a value flag of the parser.
+
 <!-- [2026-12-18 10:04 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05c SCG-7 — sửa cờ lặp -->
 - **CLI (fix):** `bizcity tool run silk.new --contributor gh:x --from @sha` no longer fails with "--contributor is not allowed" (0.9.6 bug: the parser gave a string, the operation wanted a list). `--contributor` / `--from` stay a single string when given once (`intake.report`, `migrate meta` unchanged) and become a list when repeated; list operations accept one value too. `silk.shadow --business-path` now takes its value (it was parsed as a switch). A one-value flag given twice is refused with "takes one value". New test `scg7-cli-flags.test.mjs` goes through the real parser (`main`).
 
