@@ -9,7 +9,7 @@ keywords: [PS-01, độ trễ, slo, chậm, p95, latency, performance]
 version: 0.1.0
 language: vi
 repo: hoanganh8389/open-silk
-commit: 55ca678cf9f8f82999bef2fce6222391ff2c577d
+commit: d5e0d58a06a739ec9aac7ed861bab13836a5fa55
 updated: 2026-12-18
 origin: retrospective
 spec: proposed
@@ -50,6 +50,7 @@ neuralese:
 - Độ trễ đo ở runAction trong tiến trình, chưa qua HTTP
 - Postgres cùng container với ứng dụng trên linux-ref; mạng thật chưa phủ
 - Máy linux-ref là container trên máy dev (cgroup cố định), chưa phải máy đo riêng
+- Lượt linux-ref 2026-12-18 vượt SLO (p95 65,3 ms ở ca dương) — chủ giữ SLO, việc tối ưu hiệu năng PERF-PS01 mở ở CLAIMS
 - Kết quả PASS của verifier chỉ đúng trong phạm vi ở trên; không suy rộng, không chuyển sang repo khác. Độ trưởng thành và health đọc ở docs/trust/STABILITY-MATURITY.md (máy sinh), không ghi ở đây.
 
 ## Tests
