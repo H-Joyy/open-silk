@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-18 11:06 PM Johnny Chu - Chu Hoàng Anh] PERF-PS01 Q-STAB-5 A -->
+- **Docs:** ADR-0020 (proposed) for Q-STAB-5 option A, chosen by the owner: refresh table statistics after imports of 1 000 rows or more. The app runtime role cannot run `ANALYZE` on Postgres 16 (it is silently skipped), so the proposal is a core `SECURITY DEFINER` function. That privileged mechanism waits for owner approval; the core work is handed to lane R (CLAIMS PERF-PS01-R). PS-01 stays FAIL.
+
 <!-- [2026-12-18 10:47 PM Johnny Chu - Chu Hoàng Anh] PERF-PS01 -->
 - **Trust (measurement):** PS-01 latency is broken down per step on linux-ref (`packages/platform/test/inspect/do-ps01.mjs`, real query plans via `inspect/do-ps01-plan.mjs`). Most of the overrun comes from the list step running on stale table statistics right after the 10 000-row seed: Postgres reads and sorts every row of the tenant (5.1 ms) instead of using the existing `(tenant_id, code)` index (0.17 ms after `ANALYZE`). The rest is CPU saturation (4 workers on 2 CPUs). PS-01 stays FAIL; the fix needs owner decision Q-STAB-5 in `docs/trust/STABILITY-BLOCKED-DECISIONS.md`.
 
