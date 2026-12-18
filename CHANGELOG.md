@@ -2,6 +2,11 @@
 
 ## [Chưa phát hành]
 
+## [0.9.6] — 2026-12-18
+
+<!-- [2026-12-18 07:01 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.9.6 -->
+Additive over 0.9.5: apps on 0.9.x move their pins straight up. Signed like 0.9.5 (`release-manifest.json.sig`). Carries the Silk Completion Gate through `bizcity tool run` (Platform pin `d4570b76`: `silk.gate --pr-body`, `silk.shadow`, `intake.assets`, `silk.new --contributor/--from`; advisory only, no `--strict`), the evidence gate answering UNKNOWN when a run crashed with no failed case, `bizcity-test --shadow-since` and `shadowIgnore`, and `DataGrid` `sortTrigger` and icon CSS hooks.
+
 <!-- [2026-12-18 07:22 PM Johnny Chu - Chu Hoàng Anh] CONTRIB-START — giữ evidence ra ngoài container -->
 - **Docs:** the Linux recipe in `CONTRIBUTOR-START.md` keeps the run evidence outside the container (`--root /out/evidence` → `../linux-evidence`); the one `sync-pull.test.mjs` failure could not be read because its evidence was deleted with the container, and 12 runs under load did not reproduce it.
 
