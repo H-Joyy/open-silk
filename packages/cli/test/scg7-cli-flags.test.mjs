@@ -10,6 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { main, parseArgs } from '../src/cli.mjs';
 import { locatePlatform, runOperation } from '../src/toolchain.mjs';
+import { OPERATIONS } from '../src/inheritance.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PLATFORM = process.env.BIZCITY_PLATFORM_DIR ?? path.resolve(HERE, '../../../../bizcity-platform');
@@ -54,4 +55,25 @@ test('bizcity tool run silk.new --contributor x --contributor y --from @sha: a r
 
 test('a one-value flag given twice is refused with a clear message, not "not allowed"', () => {
   assert.throws(() => runOperation({ appDir: work, opId: 'intake.report', flags: { contributor: ['gh:a', 'gh:b'] }, env, platformDir: PLATFORM }), /--contributor takes one value for this operation \(given 2\)/);
+});
+
+// [2026-12-18 10:07 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05c SCG-7 — mọi cờ có giá trị của allowlist phải qua được parser (0.9.6 thiếu --pr-body, --assets)
+test('every value flag in the tool allowlist is a value flag of the parser', () => {
+  const missing = Object.entries(OPERATIONS).flatMap(([id, o]) => [...o.options, ...o.multiOptions, ...o.fileOptions]
+    .filter((f) => { const v = parseArgs([f, 'x']).flags[f.slice(2)]; return v !== 'x' && !(Array.isArray(v) && v[0] === 'x'); }).map((f) => `${f} (${id})`));
+  assert.deepEqual(missing, []);
+});
+
+test('bizcity tool run silk.gate --pr-body <file>: the PR body reaches the gate through the real parser', { skip }, async () => {
+  const app = path.join(work, 'gate');
+  const git = (...a) => execFileSync('git', a, { cwd: app, encoding: 'utf8' }).trim();
+  mkdirSync(path.join(app, 'docs'), { recursive: true });
+  git('init', '-q', '-b', 'main'); git('config', 'user.email', 't@example.invalid'); git('config', 'user.name', 't'); git('config', 'core.autocrlf', 'false');
+  writeFileSync(path.join(app, 'package.json'), '{"name":"demo","private":true}\n');
+  git('add', '-A'); git('commit', '-qm', 'base');
+  writeFileSync(path.join(app, 'docs', 'a.md'), 'x\n'); git('add', '-A'); git('commit', '-qm', 'docs');
+  writeFileSync(path.join(app, 'body.md'), 'Silk: NO-OP — docs only\n');
+  const r = await cli(['tool', 'run', 'silk.gate', '--app', app, '--platform', PLATFORM, '--json', '--base', 'HEAD~1', '--pr-body', 'body.md']);
+  assert.equal(r.code, 0, r.out + r.err);
+  assert.equal(JSON.parse(r.out).data.operation, 'silk.gate');
 });
