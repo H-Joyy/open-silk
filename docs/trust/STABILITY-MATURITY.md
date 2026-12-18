@@ -221,6 +221,7 @@ Health: PASS 26 · FAIL 0 · UNKNOWN 3 · BLOCKED 1 · N/A 0 · mức bằng ch�
 - `PS-01` Độ trễ đo ở runAction trong tiến trình, chưa qua HTTP
 - `PS-01` Postgres cùng container với ứng dụng trên linux-ref; mạng thật chưa phủ
 - `PS-01` Máy linux-ref là container trên máy dev (cgroup cố định), chưa phải máy đo riêng
+- `PS-01` Lượt linux-ref 2026-12-18 vượt SLO (p95 65,3 ms ở ca dương) — chủ giữ SLO, việc tối ưu hiệu năng PERF-PS01 mở ở CLAIMS
 - `PS-02` Trần tuyệt đối số câu / action chưa được chủ duyệt — chỉ khẳng định độ dốc
 - `PS-02` Chưa phủ các danh sách của app (chỉ sổ chứng từ lõi)
 - `PS-03` Một subscriber, một đơn vị; tải nhiều đơn vị / nhiều consumer chưa phủ

@@ -2049,12 +2049,19 @@
         "error_rate_max": 0,
         "min_samples_p95": 20,
         "min_samples_p99": 100,
-        "machine": "linux-ref"
+        "machine": "linux-ref",
+        "on_fail": {
+          "by": "hoanganh8389 (Johnny Chu - Chu Hoàng Anh)",
+          "date": "2026-12-18",
+          "decision": "giữ SLO; PS-01 ở FAIL; coi là việc tối ưu hiệu năng",
+          "source": "chủ chọn phương án A trong phiên làm việc 2026-12-18 sau lượt linux-ref đầu (p95 65,3 ms > 50 ms)"
+        }
       },
       "known_gaps": [
         "Độ trễ đo ở runAction trong tiến trình, chưa qua HTTP",
         "Postgres cùng container với ứng dụng trên linux-ref; mạng thật chưa phủ",
-        "Máy linux-ref là container trên máy dev (cgroup cố định), chưa phải máy đo riêng"
+        "Máy linux-ref là container trên máy dev (cgroup cố định), chưa phải máy đo riêng",
+        "Lượt linux-ref 2026-12-18 vượt SLO (p95 65,3 ms ở ca dương) — chủ giữ SLO, việc tối ưu hiệu năng PERF-PS01 mở ở CLAIMS"
       ]
     },
     {
