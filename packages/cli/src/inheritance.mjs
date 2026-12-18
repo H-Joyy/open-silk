@@ -50,7 +50,10 @@ export const OPERATIONS = Object.freeze({
   'silk.readme': op('platform_tooling', SILK, ['readme', '--repo', '<app>'], { switches: ['--write', '--print'], writes: true, exits: { 1: 'DRIFT' } }),
   'silk.reconcile': op('platform_tooling', SILK, ['reconcile', '--repo', '<app>'], { options: ['--ref'], switches: ['--json'], exits: { 3: 'REVIEW' } }),
   'silk.stale': op('platform_tooling', SILK, ['stale', '--repo', '<app>'], { options: ['--ref'] }),
-  'silk.gate': op('platform_tooling', SILK, ['gate', '--repo', '<app>', '--json'], { options: ['--base', '--head'] }),
+  // [2026-12-18 04:07 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05c SCG-4b — Silk Completion Gate (bizcity-platform #294–#297): gate đọc cả mô tả PR (--pr-body <tệp trong app>); chạy bóng trên PR đã merge (silk.shadow, chỉ báo cáo);
+  //   --business-path chỉ để đo thử đường nghiệp vụ. Không có --strict ở đây: bật chặn là quyết định của chủ dự án (Q-SCG-2).
+  'silk.gate': op('platform_tooling', SILK, ['gate', '--repo', '<app>', '--json'], { options: ['--base', '--head'], fileOptions: ['--pr-body'] }),
+  'silk.shadow': op('platform_tooling', SILK, ['gate', '--repo', '<app>', '--shadow', '<file>'], { multiOptions: ['--business-path'] }),
   'neuralese.project': op('platform_tooling', 'tools/neuralese.mjs', ['project', '<file>', '--repo', '<app>'], { options: ['--level', '--budget'], exits: { 1: 'INVALID', 3: 'BUDGET_TOO_SMALL' }, assess: 'projection' }),
   'library.search': op('platform_tooling', 'tools/library-agent.mjs', ['search', '<query>', '--release', '<core>', '--json'], { options: ['--limit', '--kind'], exits: { 3: 'INDEX_STALE' } }),
   'lint.check': op('platform_tooling', 'tools/lint.mjs', ['check', '--repo', '<app>'], { options: ['--changed'] }),
@@ -58,7 +61,9 @@ export const OPERATIONS = Object.freeze({
   // [2026-12-16 01:24 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05b — cổng Native Contributor Intake (bizcity-platform #280): chấm cohort đóng băng trên sổ bằng chứng; chỉ đọc; PASS khi và chỉ khi thoát 0
   // [2026-12-16 01:36 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05b — ghi bằng chứng Native Intake (bizcity-platform #281): start tra trước mã và ghi docs/silk/intake/<task>.json (contributor commit tệp đó trước commit mã đầu tiên);
   //   report dựng native-intake-report.json từ Git, gate, check, reconcile, quy tắc đổi — in ra stdout (không có --out: không ghi tệp ngoài app). Không commit, không mạng, không ghi sổ.
-  'intake.start': op('platform_tooling', SILK, ['intake', 'start', '--repo', '<app>'], { options: ['--task', '--ref', '--target', '--query', '--decision', '--ids'], writes: true }),
+  'intake.start': op('platform_tooling', SILK, ['intake', 'start', '--repo', '<app>'], { options: ['--task', '--ref', '--target', '--query', '--decision', '--ids', '--assets'], writes: true }), // [2026-12-18 04:07 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05c SCG-4b — --assets: nhiều tài sản Business / Trust (One Silk B)
+  // [2026-12-18 04:07 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05c SCG-4b — biên nhận nhiều tài sản (One Silk B, bizcity-platform #293): in ra stdout, thoát 1 khi có vấn đề theo tài sản (VERSION_NOT_BUMPED, CREATE_EXISTED…)
+  'intake.assets': op('platform_tooling', SILK, ['intake', 'assets', '--repo', '<app>'], { options: ['--task', '--base', '--head', '--changed-reason', '--body'], exits: { 1: 'INVALID' } }),
   'intake.report': op('platform_tooling', SILK, ['intake', 'report', '--repo', '<app>'], {
     options: ['--task', '--base', '--head', '--pr', '--contributor', '--attribution', '--mode', '--runs', '--compare', '--required-skipped', '--review', '--manual', '--body', '--rules-used', '--changed-reason', '--agent'],
     fileOptions: ['--review'],
@@ -70,7 +75,7 @@ export const OPERATIONS = Object.freeze({
   //   docs/silk/intake/<task>.scaffold.<id>.json; nguồn của mỗi quy tắc phải có ở HEAD; không mạng, không commit. Sợi commit lần đầu khác biên nhận ⇒ report tính là viết tay.
   'silk.new': op('platform_tooling', SILK, ['new', '--repo', '<app>'], {
     // [2026-12-16 03:12 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-AT-20 — bizcity-platform #288 / #286: --repo-name (repo không có remote; khác remote ⇒ từ chối), --origin native | retrospective (Never Waste Discovery)
-    options: ['--id', '--title', '--intent', '--keywords', '--related', '--distinct-from', '--task', '--language', '--repo-name', '--origin'], multiOptions: ['--rule'], writes: true,
+    options: ['--id', '--title', '--intent', '--keywords', '--related', '--distinct-from', '--task', '--language', '--repo-name', '--origin'], multiOptions: ['--rule', '--contributor', '--from'], writes: true, // [2026-12-18 04:07 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05c SCG-4b — ghi công + nguồn gốc sợi hồi cứu (#296)
   }),
   'intake.gate': op('platform_tooling', SILK, ['intake-gate', '--cohort', '<file>', '--evidence', '<file>'], { exits: { 1: 'FAIL' } }),
 });
