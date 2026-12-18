@@ -9,12 +9,12 @@ keywords: [PS-03, hàng đợi, tồn đọng, thử lại, backlog, queue depth
 version: 0.1.0
 language: vi
 repo: hoanganh8389/open-silk
-commit: 1e6d4b0fb7b675fec4bc3fa55e9d8ba38ccefbf5
+commit: 55ca678cf9f8f82999bef2fce6222391ff2c577d
 updated: 2026-12-18
 origin: retrospective
 spec: proposed
-implementation: spec-only
-verification: none
+implementation: partial
+verification: reported
 acceptance: not-recorded
 sharing: repo
 contributors: [Johnny Chu - Chu Hoàng Anh]
@@ -37,22 +37,24 @@ hàng đợi, thử lại và tài nguyên trong giới hạn; tồn đọng x�
 
 | ID | Quy tắc | Loại | Nguồn |
 |---|---|---|---|
-| R01 | Độ sâu hàng đợi, tỉ lệ thử lại, tài nguyên trong ngân sách; tồn đọng xả trong hạn sau phục hồi (PS-03, revision 1) | invariant | `docs/trust/stability-properties.json#PS-03` |
+| R01 | Độ sâu hàng đợi, tỉ lệ thử lại, tài nguyên trong ngân sách; tồn đọng xả trong hạn sau phục hồi (PS-03, revision 1) | invariant | `docs/trust/stability-properties.json#PS-03` · `packages/platform/test/stab-ps03-queue-drain.test.mjs` |
 
 ## Phạm vi áp dụng
 
-- Phạm vi đã kiểm: chưa khai (chưa có verifier)
-- Oracle độc lập: chưa khai
+- Phạm vi đã kiểm: event outbox thật (emitEvent / dispatchOnce, subscriber thử lại tối đa 3) trên Postgres thật: phát 1 000 sự kiện, dispatcher A (tiến trình con) làm một phần rồi bị SIGKILL, 10 s không có dispatcher, dispatcher B khởi động lại; systematic 3 thời điểm giết sinh từ seed (5–60 % việc); chỉ tính trên máy linux-ref
+- Oracle độc lập: hợp đồng viết tay từ approved_budget (Q-STAB-3 A): hạn xả từ khi B sẵn sàng tới khi mọi sự kiện done ≤ 60 s; tỉ lệ sự kiện thử lại (attempts > 1) ≤ 1 %; độ sâu hàng đợi lớn nhất (mẫu 200 ms) ≤ số sự kiện đã phát; mỗi sự kiện đúng một hiệu ứng + done
 - Bắt buộc ở cổng phát hành: chưa (chờ chủ duyệt) · phạm vi / oracle đã duyệt: chưa
 
 ## Cảnh báo
 
-- BLOCKED: ngân sách đã duyệt (Q-STAB-3 A, 2026-12-18) nhưng phương án A yêu cầu một lượt đo trước khi chốt; chưa đo lần nào, chưa có verifier — cần: một lượt đo hạn xả / tỉ lệ thử lại / độ sâu hàng đợi theo hồ sơ đã duyệt; verifier stab-ps03 dùng lại cách ngắt của RS-03 / RC-02 (từ 2026-12-18)
+- Một subscriber, một đơn vị; tải nhiều đơn vị / nhiều consumer chưa phủ
+- Ngắt là SIGKILL tiến trình, chưa phủ mất kết nối CSDL
+- Máy linux-ref là container trên máy dev (cgroup cố định), chưa phải máy đo riêng
 - Kết quả PASS của verifier chỉ đúng trong phạm vi ở trên; không suy rộng, không chuyển sang repo khác. Độ trưởng thành và health đọc ở docs/trust/STABILITY-MATURITY.md (máy sinh), không ghi ở đây.
 
 ## Tests
 
-- Chưa có verifier.
+- Verifier: `packages/platform/test/stab-ps03-queue-drain.test.mjs` (ca có tiền tố "STAB PS-03")
 
 ## Dùng lại
 
