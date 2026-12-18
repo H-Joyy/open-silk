@@ -24,6 +24,8 @@ pnpm test
 
 ## Where to start
 
+<!-- [2026-12-18 03:16 PM Johnny Chu - Chu Hoàng Anh] CONTRIB-START -->
+- Changing the framework with write access: [docs/guides/CONTRIBUTOR-START.md](docs/guides/CONTRIBUTOR-START.md) (claim, checks to run locally, Trust Silk pins, what to optimise first).
 - Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/KERNEL.md](docs/KERNEL.md).
 - Money rules: [docs/R-MONEY.md](docs/R-MONEY.md).
 - Roadmap: [docs/ROADMAP.md](docs/ROADMAP.md).

@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-18 03:16 PM Johnny Chu - Chu Hoàng Anh] CONTRIB-START -->
+- **Docs:** `docs/guides/CONTRIBUTOR-START.md` — where framework contributors with write access start: claim a lane row, the checks to run locally while CI is off, Trust Silk pins (two commits, merge commit), and where optimising pays off first. Linked from `CONTRIBUTING.md`.
+
 <!-- [2026-12-18 02:51 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM đo shadow_missed — lỗi thật cài lại -->
 - **Docs:** `ADAPTIVE-TEST-RUNNER.md` records `shadow_missed` on five past fixes undone on `main`: the Trust Silk proposal missed every failing file (5 of 5) and marked itself not confident each time; linking by direct imports would catch 2 of 5, transitive imports 4 of 5 while proposing 62–79 % of the files. Nothing may be skipped on this proposal.
 

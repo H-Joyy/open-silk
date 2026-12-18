@@ -1,0 +1,73 @@
+# Start here: contributing to the Open Silk framework
+
+<!-- [2026-12-18 03:16 PM Johnny Chu - Chu Hoàng Anh] CONTRIB-START — lối vào cho người đóng góp lõi có quyền ghi: thứ tự làm, cổng kiểm chạy cục bộ, ghim Silk, việc nên tối ưu trước -->
+
+For people with write access who change the framework itself (`packages/*`, `tools/*`, `docs/*`). The full rules are in [AGENTS.md](../../AGENTS.md) and [CONTRIBUTING.md](../../CONTRIBUTING.md); this page gives the order to do things in and the parts that are easy to miss. You can open, review and merge your own PRs: nothing waits for a maintainer except releases.
+
+## 1. Before you write code
+
+1. **Pick a lane and claim the work.** Lanes and who edits which shared files: [docs/phases/LANES.md](../phases/LANES.md). Add one row to [docs/phases/CLAIMS.md](../phases/CLAIMS.md) (lane, task, files, branch, `đang làm`, date) before coding. If an open row already covers the same files, stop and ask in LANES §6. Several people and agents merge into `main` within the same hour.
+2. **Look for what exists.** `node tools/tim-loi.mjs <keyword>` (Vietnamese or English), then the known failures in [docs/LOI-DA-GAP.md](../LOI-DA-GAP.md). If the core has it, use it.
+3. **A bug fix starts with a test** that fails before the fix, and adds one row to LOI-DA-GAP.
+
+## 2. Branch, commit, PR
+
+- Branch from `main`; one change per PR; the PR template asks what you looked up and whether the core changed (`yes` / `no` / `unknown`, never a guess).
+- `git commit -s` (DCO). No `Co-Authored-By` or "Generated with" lines for any AI tool.
+- **Change stamp:** a functional edit carries a comment with your name, the local time and the task id, written in the file's own comment syntax, for example `// [2026-12-18 03:16 PM Your Name] PHASE-008 SUC-01c — what changed`. Read the time from the clock (`date "+%Y-%m-%d %I:%M %p"`) right before you write it; a stamp later than the clock is wrong.
+- **Merge with a merge commit, not squash or rebase.** Trust Silks pin the commit they were generated from (§4); squashing creates a new commit and the pin no longer exists on `main`.
+- `main` refuses force-push and deletion. Nothing else is required to merge: no review, no green CI. That makes §3 your job.
+- Before merging, fetch `main` again. If it moved, merge it into your branch and rerun what your change touches; conflicts in `CHANGELOG.md` and `CLAIMS.md` are normal: keep both entries.
+
+## 3. Checks to run before you merge
+
+CI is not running at the moment (account billing). Run these locally and paste the real output in the PR (`PASS`, `FAIL` or `SKIP`, never rounded up):
+
+```bash
+pnpm install && pnpm run build && pnpm run typecheck
+pnpm test                                   # framework checks + package tests
+node tools/kiem-lien-ket.mjs                # dead links in docs
+node tools/kiem-bao-mat.mjs                 # security findings: "mới 0"
+node tools/kiem-ranh-gioi.mjs --strict      # core boundary
+node tools/stability-silk.mjs --check       # Trust Silks match the catalog
+node tools/stability-maturity.mjs --check   # stability evidence still matches the test files
+```
+
+Some checks read the sibling repository [bizcity-platform](https://github.com/hoanganh8389/bizcity-platform). Clone it next to this one (or set `BIZCITY_PLATFORM_DIR`), then:
+
+```bash
+(cd tools/lean-code && npm ci)              # once: eslint, jscpd, depcruise for the code-quality check
+node tools/kiem-lint.mjs                    # "mới 0"
+node tools/kiem-lean-code.mjs               # no new or grown debt in the files you touched
+node ../bizcity-platform/tools/standard-check.mjs --repo .
+```
+
+`kiem-lean-code` compares the whole repository with its debt file. Debt that is already on `main` shows up too: check that none of the listed files are yours. If you want to know what `main` gives, run it once with your changes stashed.
+
+Tests that need Postgres use a disposable test server only (`TEST_DATABASE_URL`, a container you started). Never point a test at a real or shared database. `bizcity-test` ([ADAPTIVE-TEST-RUNNER.md](ADAPTIVE-TEST-RUNNER.md)) runs the platform suite in parallel with one database per batch and keeps the evidence.
+
+## 4. When your change touches what a Trust Silk names
+
+The 30 Trust Silks in `docs/silk/trust.*.silk.md` are generated from [docs/trust/stability-properties.json](../trust/stability-properties.json); never edit them by hand.
+
+- To change a Silk, edit the catalog, then regenerate.
+- The generator pins the current commit and every path it names must exist at that commit. So: **commit your code first, then** `node tools/stability-silk.mjs` **and commit the Silks in a second commit.** `--check` then passes.
+- If you changed a test file the stability evidence covers, `stability-maturity --check` fails until the evidence is taken again: `TEST_PG_CONTAINER=<your test container> node tools/stability-maturity.mjs --run --budget=deep`. It runs five seeds and takes a while. If a run crashes without output (Node on Windows sometimes does, see L-212 in LOI-DA-GAP), commit the honest result rather than rerunning until green.
+
+## 5. Where optimising the framework pays off first
+
+| What | Where to look |
+|---|---|
+| Capabilities apps rewrote that belong in the core | [docs/scoreboard/UNG-VIEN-LOI.md](../scoreboard/UNG-VIEN-LOI.md), `node tools/ung-vien-loi.mjs` |
+| Code-quality debt (complexity, duplicates, cycles) | `tools/lean-code/no.json`; after you pay some back, shrink it as [tools/lean-code/README.md](../../tools/lean-code/README.md) says (entries are only ever removed) |
+| Stability properties still BLOCKED (DI-03, RS-01, BC-03, PS-01, PS-03) | [docs/trust/STABILITY-MATURITY.md](../trust/STABILITY-MATURITY.md), each with its known gap |
+| Fixes that no test protects yet | [ADAPTIVE-TEST-RUNNER.md](ADAPTIVE-TEST-RUNNER.md): undoing #678 on `main` made no test fail |
+| Failures fixed without a test | `node tools/kiem-loi-da-gap.mjs` ("đã sửa chưa test") |
+
+Measure before and after, and write down what you measured. A claim such as "faster" or "fewer tests" needs runs to back it.
+
+## 6. Not on your own
+
+- Releases, version numbers and tags: lane R (see LANES §7.2).
+- Approving a mandatory property or an evidence level (M0–M5): the owner only.
+- Production servers and real customer data: never from a development machine. Do not publish a security issue that is not fixed yet; report it privately.
