@@ -117,7 +117,7 @@ const isText = (v) => typeof v === 'string';
 const FLAG_KINDS = [
   ['fileOptions', isText, (name, v, appDir) => [name, insideApp(appDir, v)]], // [2026-12-16 01:36 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05b
   ['options', isText, (name, v) => [name, v]],
-  ['multiOptions', (v) => Array.isArray(v) && v.every(isText), (name, v) => v.flatMap((x) => [name, x])], // [2026-12-16 02:39 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-AT-20
+  ['multiOptions', (v) => isText(v) || (Array.isArray(v) && v.every(isText)), (name, v) => [].concat(v).flatMap((x) => [name, x])], // [2026-12-18 09:55 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05c SCG-7 — một giá trị (chuỗi) cũng nhận // [2026-12-16 02:39 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-AT-20
   ['switches', (v) => v === true, (name) => [name]],
 ];
 /** Cờ người dùng: chỉ cờ trong options / multiOptions / fileOptions / switches của thao tác. */
@@ -125,6 +125,7 @@ function passFlags(spec, flags, appDir) {
   return Object.entries(flags).flatMap(([k, v]) => {
     const name = `--${k}`;
     const kind = FLAG_KINDS.find(([list, ok]) => spec[list].includes(name) && ok(v));
+    if (!kind && Array.isArray(v) && spec.options.includes(name)) throw fail('CLI_USAGE', `${name} takes one value for this operation (given ${v.length})`, { exit: 2 });
     if (!kind) throw fail('CLI_USAGE', `${name} is not allowed for this operation (allowed: ${[...spec.options, ...spec.multiOptions, ...spec.switches].join(', ') || 'none'})`, { exit: 2 });
     return kind[2](name, v, appDir);
   });
