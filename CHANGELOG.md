@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-18 10:47 PM Johnny Chu - Chu Hoàng Anh] PERF-PS01 -->
+- **Trust (measurement):** PS-01 latency is broken down per step on linux-ref (`packages/platform/test/inspect/do-ps01.mjs`, real query plans via `inspect/do-ps01-plan.mjs`). Most of the overrun comes from the list step running on stale table statistics right after the 10 000-row seed: Postgres reads and sorts every row of the tenant (5.1 ms) instead of using the existing `(tenant_id, code)` index (0.17 ms after `ANALYZE`). The rest is CPU saturation (4 workers on 2 CPUs). PS-01 stays FAIL; the fix needs owner decision Q-STAB-5 in `docs/trust/STABILITY-BLOCKED-DECISIONS.md`.
+
 <!-- [2026-12-18 10:16 PM Johnny Chu - Chu Hoàng Anh] STAB BC-03 -->
 - **Trust:** BC-03 has a verifier (Q-STAB-4 A). It certifies `personal-assets` on the two newest release tags: the app's own suite on the released core (`tools/app-tren-ban-phat-hanh.mjs`) plus a smoke on the same core, `examples/personal-assets/test/smoke/restore.smoke.mjs`. The smoke creates and reads back an asset, checks the request and audit ledgers, backs up, restores into an isolated database and compares data fingerprints. No stability property is declared BLOCKED any more.
 
