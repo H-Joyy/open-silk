@@ -1,6 +1,6 @@
 {
   "_note": "[2026-12-16 09:24 PM Johnny Chu - Chu Hoàng Anh] STAB-P0 (lane I) — catalog 30 thuộc tính ổn định (10 nhóm × 3). Bổ sung cho Trust Engine, KHÔNG phải 10 trụ cột Trust mới; không đổi trọng số T01–T09. Chỉ khai thuộc tính, verifier, oracle, phạm vi — KHÔNG ghi PASS / FAIL ở đây: kết quả do tools/stability-maturity.mjs --run sinh vào stability-evidence-latest.json. `related` = test nền tái dùng được (chưa phải verifier, không tính mức). `review` = chủ duyệt phạm vi + oracle; null ⇒ mức tính M0 dù có bằng chứng (hiện \"chờ duyệt\").",
-  "version": "0.7-draft",
+  "version": "0.8-draft",
   "rubric": {
     "version": "M0-M5 0.1-draft",
     "approved": false,
@@ -49,6 +49,11 @@
       "version": "0.7-draft",
       "date": "2026-12-18",
       "change": "Chủ duyệt phương án A cho Q-STAB-1…4 (RS-01, PS-01, PS-03, BC-03): ngân sách / SLO / danh sách app ghi ở trường approved_budget { by, date, decision, source, … }. Bốn thuộc tính vẫn BLOCKED, lý do chuyển sang việc còn lại (verifier, máy linux-ref, lượt đo PS-03 trước khi chốt). approved_budget KHÔNG phải review mức bằng chứng M0–M5."
+    },
+    {
+      "version": "0.8-draft",
+      "date": "2026-12-18",
+      "change": "RS-01, PS-01 hết khai blocked: verifier stab-rs01-memory-budget / stab-ps01-latency-slo đọc approved_budget (Q-STAB-1/2 A), positive / systematic chỉ tính trên máy linux-ref (container cgroup 2 CPU + 4 GiB, STAB_MACHINE=linux-ref), negative là đột biến chạy mọi máy. Công cụ: --only=ID chạy riêng vài thuộc tính và gộp vào bằng chứng, ghi máy + commit của lượt bổ sung."
     }
   ],
   "pillars": [
@@ -684,11 +689,40 @@
       "reuse": "NEW",
       "mandatory": false,
       "review": null,
-      "scope": null,
-      "oracle": null,
-      "methods": [],
-      "required_variants": [],
-      "verifiers": [],
+      "scope": "module golden (Nhóm khách) qua runAction thật trên Postgres thật, tiến trình con riêng --expose-gc: hồ sơ đã duyệt 10 000 lượt tuần tự + 100 lượt khởi động; systematic 3 biến thể từ seed (song song 1–4, tỉ lệ đọc lại / danh sách), 30 % số lượt; chỉ tính trên máy linux-ref (cgroup 2 CPU + 4 GiB)",
+      "oracle": "hợp đồng viết tay từ approved_budget (Q-STAB-1 A): heapUsed sau ép dọn rác cuối − đầu ≤ 5 MB; độ dốc heap (bình phương tối thiểu, 10 điểm) ≤ 0,5 MB / 1 000 lượt; RSS cuối − đầu ≤ 64 MB",
+      "methods": [
+        "generated",
+        "targeted-mutation"
+      ],
+      "required_variants": [
+        "sequential",
+        "concurrent",
+        "read-mix"
+      ],
+      "verifiers": [
+        {
+          "role": "positive",
+          "file": "packages/platform/test/stab-rs01-memory-budget.test.mjs",
+          "names": [
+            "STAB RS-01 positive"
+          ]
+        },
+        {
+          "role": "systematic",
+          "file": "packages/platform/test/stab-rs01-memory-budget.test.mjs",
+          "names": [
+            "STAB RS-01 systematic"
+          ]
+        },
+        {
+          "role": "negative",
+          "file": "packages/platform/test/stab-rs01-memory-budget.test.mjs",
+          "names": [
+            "STAB RS-01 negative"
+          ]
+        }
+      ],
       "related": [
         {
           "file": "packages/platform/test/inspect.test.mjs",
@@ -697,15 +731,7 @@
           ]
         }
       ],
-      "plan": "Khởi động nóng, nhiều cửa sổ đo, xu hướng heap; chưa có ngân sách đã duyệt",
-      "blocked": {
-        "reason": "ngân sách đã duyệt (Q-STAB-1 A, 2026-12-18) nhưng chưa có verifier và chưa có lượt đo trên máy linux-ref; số đo trên máy dev không tính",
-        "needs": [
-          "verifier stab-rs01 dùng lại lượt do-moc, đọc ngân sách từ approved_budget",
-          "định nghĩa máy linux-ref cố định (ảnh, CPU, RAM) để chạy lượt DEEP"
-        ],
-        "since": "2026-12-18"
-      },
+      "plan": "Q-STAB-1 A: verifier đọc ngân sách đã duyệt; đột biến giữ một mảng ~4 KB mỗi lượt",
       "silk": {
         "id": "trust.memory-stability",
         "version": "0.1.0",
@@ -742,7 +768,12 @@
         "heap_slope_mb_per_1000_max": 0.5,
         "rss_growth_mb_max": 64,
         "machine": "linux-ref"
-      }
+      },
+      "known_gaps": [
+        "Bộ nhớ ngoài heap V8 (Buffer / ArrayBuffer) chỉ được RSS (64 MB) chặn, không có ngân sách riêng",
+        "Chỉ một module golden; tải của app thật và HTTP chưa phủ",
+        "Máy linux-ref là container trên máy dev (cgroup cố định), chưa phải máy đo riêng"
+      ]
     },
     {
       "id": "RS-02",
@@ -1941,21 +1972,42 @@
       "reuse": "NEW",
       "mandatory": false,
       "review": null,
-      "scope": null,
-      "oracle": null,
-      "methods": [],
-      "required_variants": [],
-      "verifiers": [],
+      "scope": "module golden qua runAction thật trên Postgres thật, đơn vị có sẵn 10 000 dòng; hồ sơ đã duyệt 1 000 lượt × 4 luồng; systematic 3 biến thể từ seed (song song 1–4, tỉ lệ đọc lại / danh sách), ≥ 300 lượt; chỉ tính trên máy linux-ref",
+      "oracle": "hợp đồng viết tay từ approved_budget (Q-STAB-2 A): p95 ≤ 50 ms khi ≥ 20 mẫu (thiếu mẫu ⇒ không PASS), p99 ≤ 100 ms khi ≥ 100 mẫu, tỉ lệ lỗi = 0 với lượt hỏng trong mẫu số; phân vị hạng gần nhất",
+      "methods": [
+        "generated",
+        "targeted-mutation"
+      ],
+      "required_variants": [
+        "profile",
+        "concurrency-mix",
+        "read-mix"
+      ],
+      "verifiers": [
+        {
+          "role": "positive",
+          "file": "packages/platform/test/stab-ps01-latency-slo.test.mjs",
+          "names": [
+            "STAB PS-01 positive"
+          ]
+        },
+        {
+          "role": "systematic",
+          "file": "packages/platform/test/stab-ps01-latency-slo.test.mjs",
+          "names": [
+            "STAB PS-01 systematic"
+          ]
+        },
+        {
+          "role": "negative",
+          "file": "packages/platform/test/stab-ps01-latency-slo.test.mjs",
+          "names": [
+            "STAB PS-01 negative"
+          ]
+        }
+      ],
       "related": [],
-      "plan": "Tải tham số hoá / đột biến tải; p95 / p99; chưa có SLO đã duyệt",
-      "blocked": {
-        "reason": "SLO đã duyệt (Q-STAB-2 A, 2026-12-18) nhưng chưa có verifier và chưa có lượt đo trên máy linux-ref; p95 / p99 trên máy dev không tính",
-        "needs": [
-          "verifier stab-ps01 dùng lại lượt do-moc, 4 luồng, đọc SLO từ approved_budget",
-          "định nghĩa máy linux-ref cố định (ảnh, CPU, RAM) để chạy lượt DEEP"
-        ],
-        "since": "2026-12-18"
-      },
+      "plan": "Q-STAB-2 A: verifier đọc SLO đã duyệt; đột biến chậm 10 % lượt + một lượt hỏng",
       "silk": {
         "id": "trust.latency-budget",
         "version": "0.1.0",
@@ -1993,7 +2045,12 @@
         "min_samples_p95": 20,
         "min_samples_p99": 100,
         "machine": "linux-ref"
-      }
+      },
+      "known_gaps": [
+        "Độ trễ đo ở runAction trong tiến trình, chưa qua HTTP",
+        "Postgres cùng container với ứng dụng trên linux-ref; mạng thật chưa phủ",
+        "Máy linux-ref là container trên máy dev (cgroup cố định), chưa phải máy đo riêng"
+      ]
     },
     {
       "id": "PS-02",

@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-18 09:05 PM Johnny Chu - Chu Hoàng Anh] STAB RS-01 / PS-01 -->
+- **Trust:** RS-01 (heap / RSS) and PS-01 (latency / errors) have verifiers that read the owner-approved budgets (Q-STAB-1/2 A) and run the golden module in a separate process. Positive and systematic cases count only on the linux-ref machine (a container limited to 2 CPU + 4 GiB with Postgres inside, `sh tools/stab-linux-ref.sh`); elsewhere they are skipped, so the property is BLOCKED, never PASS. Mutants (kept ~4 KB heap per round, 10 % slow rounds, one failing round) are caught on any machine. `stability-maturity --only=ID,…` runs a few properties and merges them into the existing evidence, recording machine and commit.
+
 <!-- [2026-12-18 08:51 PM Johnny Chu - Chu Hoàng Anh] STAB Q-STAB A -->
 - **Trust:** the owner approved option A for Q-STAB-1…4. The stability catalog (0.7-draft) records each budget, SLO and app list in `approved_budget` { by, date, decision, source }, and `stability-maturity` rejects an incomplete one. RS-01, PS-01, PS-03 and BC-03 stay BLOCKED until a verifier reads the budget and a DEEP run on a linux-ref machine (PS-03: after one measuring run, as option A requires).
 

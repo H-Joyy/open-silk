@@ -132,10 +132,19 @@ test('approved_budget: thiếu ai duyệt / ngày / mã quyết định / nguồ
   const cat = JSON.parse(readFileSync(new URL('../../../docs/trust/stability-properties.json', import.meta.url), 'utf8'));
   const got = cat.properties.filter((p) => p.approved_budget).map((p) => [p.id, p.approved_budget.decision]);
   assert.deepEqual(got.sort(), [['BC-03', 'Q-STAB-4 A'], ['PS-01', 'Q-STAB-2 A'], ['PS-03', 'Q-STAB-3 A'], ['RS-01', 'Q-STAB-1 A']]);
-  for (const p of cat.properties.filter((x) => x.approved_budget)) assert.ok(p.blocked && !p.review, p.id + ': ngân sách duyệt không thay verifier, không phải review mức');
+  for (const p of cat.properties.filter((x) => x.approved_budget)) assert.ok((p.blocked || p.verifiers?.length) && !p.review, p.id + ': ngân sách duyệt không thay verifier, không phải review mức');
   const broken = structuredClone(cat);
   delete broken.properties.find((p) => p.id === 'RS-01').approved_budget.by;
   broken.properties.find((p) => p.id === 'PS-01').approved_budget.date = 'hôm nay';
   const bad = M.validateCatalog(broken).filter((x) => /approved_budget/.test(x));
   assert.deepEqual(bad.map((x) => x.split(':')[0]).sort(), ['PS-01', 'RS-01']);
+});
+
+// [2026-12-18 09:00 PM Johnny Chu - Chu Hoàng Anh] STAB RS-01 / PS-01 — --only nhận đúng mã thuộc tính, mã lạ thì dừng (không đoán)
+test('--only: đọc danh sách mã; không có cờ ⇒ null; mã lạ hoặc rỗng ⇒ ném lỗi', () => {
+  const cat = JSON.parse(readFileSync(new URL('../../../docs/trust/stability-properties.json', import.meta.url), 'utf8'));
+  assert.equal(M.onlyIds(['node', 'x'], cat), null);
+  assert.deepEqual(M.onlyIds(['--only=RS-01, PS-01'], cat), ['RS-01', 'PS-01']);
+  assert.throws(() => M.onlyIds(['--only=RS-01,XX-09'], cat), /XX-09/);
+  assert.throws(() => M.onlyIds(['--only='], cat), /rỗng/);
 });
