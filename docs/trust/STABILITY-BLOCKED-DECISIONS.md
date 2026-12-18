@@ -83,6 +83,35 @@ PS-01 vượt SLO trên linux-ref (ca dương p95 65,3 ms, một biến thể sy
 | Q-STAB-3 | PS-03 | PASS (linux-ref, đo trước khi chốt) | #810 |
 | Q-STAB-4 | BC-03 | PASS (v0.9.6 + v0.9.5, 5 seed) | #812 |
 
+## PERF-PS01 · phân rã độ trễ và Q-STAB-5 <!-- [2026-12-18 10:46 PM Johnny Chu - Chu Hoàng Anh] PERF-PS01 -->
+
+Đo bằng `packages/platform/test/inspect/do-ps01.mjs` (đổi một yếu tố mỗi cấu hình, p95 từng bước) và `inspect/do-ps01-plan.mjs` (kế hoạch truy vấn thật qua `auto_explain`, CSDL thử cách ly). Lượt linux-ref `stab-20261218T154430Z` (1 000 lượt, ms):
+
+| Cấu hình | p95 | p99 | p95 tạo | p95 đọc lại | p95 danh sách | chờ pool |
+|---|---|---|---|---|---|---|
+| hồ sơ đã duyệt | 61,2 | 74,4 | 46,1 | 3,5 | 46,1 | 0 / 10 |
+| 1 luồng | 19,3 | 22,7 | 8,5 | 1,3 | 9,6 | 0 / 10 |
+| không đọc danh sách | 27,6 | 36,5 | 21,1 | 6,0 | — | 0 / 10 |
+| không có dòng sẵn | 22,8 | 40,8 | 16,5 | 4,0 | 3,7 | 0 / 10 |
+| hồ sơ đã duyệt + `ANALYZE` sau nạp | **22,3** | 46,8 | 16,8 | 3,6 | **3,6** | 0 / 10 |
+| hồ sơ đã duyệt (lặp lại, cuối lượt) | 30,1 | 46,5 | 18,8 | 6,5 | 3,7 | 0 / 10 |
+
+Nguyên nhân chính đọc được:
+
+1. **Bước danh sách chạy trên thống kê bảng cũ.** Ngay sau khi nạp 10 000 dòng, Postgres còn ước 24 dòng cho đơn vị ⇒ chọn Bitmap Heap Scan đọc cả 10 000 dòng rồi sắp xếp (5,1 ms mỗi lần khi chỉ một luồng). Sau `ANALYZE`: Index Scan trên `UNIQUE (tenant_id, code)` + Incremental Sort, đọc 52 dòng, **0,17 ms**. Index đã đủ; không thiếu index.
+2. **CPU bão hoà:** 4 luồng Node + Postgres trên 2 CPU — bước tạo p95 46 ms ở hồ sơ đã duyệt, 8,5 ms khi 1 luồng. Pool không phải nút cổ chai (không có yêu cầu chờ).
+3. Một lượt đơn lẻ dao động (lặp lại cùng hồ sơ: 30,1 so với 61,2) — kết luận đọc theo chiều, không theo một con số.
+
+**Q-STAB-5 (chờ chủ quyết).** PS-01 đang đo đúng lúc thống kê bảng chưa cập nhật (ngay sau bước nạp của chính test). Ba phương án:
+
+| | Phương án | Ai làm | Hệ quả |
+|---|---|---|---|
+| A | Giữ điều kiện đo như hiện nay (tương ứng "người dùng mở danh sách ngay sau khi nhập 10 000 dòng"); lõi tự `ANALYZE` bảng sau một lượt nhập / ghi hàng loạt lớn | lane sở hữu lõi (`packages/platform/src`, đường nhập) | PS-01 phản ánh cả ca sau-nhập; cần đổi mã lõi và đo lại |
+| B | Hồ sơ tải chạy `ANALYZE` sau bước nạp (trạng thái ổn định, như bảng sản xuất đã có thống kê); ca sau-nhập đo riêng ở một thuộc tính khác | lane I (verifier PS-01) | đổi điều kiện đo của SLO đã duyệt ⇒ chỉ làm khi chủ duyệt, ghi vào `approved_budget`; không phải nới SLO |
+| C | Giữ nguyên, tối ưu bước tạo (CPU) trước | lane sở hữu lõi | 1 luồng đã đạt; 4 luồng/2 CPU vẫn có thể vượt |
+
+Khuyên: **A** (sửa đúng nguyên nhân, giữ SLO và hồ sơ đã duyệt). PS-01 vẫn FAIL cho tới khi có lượt linux-ref DEEP mới; không chạy lại cho tới khi xanh.
+
 ## Máy linux-ref <!-- [2026-12-18 09:05 PM Johnny Chu - Chu Hoàng Anh] STAB RS-01 / PS-01 -->
 
 Một container `postgres:16` (Debian bookworm) chạy trên máy dev, giới hạn cgroup **2 CPU + 4 GiB** (`--cpus=2 --memory=4g`), Node 22, Postgres chạy ngay trong container, mã lấy từ commit đã commit. Verifier RS-01 / PS-01 tự kiểm `STAB_MACHINE=linux-ref`, Linux, `cpu.max = 200000 100000`, `memory.max = 4294967296`; sai một điều ⇒ bỏ qua ⇒ BLOCKED, không PASS. Chạy: `sh tools/stab-linux-ref.sh RS-01,PS-01` (gộp vào bằng chứng bằng `stability-maturity --only`). Đây là cấu hình cố định trên cùng một máy vật lý, không phải máy đo riêng (ghi ở known_gaps); chủ muốn máy khác thì đổi định nghĩa ở đây và trong `_stab-load.mjs`.
