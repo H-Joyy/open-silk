@@ -2,6 +2,11 @@
 
 ## [Chưa phát hành]
 
+## [0.9.6] — 2026-12-18
+
+<!-- [2026-12-18 07:01 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.9.6 -->
+Additive over 0.9.5: apps on 0.9.x move their pins straight up. Signed like 0.9.5 (`release-manifest.json.sig`). Carries the Silk Completion Gate through `bizcity tool run` (Platform pin `d4570b76`: `silk.gate --pr-body`, `silk.shadow`, `intake.assets`, `silk.new --contributor/--from`; advisory only, no `--strict`), the evidence gate answering UNKNOWN when a run crashed with no failed case, `bizcity-test --shadow-since` and `shadowIgnore`, and `DataGrid` `sortTrigger` and icon CSS hooks.
+
 <!-- [2026-12-18 06:51 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05c SCG-6b -->
 - **@bizcity/cli:** Platform tooling pin moves to `d4570b76` (bizcity-platform #298). `silk.gate` no longer counts a Silk that changed only through merging another branch as the PR's decision: it does not make the PR INVALID and does not cover it (warning `INHERITED_VIA_MERGE`). The shadow rerun is in `57-SCG-SHADOW-REPORT.md` §5b: no false alarm among the 28 flagged PRs (one debatable, #1899).
 
