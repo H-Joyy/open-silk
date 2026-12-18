@@ -1241,6 +1241,59 @@
           "run_status": "PASS"
         }
       ]
+    },
+    "packages/platform/test/stab-bc03-app-smoke.test.mjs": {
+      "at": "2026-12-18T15:30:23.496Z",
+      "commit": "6f3ca2dbb71f7b0ac6f40d08718ea3264e104b01",
+      "dirty": false,
+      "node": "v24.15.0",
+      "platform": "win32",
+      "machine": null,
+      "sha": "7a3e97759897eeb3595574cf023dc4816f78056beb1bb3d786f50e5599a55ffc",
+      "exit": 0,
+      "run_id": "20261218T151713137Z-13c444f2271107a5",
+      "run_status": "PASS",
+      "tests": [
+        {
+          "name": "STAB BC-03 positive: app được duyệt (personal-assets) qua bộ test + smoke khôi phục trên bản phát hành mới nhất",
+          "status": "pass"
+        },
+        {
+          "name": "STAB BC-03 systematic: cùng chứng nhận trên bản phát hành liền trước (ma trận 2 bản lõi)",
+          "status": "pass"
+        },
+        {
+          "name": "STAB BC-03 negative: lõi trỏ vào thư mục rỗng ⇒ smoke không đạt; một dòng mất sau khôi phục ⇒ đối soát báo lệch",
+          "status": "pass"
+        }
+      ],
+      "seed_runs": [
+        {
+          "seed": null,
+          "run_id": "20261218T151713137Z-13c444f2271107a5",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 7,
+          "run_id": "20261218T151949377Z-c9485ca501988339",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 99,
+          "run_id": "20261218T152237232Z-44393135c59890a0",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 3,
+          "run_id": "20261218T152513901Z-0baa059515e64a98",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 20270101,
+          "run_id": "20261218T152751752Z-9d1fe522431d0e0d",
+          "run_status": "PASS"
+        }
+      ]
     }
   },
   "previous": {
@@ -1387,6 +1440,21 @@
         "packages/platform/test/stab-ps01-latency-slo.test.mjs",
         "packages/platform/test/stab-ps03-queue-drain.test.mjs",
         "packages/platform/test/stab-rs01-memory-budget.test.mjs"
+      ]
+    },
+    {
+      "at": "2026-12-18T15:17:13.090Z",
+      "commit": "6f3ca2dbb71f7b0ac6f40d08718ea3264e104b01",
+      "dirty": false,
+      "budget": "deep",
+      "only": [
+        "BC-03"
+      ],
+      "node": "v24.15.0",
+      "platform": "win32",
+      "machine": null,
+      "files": [
+        "packages/platform/test/stab-bc03-app-smoke.test.mjs"
       ]
     }
   ]

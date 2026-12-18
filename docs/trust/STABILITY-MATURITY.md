@@ -8,11 +8,12 @@ Mức bằng chứng: **LOCAL_REPORTED** — run_id trỏ sổ bằng chứng c�
 Ngân sách lượt đo: **deep** (seed: mặc định, 7, 99, 3, 20270101) · chữ ký ảnh chụp: **UNSIGNED** (`docs/trust/stability-evidence-latest.json.sig`, người ký `docs/trust/stability-signers`).
 
 Lượt bổ sung (`--only`): **RS-01, PS-01, PS-03** · deep · linux / linux-ref · node v22.23.5 · `8fb2d5d12e` · 2026-12-18T14:27Z.
+Lượt bổ sung (`--only`): **BC-03** · deep · win32 · node v24.15.0 · `6f3ca2dbb7` · 2026-12-18T15:17Z.
 Stability Maturity KHÔNG phải Trust Score và không đổi trọng số T01–T09. Mức phản ánh độ kiểm chứng, không phải xác suất không có lỗi.
 
-**Maturity 0.0 / 100 · Ready 0.0 / 100 · có kết quả hợp lệ 29 / 30 · cổng NOT_CONFIGURED**
+**Maturity 0.0 / 100 · Ready 0.0 / 100 · có kết quả hợp lệ 30 / 30 · cổng NOT_CONFIGURED**
 
-Health: PASS 28 · FAIL 1 · UNKNOWN 1 · BLOCKED 0 · N/A 0 · mức bằng chứng chờ duyệt: DI-01 (M3), DI-02 (M3), DI-03 (M3), TS-01 (M3), TS-02 (M3), TS-03 (M3), RS-01 (M3), RS-02 (M3), RS-03 (M3), BC-01 (M3), BC-02 (M3), SM-01 (M3), SM-02 (M3), SM-03 (M3), RC-01 (M3), RC-02 (M3), RC-03 (M3), SI-01 (M3), SI-02 (M3), SI-03 (M3), PS-02 (M3), PS-03 (M3), RL-01 (M3), RL-02 (M3), RL-03 (M3), FP-01 (M3), FP-02 (M3), FP-03 (M3)
+Health: PASS 29 · FAIL 1 · UNKNOWN 0 · BLOCKED 0 · N/A 0 · mức bằng chứng chờ duyệt: DI-01 (M3), DI-02 (M3), DI-03 (M3), TS-01 (M3), TS-02 (M3), TS-03 (M3), RS-01 (M3), RS-02 (M3), RS-03 (M3), BC-01 (M3), BC-02 (M3), BC-03 (M3), SM-01 (M3), SM-02 (M3), SM-03 (M3), RC-01 (M3), RC-02 (M3), RC-03 (M3), SI-01 (M3), SI-02 (M3), SI-03 (M3), PS-02 (M3), PS-03 (M3), RL-01 (M3), RL-02 (M3), RL-03 (M3), FP-01 (M3), FP-02 (M3), FP-03 (M3)
 
 ## 10 nhóm
 
@@ -21,7 +22,7 @@ Health: PASS 28 · FAIL 1 · UNKNOWN 1 · BLOCKED 0 · N/A 0 · mức bằng ch�
 | DI Data Integrity | T02 | 0.0 | 0.0 | 3 / 3 | DI-01 M0 PASS · DI-02 M0 PASS · DI-03 M0 PASS |
 | TS Transaction Safety | T02, T06 | 0.0 | 0.0 | 3 / 3 | TS-01 M0 PASS · TS-02 M0 PASS · TS-03 M0 PASS |
 | RS Runtime Stability | T07 | 0.0 | 0.0 | 3 / 3 | RS-01 M0 PASS · RS-02 M0 PASS · RS-03 M0 PASS |
-| BC Backward Compatibility | T01, T04 | 0.0 | 0.0 | 2 / 3 | BC-01 M0 PASS · BC-02 M0 PASS · BC-03 M0 UNKNOWN |
+| BC Backward Compatibility | T01, T04 | 0.0 | 0.0 | 3 / 3 | BC-01 M0 PASS · BC-02 M0 PASS · BC-03 M0 PASS |
 | SM Safe Migration | T05 | 0.0 | 0.0 | 3 / 3 | SM-01 M0 PASS · SM-02 M0 PASS · SM-03 M0 PASS |
 | RC Recovery | T05, T06 | 0.0 | 0.0 | 3 / 3 | RC-01 M0 PASS · RC-02 M0 PASS · RC-03 M0 PASS |
 | SI Security & Isolation | T03 | 0.0 | 0.0 | 3 / 3 | SI-01 M0 PASS · SI-02 M0 PASS · SI-03 M0 PASS |
@@ -44,7 +45,7 @@ Health: PASS 28 · FAIL 1 · UNKNOWN 1 · BLOCKED 0 · N/A 0 · mức bằng ch�
 | `RS-03` Worker sập được cô lập; việc bền vững xử lý theo chính sách sau khởi động lại | M0 | M3 | PASS | chưa | EXTEND | = | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
 | `BC-01` Hành vi API công khai tương thích với cặp phiên bản đã tuyên bố, trừ thay đổi đã duyệt | M0 | M3 | PASS | chưa | EXTEND | = | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
 | `BC-02` Payload sự kiện phiên bản được hỗ trợ cho kết quả đúng; phiên bản không hỗ trợ bị từ chối rõ | M0 | M3 | PASS | chưa | EXTEND | = | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
-| `BC-03` App đã chứng nhận qua smoke runtime / nghiệp vụ khi dùng artifact lõi tương thích | M0 | M0 | UNKNOWN | chưa | EXTEND | 0/BLOCKED → 0/UNKNOWN | verifier positive chưa PASS trên đích |
+| `BC-03` App đã chứng nhận qua smoke runtime / nghiệp vụ khi dùng artifact lõi tương thích | M0 | M3 | PASS | chưa | EXTEND | 0/BLOCKED → 0/PASS | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
 | `SM-01` Migration chỉ đổi phần được duyệt, giữ nguyên dữ liệu cần bảo toàn | M0 | M3 | PASS | chưa | REUSE | = | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
 | `SM-02` Chạy lại migration đã áp không lặp hiệu ứng và không đổi checksum trái phép | M0 | M3 | PASS | chưa | REUSE | = | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
 | `SM-03` Migration lỗi dừng an toàn và có đường khôi phục / tiến tiếp đã kiểm chứng | M0 | M3 | PASS | chưa | EXTEND | = | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
@@ -102,9 +103,9 @@ Health: PASS 28 · FAIL 1 · UNKNOWN 1 · BLOCKED 0 · N/A 0 · mức bằng ch�
 | BC-02 | systematic | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | BC-02 | negative | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | BC-02 | limit | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
-| BC-03 | positive | UNKNOWN | chưa chạy |
-| BC-03 | systematic | UNKNOWN | chưa chạy |
-| BC-03 | negative | UNKNOWN | chưa chạy |
+| BC-03 | positive | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
+| BC-03 | systematic | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
+| BC-03 | negative | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | SM-01 | positive | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | SM-01 | systematic | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | SM-01 | negative | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
@@ -192,6 +193,7 @@ Health: PASS 28 · FAIL 1 · UNKNOWN 1 · BLOCKED 0 · N/A 0 · mức bằng ch�
 | `packages/platform/test/stab-ps01-latency-slo.test.mjs` | `20261218T142739808Z-986e22e25a858680` | FAIL | 2 / 3 | `962ea1c1b460` |
 | `packages/platform/test/stab-ps03-queue-drain.test.mjs` | `20261218T142947467Z-5e7a5ef5698462fa` | PASS | 3 / 3 | `86c2246c5bc1` |
 | `packages/platform/test/stab-rs01-memory-budget.test.mjs` | `20261218T145033852Z-f54045f3e1b5e55d` | PASS | 3 / 3 | `659b04894892` |
+| `packages/platform/test/stab-bc03-app-smoke.test.mjs` | `20261218T151713137Z-13c444f2271107a5` | PASS | 3 / 3 | `7a3e97759897` |
 
 ## Giới hạn đã biết (không tính PASS cho phần này)
 
