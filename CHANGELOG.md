@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-18 01:33 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-2 -->
+- **@bizcity/testing (additive, opt-in):** `bizcity-test plan|run --shadow-since REF` records which test files the repository's Trust Silks would pick for the change since REF (the file changed, a Silk names it with a changed file, or the Silk changed) and which they would defer. The run still runs every file and reports `shadow_impacted`, `shadow_deferred` and `shadow_missed` (failing files the proposal would have deferred). Changed files no Silk names are listed as `unmapped` and the proposal is marked not confident. Nothing is skipped (Adaptive Test Memory step b).
+
 <!-- [2026-12-17 01:05 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-1 — đo lần hai -->
 - **Docs:** `ADAPTIVE-TEST-RUNNER.md` records a second measurement of `bizcity-test --prioritize` (migration checksum regression): the regression's files finished at 4.4 s / 21 s instead of 198 s / 290 s, none missed; one run, one regression, no time saving claimed.
 
