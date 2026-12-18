@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-19 12:20 AM Võ Hoàng] PHASE-008 VFER-014 (đóng góp) -->
+- **Platform (i18n):** declared labels can be translated (VFER-014, Q-I18N-1). Entity fields, entities, screens, document screens and menu entries take an optional `labelKey` (`<namespace>:<key>`, checked at declaration) next to `label`. `core.meta.screens` and `core.meta.menu` translate them for the caller's locale (new `callerLocale(ctx)`, same order as `core.i18n.catalog`: user, tenant, `vi`). `vi` always shows the declared `label`; a locale without that message falls back to `label`. New helpers `isMessageId`, `translateLabel`, `localizeScreenMeta`, `labelKeysOf`. Apps that declare no `labelKey` get the same output and no extra query.
+
 <!-- [2026-12-18 11:55 PM Võ Hoàng] PHASE-008 VFER-017 (đóng góp) -->
 - **Web shell (i18n):** numbers and money follow the chosen UI language (VFER-017). New `intlLocale(lang)` (`vi` ⇒ `vi-VN`, `en` ⇒ `en-US`), new `FormatProvider({ timeZone })` sets the unit time zone, and `useFormat(own?)` returns the context format options (number locale from `I18nProvider`) with a component's own `format` prop winning. `DataGrid`, `Money`, `DocumentSummary`, `NumInput`, `Modal`, `KpiStrip` and `ResetPasswordSheet` use the context when no `format` is passed; counts inside list / import sentences use the chosen language. Without a provider nothing changes (vi-VN, Asia/Ho_Chi_Minh); dates stay dd/MM/yyyy in both languages (Q-I18N-2), and the server `formatDate('en', …)` now gives DD/MM/YYYY too (was ISO).
 

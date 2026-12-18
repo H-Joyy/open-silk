@@ -17,6 +17,7 @@ import { sql, type Kysely } from 'kysely';
 import { defineAction, type AnyActionDef } from '../core/actions.js';
 import { isKnownPermission, type Permission } from '../core/auth.js';
 import { Errors } from '../core/errors.js';
+import { isMessageId } from '../core/i18n.js';
 import { defineListAction, maskValue, type ColType, type ListColumn, type ListDef } from '../core/list.js';
 import { registerSearchSource } from '../core/search.js';
 import { disabledGatedModules } from '../core/module-registry.js';
@@ -43,6 +44,9 @@ export type FieldKind = 'text' | 'code' | 'number' | 'money' | 'bool' | 'enum' |
 export interface FieldDef {
   kind: FieldKind;
   label: string;
+  // [2026-12-19 12:20 AM Võ Hoàng] PHASE-008 VFER-014 (đóng góp)
+  /** Khoá dịch `<vùng tên>:<khoá>` của nhãn (khai bằng defineMessages); thiếu bản dịch ⇒ dùng `label`. */
+  labelKey?: string;
   optional?: boolean;
   default?: unknown;
   min?: number;
@@ -117,6 +121,8 @@ export interface EntityInput {
   /** `<module>.<thực thể>` (gạch nối, như mã action). */
   key: string;
   label: string;
+  /** [2026-12-19 12:20 AM Võ Hoàng] PHASE-008 VFER-014 — khoá dịch của nhãn thực thể (mặc định cho nhãn màn / menu). (đóng góp) */
+  labelKey?: string;
   class: EntityClass;
   // [2026-12-03 08:38 PM Johnny Chu - Chu Hoàng Anh] DX-P1 — module: bảng ở schema mod_<module> (migration của module, runModuleMigrations), đọc / ghi bằng vai mod_<module>_rw
   storage: { table: string; module?: string };
@@ -306,6 +312,12 @@ const diff = (before: Record<string, unknown>, after: Record<string, unknown>, n
  * Khai một thực thể. Lỗi khai báo ném ngay lúc nạp (Conformance Gate SC-ENT-1 cho phần sinh ghi).
  * @bizcity-role DAT RNT
  */
+// [2026-12-19 12:20 AM Võ Hoàng] PHASE-008 VFER-014 — kiểm khuôn labelKey của thực thể và từng trường (đóng góp)
+function labelKeyProblems(input: EntityInput): string[] {
+  const all: [string, unknown][] = [['', input.labelKey], ...Object.entries(input.fields).map(([n, f]): [string, unknown] => [`trường ${n}: `, f.labelKey])];
+  return all.filter(([, k]) => k !== undefined && !isMessageId(k)).map(([n, k]) => `${n}labelKey "${String(k)}" phải dạng <vùng tên>:<khoá>`);
+}
+
 export function defineEntity(input: EntityInput): EntityDef {
   const bad: string[] = [];
   if (!KEY_RE.test(input.key)) bad.push(`key "${input.key}" phải dạng <module>.<thực-thể>`);
@@ -316,7 +328,7 @@ export function defineEntity(input: EntityInput): EntityDef {
     else if (!input.key.startsWith(`${input.storage.module}.`)) bad.push(`thực thể ${input.key} không thuộc module ${input.storage.module} (khoá phải dạng "${input.storage.module}.<thực thể>")`);
     for (const [n, f] of Object.entries(input.fields)) if (f.kind === 'ref') bad.push(`trường ${n}: ref chưa dùng được với storage.module (bản này)`);
   }
-  if (!COL_RE.test(input.storage.table)) bad.push(`bảng "${input.storage.table}" không phải định danh SQL`);
+  if (!COL_RE.test(input.storage.table)) bad.push(`bảng "${input.storage.table}" không phải định danh SQL`); bad.push(...labelKeyProblems(input)); // [2026-12-19 12:20 AM Võ Hoàng] PHASE-008 VFER-014 — labelKey sai khuôn ⇒ báo lúc khai (đóng góp)
   const names = Object.keys(input.fields);
   if (!names.length) bad.push('cần ít nhất một trường');
   for (const n of names) {
