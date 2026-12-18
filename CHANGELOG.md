@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-18 04:18 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05c SCG-4b -->
+- **@bizcity/cli (additive):** Platform tooling pin moves to `f3886a49` (bizcity-platform #294–#297, Silk Completion Gate). `bizcity tool run silk.gate` takes `--pr-body <file in the app>` and reads the PR's `Silk:` field. An empty field, `NO-OP` with no reason or with the template text, a changed Silk without a version bump, `REUSE` of a rule that does not exist, and a cross-repo `REUSE` that cannot be resolved are now MISSING, INVALID or UNKNOWN, never a pass. New operations: `silk.shadow <prs.json>` re-checks merged PRs and only reports (`--business-path` for a trial path), and `intake.assets` checks one decision per Business / Trust Silk (exit 1 ⇒ INVALID). `intake.start` takes `--assets`. `silk.new` takes `--contributor gh:<login>` and `--from [owner/repo]#PR[@sha]|@sha`, and a retrospective Silk without both is refused. The managed AGENTS block and the PR template now carry the `Silk:` line (block `86205f1b`). `--strict` is not in the allowlist: turning the gate into a block is the project owner's decision.
+
 <!-- [2026-12-18 04:18 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM — #678 có test, chỉ chạy trên POSIX -->
 - **Docs (correction):** the #678 row of the `shadow_missed` measurement said no test catches that fix. `backup-access-retry.test.mjs` does, on Linux: undoing #678 there fails it (`0o644` instead of `0o600`); on Windows the case is skipped. `CONTRIBUTOR-START.md` now says to run the suite on Linux before calling a fix covered.
 

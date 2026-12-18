@@ -41,12 +41,12 @@ function appWithCode(name, task) {
 test('allowlist: silk.new writes in the app, --rule repeats, nothing else (no --out, no --repo override)', () => {
   const op = OPERATIONS['silk.new'];
   assert.equal(op.writes, true);
-  assert.deepEqual(op.multiOptions, ['--rule']);
+  assert.deepEqual(op.multiOptions, ['--rule', '--contributor', '--from']); // [2026-12-18 04:09 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05c SCG-4b — ghi công + nguồn gốc (bizcity-platform #296)
   for (const k of ['--out', '--repo', '--dir']) assert.ok(!op.options.includes(k), `${k} not allowed`);
 });
 
 test('UIU-AT-20 silk.new: Silk created by a command from rules whose sources exist at HEAD; repeat and missing source refused; flags outside the allowlist refused', { skip }, () => {
-  const { app, run } = appWithCode('a', 'NT-1');
+  const { app, run, git } = appWithCode('a', 'NT-1');
   const r = run('silk.new', NEW('NT-1', 'ban-hang.lam-tron-gia'));
   assert.equal(r.status, 'OK', r.output + r.stderr);
   const silk = path.join(app, 'docs', 'silk', 'ban-hang.lam-tron-gia.silk.md');
@@ -64,9 +64,15 @@ test('UIU-AT-20 silk.new: Silk created by a command from rules whose sources exi
   assert.equal(refused.status, 'INVALID', refused.output + refused.stderr);
   assert.ok(!existsSync(path.join(app, 'docs', 'silk', 'ban-hang.khong-chu.silk.md')));
   const { task: _noTask, ...untasked } = NEW(null, 'ban-hang.cu');
-  const retro = run('silk.new', { ...untasked, origin: 'retrospective', 'distinct-from': 'ban-hang.lam-tron-gia', intent: 'Quy tắc cũ đã có trong mã, giữ lại khi gặp' });
+  // [2026-12-18 04:09 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05c SCG-4b — sợi hồi cứu phải ghi công người đóng góp và dẫn commit gốc (bizcity-platform #296); thiếu ⇒ INVALID, không ghi
+  const retroBare = run('silk.new', { ...untasked, id: 'ban-hang.cu-tran', origin: 'retrospective', 'distinct-from': 'ban-hang.lam-tron-gia', intent: 'Quy tắc cũ đã có trong mã, giữ lại khi gặp' });
+  assert.equal(retroBare.status, 'INVALID', 'retrospective without contributor / origin is refused');
+  assert.ok(!existsSync(path.join(app, 'docs', 'silk', 'ban-hang.cu-tran.silk.md')));
+  const retro = run('silk.new', { ...untasked, origin: 'retrospective', 'distinct-from': 'ban-hang.lam-tron-gia', intent: 'Quy tắc cũ đã có trong mã, giữ lại khi gặp', contributor: ['gh:alice'], from: [`@${git('rev-parse', 'HEAD')}`] });
   assert.equal(retro.status, 'OK', retro.output + retro.stderr);
-  assert.match(readFileSync(path.join(app, 'docs', 'silk', 'ban-hang.cu.silk.md'), 'utf8'), /^origin: retrospective$/m);
+  const retroBody = readFileSync(path.join(app, 'docs', 'silk', 'ban-hang.cu.silk.md'), 'utf8');
+  assert.match(retroBody, /^origin: retrospective$/m);
+  assert.match(retroBody, /## Ghi công/); assert.match(retroBody, /alice/); assert.match(retroBody, /UIU-05b/, 'marked as not native evidence');
   const missing = run('silk.new', { 'repo-name': 'local/demo', id: 'ban-hang.khac', title: 'Khác', intent: 'Một quy tắc khác hẳn', rule: ['Quy tắc khác|src/khong-co.ts#x'], 'distinct-from': 'ban-hang.lam-tron-gia' });
   assert.equal(missing.status, 'INVALID', missing.output + missing.stderr);
   assert.ok(!existsSync(path.join(app, 'docs', 'silk', 'ban-hang.khac.silk.md')), 'nothing written when refused');
