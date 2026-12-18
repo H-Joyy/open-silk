@@ -1082,6 +1082,165 @@
           "run_status": "PASS"
         }
       ]
+    },
+    "packages/platform/test/stab-ps01-latency-slo.test.mjs": {
+      "at": "2026-12-18T14:29:47.463Z",
+      "commit": "8fb2d5d12e8150ddfc3a437b29ba3c563d030bb8",
+      "dirty": false,
+      "node": "v22.23.5",
+      "platform": "linux",
+      "machine": "linux-ref",
+      "sha": "962ea1c1b46032c73b70365043020d51ba66b6d2caf5a4e607ee00b463a7d059",
+      "exit": 1,
+      "run_id": "20261218T142739808Z-986e22e25a858680",
+      "run_status": "FAIL",
+      "tests": [
+        {
+          "name": "STAB PS-01 positive: hồ sơ tải đã duyệt (số lượt, số luồng, cỡ dữ liệu) nằm trong SLO p95 / p99 / tỉ lệ lỗi",
+          "status": "fail"
+        },
+        {
+          "name": "STAB PS-01 systematic: 3 biến thể tải sinh từ seed <seed> (song song 1–4, tỉ lệ đọc / danh sách) giữ SLO",
+          "status": "pass"
+        },
+        {
+          "name": "STAB PS-01 negative: đột biến chậm 10 % lượt và đột biến một lượt hỏng đều bị oracle bắt",
+          "status": "pass"
+        }
+      ],
+      "seed_runs": [
+        {
+          "seed": null,
+          "run_id": "20261218T142739808Z-986e22e25a858680",
+          "run_status": "FAIL"
+        },
+        {
+          "seed": 7,
+          "run_id": "20261218T142804923Z-b31fb2a617fa1d3e",
+          "run_status": "FAIL"
+        },
+        {
+          "seed": 99,
+          "run_id": "20261218T142826195Z-1bb0dcfa749dfc05",
+          "run_status": "FAIL"
+        },
+        {
+          "seed": 3,
+          "run_id": "20261218T142853102Z-f8de1bfb40c4e5dd",
+          "run_status": "FAIL"
+        },
+        {
+          "seed": 20270101,
+          "run_id": "20261218T142919194Z-b91bc7e59b82b06c",
+          "run_status": "FAIL"
+        }
+      ]
+    },
+    "packages/platform/test/stab-ps03-queue-drain.test.mjs": {
+      "at": "2026-12-18T14:50:33.847Z",
+      "commit": "8fb2d5d12e8150ddfc3a437b29ba3c563d030bb8",
+      "dirty": false,
+      "node": "v22.23.5",
+      "platform": "linux",
+      "machine": "linux-ref",
+      "sha": "86c2246c5bc162bd1b31f52ca663083ae0d86b4ca4db8f4d68efce6caf0e70c5",
+      "exit": 0,
+      "run_id": "20261218T142947467Z-5e7a5ef5698462fa",
+      "run_status": "PASS",
+      "tests": [
+        {
+          "name": "STAB PS-03 positive: hồ sơ đã duyệt (phát hết, giết dispatcher, ngắt, khởi động lại) nằm trong ngân sách hàng đợi / thử lại / hạn xả",
+          "status": "pass"
+        },
+        {
+          "name": "STAB PS-03 systematic: 3 lần giết ở thời điểm sinh từ seed <seed> (5–60 % việc đã xong) giữ ngân sách",
+          "status": "pass"
+        },
+        {
+          "name": "STAB PS-03 negative: đột biến 3 % sự kiện hỏng lần đầu ⇒ tỉ lệ thử lại vượt; việc 200 ms / sự kiện ⇒ xả quá hạn — oracle bắt cả hai",
+          "status": "pass"
+        }
+      ],
+      "seed_runs": [
+        {
+          "seed": null,
+          "run_id": "20261218T142947467Z-5e7a5ef5698462fa",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 7,
+          "run_id": "20261218T143357958Z-d229cf651441e178",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 99,
+          "run_id": "20261218T143804080Z-ff2059cf2bd681e9",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 3,
+          "run_id": "20261218T144211089Z-25e17ebadfab2ae2",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 20270101,
+          "run_id": "20261218T144628764Z-5c2fbb37d360b72c",
+          "run_status": "PASS"
+        }
+      ]
+    },
+    "packages/platform/test/stab-rs01-memory-budget.test.mjs": {
+      "at": "2026-12-18T15:05:36.528Z",
+      "commit": "8fb2d5d12e8150ddfc3a437b29ba3c563d030bb8",
+      "dirty": false,
+      "node": "v22.23.5",
+      "platform": "linux",
+      "machine": "linux-ref",
+      "sha": "659b0489489204d8f1e28b3b10168aaff406e2c9fe88ef4885f25520c5791df9",
+      "exit": 0,
+      "run_id": "20261218T145033852Z-f54045f3e1b5e55d",
+      "run_status": "PASS",
+      "tests": [
+        {
+          "name": "STAB RS-01 positive: hồ sơ tải đã duyệt (tuần tự, đủ số lượt) nằm trong ngân sách heap / RSS",
+          "status": "pass"
+        },
+        {
+          "name": "STAB RS-01 systematic: 3 biến thể tải sinh từ seed <seed> (song song 1–4, tỉ lệ đọc / danh sách) giữ ngân sách heap / RSS",
+          "status": "pass"
+        },
+        {
+          "name": "STAB RS-01 negative: đột biến giữ ~4 KB mỗi lượt bị oracle bắt (heap tăng và độ dốc vượt ngân sách)",
+          "status": "pass"
+        }
+      ],
+      "seed_runs": [
+        {
+          "seed": null,
+          "run_id": "20261218T145033852Z-f54045f3e1b5e55d",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 7,
+          "run_id": "20261218T145241889Z-ed204a2d86bc1a53",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 99,
+          "run_id": "20261218T145440303Z-f72cae2ebd55fb7f",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 3,
+          "run_id": "20261218T145810478Z-efd62bb4cc22dd03",
+          "run_status": "PASS"
+        },
+        {
+          "seed": 20270101,
+          "run_id": "20261218T150232178Z-0ccfcc8de98c06a7",
+          "run_status": "PASS"
+        }
+      ]
     }
   },
   "previous": {
@@ -1209,5 +1368,26 @@
         "health": "PASS"
       }
     }
-  }
+  },
+  "partial": [
+    {
+      "at": "2026-12-18T14:27:39.803Z",
+      "commit": "8fb2d5d12e8150ddfc3a437b29ba3c563d030bb8",
+      "dirty": false,
+      "budget": "deep",
+      "only": [
+        "RS-01",
+        "PS-01",
+        "PS-03"
+      ],
+      "node": "v22.23.5",
+      "platform": "linux",
+      "machine": "linux-ref",
+      "files": [
+        "packages/platform/test/stab-ps01-latency-slo.test.mjs",
+        "packages/platform/test/stab-ps03-queue-drain.test.mjs",
+        "packages/platform/test/stab-rs01-memory-budget.test.mjs"
+      ]
+    }
+  ]
 }

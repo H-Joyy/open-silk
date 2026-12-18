@@ -2230,7 +2230,19 @@
         "retry_rate_max": 0.01,
         "queue_depth_max": "không vượt số sự kiện đã phát",
         "machine": "linux-ref",
-        "measured_before_lock": false
+        "measured_before_lock": true,
+        "measured": {
+          "at": "2026-12-18",
+          "machine": "linux-ref",
+          "run": "stab-20261218T142638Z (5 seed DEEP, 20 lần giết)",
+          "drain_s": [
+            11.7,
+            24
+          ],
+          "retried": 0,
+          "max_depth": 1000,
+          "wrong": 0
+        }
       },
       "known_gaps": [
         "Một subscriber, một đơn vị; tải nhiều đơn vị / nhiều consumer chưa phủ",
