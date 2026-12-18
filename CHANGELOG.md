@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-18 01:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-07b — gate không CLEAR khi lượt mới sập -->
+- **Fix (@bizcity/testing):** `compareRuns` / `bizcity-evidence gate` now answer **UNKNOWN** when the candidate run failed (exit ≠ 0) but its JUnit report has no failed case, e.g. a crashed vitest worker that left cases unrun. It used to answer CLEAR (seen on open-ketoan #2004 and open-cake #63). A baseline like that still compares: its missing cases can only make a new failure count as NEW.
+
 <!-- [2026-12-17 01:05 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-1 — đo lần hai -->
 - **Docs:** `ADAPTIVE-TEST-RUNNER.md` records a second measurement of `bizcity-test --prioritize` (migration checksum regression): the regression's files finished at 4.4 s / 21 s instead of 198 s / 290 s, none missed; one run, one regression, no time saving claimed.
 
