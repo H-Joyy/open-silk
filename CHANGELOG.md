@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-18 01:49 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-3 -->
+- **@bizcity/testing (additive):** `bizcity.test.json` takes `shadowIgnore` (`{ path, reason }`: `dir/`, `*.ext` or one file) for paths that cannot break a test; `--shadow-since` lists them as `ignored` instead of `unmapped`. Code, package files, lockfiles, data files, the Silk folder and test roots are refused. A Trust Silk whose text changed only in its `commit:` line counts as re-pinned (`pin_only`), not changed. Still nothing is skipped.
+
 <!-- [2026-12-18 01:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-07b — gate không CLEAR khi lượt mới sập -->
 - **Fix (@bizcity/testing):** `compareRuns` / `bizcity-evidence gate` now answer **UNKNOWN** when the candidate run failed (exit ≠ 0) but its JUnit report has no failed case, e.g. a crashed vitest worker that left cases unrun. It used to answer CLEAR (seen on open-ketoan #2004 and open-cake #63). A baseline like that still compares: its missing cases can only make a new failure count as NEW.
 

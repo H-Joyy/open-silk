@@ -121,3 +121,41 @@ test('ATM-2 chạy thật: lượt vẫn chạy đủ, cùng kết quả; đề 
   assert.match(p.out, /shadow since HEAD~1 \([0-9a-f]{12}\): 2 changed file\(s\) · would run 1 · would defer 2/);
   assert.equal(readTrustSilks(r.dir).length, 2);
 });
+
+// [2026-12-18 01:49 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-3 — shadowIgnore (tài liệu, có lý do) và Silk chỉ ghim lại không làm đề xuất "không tự tin" / phình to
+test('ATM-3 cấu hình: shadowIgnore cần lý do; mã, tệp gói, lockfile, thư mục Silk và thư mục test bị từ chối', () => {
+  const dir = path.join(TMP, 'cfg'); mkdirSync(path.join(dir, 'test'), { recursive: true });
+  const cfg = (shadowIgnore) => { writeFileSync(path.join(dir, 'bizcity.test.json'), JSON.stringify({ repo: 'cfg-app', runner: 'node-test', shadowIgnore })); return () => loadConfig(path.join(dir, 'bizcity.test.json')); };
+  assert.deepEqual(cfg([{ path: 'docs/guides/', reason: 'tài liệu' }, { path: '*.md', reason: 'văn bản' }, { path: 'CITATION.cff', reason: 'trích dẫn' }])().shadowIgnore.length, 3);
+  assert.deepEqual(cfg(undefined)().shadowIgnore, []);
+  for (const bad of [
+    [{ path: 'docs/' }], [{ path: '*.ts', reason: 'x' }], [{ path: '*.json', reason: 'x' }], [{ path: 'package.json', reason: 'x' }],
+    [{ path: 'pnpm-lock.yaml', reason: 'x' }], [{ path: 'src/a.mjs', reason: 'x' }], [{ path: 'docs/silk/', reason: 'x' }],
+    [{ path: 'test/', reason: 'x' }], [{ path: '../x/', reason: 'x' }], [{ path: '*', reason: 'x' }], [{ path: 'db/m.sql', reason: 'x' }],
+  ]) assert.throws(cfg(bad), /shadowIgnore/, JSON.stringify(bad));
+});
+
+test('ATM-3 đề xuất: tệp bị bỏ qua không làm "không tự tin"; Silk chỉ ghim lại không kéo tệp vào', () => {
+  const files = ['test/a.test.mjs', 'test/b.test.mjs'];
+  const silks = [S('trust.a', ['src/a.mjs', 'test/a.test.mjs']), S('trust.b', ['test/b.test.mjs'])];
+  const change = { since: 'main', commit: 'abc', files: ['README.md', 'docs/silk/trust.b.silk.md', 'src/a.mjs'], pinOnly: ['docs/silk/trust.b.silk.md'] };
+  const s = shadowSelect(files, silks, '', { ...change, ignore: [{ path: '*.md', reason: 'văn bản' }] });
+  assert.deepEqual(s.impacted.map((i) => i.file), ['test/a.test.mjs'], 'trust.b chỉ ghim lại ⇒ b không bị kéo vào');
+  assert.deepEqual([s.ignored, s.pin_only, s.unmapped, s.confident], [['README.md'], ['docs/silk/trust.b.silk.md'], [], true]);
+  // không khai bỏ qua ⇒ README làm đề xuất không tự tin; Silk đổi thật (không phải chỉ ghim) ⇒ b vào
+  const t = shadowSelect(files, silks, '', { ...change, pinOnly: [] });
+  assert.deepEqual([t.impacted.map((i) => i.file), t.unmapped, t.confident], [['test/a.test.mjs', 'test/b.test.mjs'], ['README.md'], false]);
+  // *.md không che được Silk đổi thật
+  const u = shadowSelect(files, silks, '', { ...change, pinOnly: [], ignore: [{ path: '*.md', reason: 'văn bản' }] });
+  assert.deepEqual(u.impacted.map((i) => i.file), ['test/a.test.mjs', 'test/b.test.mjs']);
+});
+
+test('ATM-3 git: Silk chỉ đổi dòng commit: là ghim lại; đổi nội dung thì không', () => {
+  const body = silk('trust.p', ['test/a.test.mjs']);
+  const r = repo({ 'docs/silk/trust.p.silk.md': body, 'docs/silk/trust.q.silk.md': silk('trust.q', ['test/a.test.mjs']), 'test/a.test.mjs': ok('a') }, {
+    'docs/silk/trust.p.silk.md': body.replace(/^commit: .*$/m, 'commit: fedcba9876543210fedcba9876543210fedcba98'),
+    'docs/silk/trust.q.silk.md': silk('trust.q', ['test/a.test.mjs', 'test/b.test.mjs']),
+  });
+  const c = changedFiles(r.dir, 'HEAD~1');
+  assert.deepEqual([c.files, c.pinOnly], [['docs/silk/trust.p.silk.md', 'docs/silk/trust.q.silk.md'], ['docs/silk/trust.p.silk.md']]);
+});

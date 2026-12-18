@@ -8,6 +8,9 @@ import path from 'node:path';
 export interface Excluded { file: string; reason: string }
 /** Skipped or todo cases the app accepts in one file, and why. Anything not listed blocks a full PASS. */
 export interface AllowedSkip { file: string; max: number; reason: string }
+// [2026-12-18 01:49 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-3 — đường dẫn khai báo không thể làm hỏng test (tài liệu), kèm lý do; chỉ dùng cho đề xuất chọn bóng
+/** A path whose change cannot break a test (documentation), with the reason. Used only by the shadow proposal. */
+export interface ShadowIgnore { path: string; reason: string }
 /** How each batch gets its own test database. */
 export interface DatabaseConfig {
   /** Environment variable that receives the batch database URL. */
@@ -43,6 +46,8 @@ export interface RunnerConfig {
   totalTimeoutMs: number;
   memoryMbPerWorker: number;
   allowSkips: AllowedSkip[];
+  /** Repo-relative paths (\`dir/\` prefix, \`*.ext\` suffix or exact file) that \`--shadow-since\` may treat as not affecting tests. */
+  shadowIgnore: ShadowIgnore[];
 }
 
 const DEFAULT_COMMAND: Record<RunnerConfig['runner'], string[]> = { vitest: ['npx', '--no-install', 'vitest'], 'node-test': ['node', '--test'] };
@@ -56,6 +61,18 @@ function checkDatabase(db: Partial<DatabaseConfig> | undefined): DatabaseConfig 
   return { env: db.env!, prefix: db.prefix!, allowHosts: db.allowHosts ?? [], connectionsPerWorker: db.connectionsPerWorker ?? 20 };
 }
 
+// mã, cấu hình gói, khoá phụ thuộc, migration và Silk luôn có thể đổi kết quả test: không được khai là "không ảnh hưởng"
+const RISKY = /(\.(m?[jt]sx?|c[jt]s|sql|json|lock|ya?ml|toml|sh|ps1)$)|(^|\/)(package\.json|pnpm-lock\.yaml|package-lock\.json|yarn\.lock)$/;
+const patternOk = (p: string): boolean => (p.startsWith('*') ? /^\*\.[A-Za-z0-9]+$/.test(p) && !RISKY.test(`x${p.slice(1)}`) : !RISKY.test(p));
+
+function ignoreOk(i: ShadowIgnore, roots: string[]): boolean {
+  if (!i?.path || !i.reason || !inside(i.path)) return false;
+  const p = i.path.replace(/\\/g, '/');
+  if (!patternOk(p)) return false;
+  if (p === '/' || p.startsWith('docs/silk/')) return false; // Silk đổi luôn được xét trước tệp bị bỏ qua
+  return !roots.some((r) => p.startsWith(`${r.replace(/\/+$/, '')}/`));
+}
+
 const sizeOk = (n: number): boolean => Number.isInteger(n) && n >= 1 && n <= 200;
 
 function checkShape(c: RunnerConfig): void {
@@ -66,6 +83,7 @@ function checkShape(c: RunnerConfig): void {
     [c.exclude.every((e) => !!e.file && !!e.reason), 'every exclude needs a file and a reason'],
     [c.allowSkips.every((s) => !!s.file && !!s.reason && s.max > 0), 'every allowSkips entry needs a file, max and reason'],
     [sizeOk(c.batchSize), 'batchSize must be 1…200'],
+    [c.shadowIgnore.every((i) => ignoreOk(i, c.roots)), 'every shadowIgnore entry needs a path and a reason; code, package files, lockfiles, the Silk folder and test roots cannot be ignored'],
   ];
   const broken = rules.find(([holds]) => !holds);
   if (broken) fail(broken[1]);
@@ -74,7 +92,7 @@ function checkShape(c: RunnerConfig): void {
 const DEFAULTS = {
   repo: '', runner: 'node-test' as RunnerConfig['runner'], dir: '.', roots: ['test'], suffix: ['.test.ts', '.test.mjs', '.test.js'],
   exclude: [] as Excluded[], serial: [] as string[], batchSize: 40, warmup: false, env: {} as Record<string, string>,
-  timeoutMs: 45 * 60_000, totalTimeoutMs: 6 * 60 * 60_000, memoryMbPerWorker: 1024, allowSkips: [] as AllowedSkip[],
+  timeoutMs: 45 * 60_000, totalTimeoutMs: 6 * 60 * 60_000, memoryMbPerWorker: 1024, allowSkips: [] as AllowedSkip[], shadowIgnore: [] as ShadowIgnore[],
 };
 
 /**

@@ -2,7 +2,10 @@
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
 // [2026-12-18 01:29 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-2 — Adaptive Test Memory bước (b): chọn bóng — Trust Silk đề xuất tệp bị ảnh hưởng / có thể hoãn, nhưng lượt vẫn chạy đủ để đối chiếu; không bỏ tệp nào
 import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { canonicalJson, sha256Of } from '../evidence/index.js';
+import type { ShadowIgnore } from './config.js';
 import type { FileOutcome } from './report.js';
 import type { ImpactedFile, PlanShadow, TrustSilkSource } from './plan-memory.js';
 
@@ -12,7 +15,7 @@ export type { ImpactedFile, PlanShadow } from './plan-memory.js';
  * Files changed between the merge base of `since` and HEAD, plus uncommitted changes, relative to the repo root.
  * @bizcity-role TST
  */
-export function changedFiles(repoRoot: string, since: string): { commit: string; files: string[] } {
+export function changedFiles(repoRoot: string, since: string): { commit: string; files: string[]; pinOnly: string[] } {
   const git = (...args: string[]): string => {
     const p = spawnSync('git', ['-C', repoRoot, ...args], { encoding: 'utf8', windowsHide: true });
     if (p.status !== 0) throw new Error(`shadow: git ${args[0]} failed: ${(p.stderr || '').trim().slice(0, 200)}`);
@@ -21,8 +24,24 @@ export function changedFiles(repoRoot: string, since: string): { commit: string;
   const commit = git('merge-base', since, 'HEAD').trim();
   const lines = [git('diff', '--name-only', commit), git('ls-files', '--others', '--exclude-standard')].join('\n');
   const files = [...new Set(lines.split(/\r?\n/).map((l) => l.trim().replace(/\\/g, '/')).filter(Boolean))].sort();
-  return { commit, files };
+  return { commit, files, pinOnly: files.filter((f) => f.endsWith('.silk.md') && pinOnlyChange(repoRoot, commit, f)) };
 }
+
+// [2026-12-18 01:49 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-3 — Silk tái tạo chỉ để ghim commit mới: văn bản như cũ trừ dòng `commit:` ⇒ không phải "Silk đổi"
+const unpinned = (text: string): string => text.replace(/\r\n/g, '\n').replace(/^commit:.*$/m, 'commit:');
+function pinOnlyChange(repoRoot: string, base: string, file: string): boolean {
+  const before = spawnSync('git', ['-C', repoRoot, 'show', `${base}:${file}`], { encoding: 'utf8', windowsHide: true });
+  if (before.status !== 0) return false;
+  try { return unpinned(readFileSync(path.join(repoRoot, file), 'utf8')) === unpinned(before.stdout); } catch { return false; }
+}
+
+/** Whether a repo-relative path matches a `shadowIgnore` entry: `dir/` prefix, `*.ext` suffix or exact file. */
+export function ignoredBy(file: string, ignore: ShadowIgnore[]): boolean {
+  return ignore.some(({ path: p }) => (p.endsWith('/') ? file.startsWith(p) : p.startsWith('*.') ? file.endsWith(p.slice(1)) : file === p));
+}
+
+/** The change a shadow proposal is made for: where it starts, what changed, and what the app declared harmless. */
+export interface ShadowChange { since: string; commit: string; files: string[]; pinOnly?: string[]; ignore?: ShadowIgnore[] }
 
 /**
  * Propose which planned test files a change touches. A test file is impacted when it changed itself, or when a
@@ -31,7 +50,8 @@ export function changedFiles(repoRoot: string, since: string): { commit: string;
  * @bizcity-role TST
  * @bizcity-use Khi cần đề xuất tệp test bị ảnh hưởng bởi một thay đổi (test impact analysis, shadow selection) mà vẫn chạy đủ để kiểm đề xuất.
  */
-export function shadowSelect(files: string[], silks: TrustSilkSource[], appPrefix: string, change: { since: string; commit: string; files: string[] }): PlanShadow {
+export function shadowSelect(files: string[], silks: TrustSilkSource[], appPrefix: string, change: ShadowChange): PlanShadow {
+  const ignore = change.ignore ?? [];
   const local = (ref: string): string | null => (!appPrefix ? ref : ref.startsWith(`${appPrefix}/`) ? ref.slice(appPrefix.length + 1) : null);
   const planned = new Set(files);
   const inPlan = (ref: string): string | null => { const f = local(ref); return f && planned.has(f) ? f : null; };
@@ -42,17 +62,21 @@ export function shadowSelect(files: string[], silks: TrustSilkSource[], appPrefi
     impacted.set(file, r);
   };
   for (const c of change.files) { const f = inPlan(c); if (f) hit(f, 'changed'); }
-  const mapped = new Set<string>();
+  const mapped = new Set<string>(change.pinOnly ?? []);
+  const pinOnly = new Set(change.pinOnly ?? []);
+  const changed = new Set(change.files.filter((f) => !pinOnly.has(f)));
   for (const s of silks) {
-    const why = silkReason(s, new Set(change.files), mapped);
+    const why = silkReason(s, changed, mapped);
     if (!why) continue;
     for (const f of s.refs.map(inPlan)) if (f) hit(f, why);
   }
-  const unmapped = change.files.filter((c) => !mapped.has(c) && !inPlan(c));
+  const loose = change.files.filter((c) => !mapped.has(c) && !inPlan(c));
+  const ignored = loose.filter((c) => ignoredBy(c, ignore));
+  const unmapped = loose.filter((c) => !ignoredBy(c, ignore));
   const list = [...impacted.values()].sort((a, b) => (a.file < b.file ? -1 : 1));
   const body = {
     basis: 'trust-silk' as const, since: change.since, since_commit: change.commit, changed: change.files,
-    impacted: list, deferred: files.length - list.length, unmapped, confident: unmapped.length === 0,
+    impacted: list, deferred: files.length - list.length, unmapped, ignored, pin_only: [...pinOnly].sort(), confident: unmapped.length === 0,
   };
   return { ...body, digest: sha256Of(canonicalJson(body)) };
 }

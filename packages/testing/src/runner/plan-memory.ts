@@ -53,6 +53,9 @@ export interface PlanShadow {
   deferred: number;
   /** Changed files no Silk names and that are not test files: the proposal cannot vouch for them. */
   unmapped: string[];
+  /* [2026-12-18 01:49 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-3 — tệp đổi được bỏ qua theo shadowIgnore; Silk chỉ đổi dòng commit: (ghim lại) */
+  ignored: string[];
+  pin_only: string[];
   /** True only when every changed file is mapped; a proposal with unmapped changes must not be used to skip. */
   confident: boolean;
   digest: string;

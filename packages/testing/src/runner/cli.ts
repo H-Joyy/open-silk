@@ -61,7 +61,7 @@ function planOf(app: App, prioritize?: boolean, shadowSince?: string): TestPlan 
   const ordered = prioritize ? prioritizePlan(plan, app.config, silks, prefix) : plan;
   // [2026-12-18 01:29 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-2 — chọn bóng: chỉ ghi đề xuất, không đổi tệp / mẻ
   if (!shadowSince) return ordered;
-  return shadowPlan(ordered, shadowSelect(plan.files, silks, prefix, { since: shadowSince, ...changedFiles(repoRoot, shadowSince) }));
+  return shadowPlan(ordered, shadowSelect(plan.files, silks, prefix, { since: shadowSince, ...changedFiles(repoRoot, shadowSince), ignore: app.config.shadowIgnore }));
 }
 
 function printPriority({ priority: p }: TestPlan): void {
@@ -77,6 +77,7 @@ function printShadow({ shadow: s }: TestPlan): void {
   console.log(`shadow since ${s.since} (${s.since_commit.slice(0, 12)}): ${s.changed.length} changed file(s) · would run ${s.impacted.length} · would defer ${s.deferred}${doubt}`);
   for (const i of s.impacted.slice(0, 10)) console.log(`  run ${i.file} ← ${i.reasons.join(', ')}`);
   for (const u of s.unmapped.slice(0, 5)) console.log(`  unmapped ${u}`);
+  if (s.ignored.length || s.pin_only.length) console.log(`  ${s.ignored.length} changed file(s) ignored by shadowIgnore · ${s.pin_only.length} Silk(s) only re-pinned`);
 }
 
 function printPlan(plan: TestPlan, json: boolean | undefined): number {
