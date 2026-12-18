@@ -61,16 +61,16 @@ A fix in one of those areas is covered only when the system that runs its case h
 ```bash
 git bundle create ../oc.bundle HEAD --tags                      # your commit and the release tags
 docker volume create node22 && docker run --rm -v node22:/n node:22-bookworm cp -a /usr/local/. /n/
-docker run --rm -v node22:/opt/node:ro -v "$PWD/..":/fix:ro -v "$PWD":/src:ro -v "$PWD/../bizcity-platform":/bizcity-platform:ro \
+docker run --rm -v node22:/opt/node:ro -v "$PWD/..":/fix:ro -v "$PWD":/src:ro -v "$PWD/../bizcity-platform":/bizcity-platform:ro -v "$PWD/../linux-evidence":/out \
   -e TEST_DATABASE_URL="postgres://USER:PASSWORD@host.docker.internal:PORT/postgres" --entrypoint sh postgres:16 -c '
   export PATH=/opt/node/bin:$PATH COREPACK_ENABLE_DOWNLOAD_PROMPT=0
   apt-get update -qq && apt-get install -y -qq git >/dev/null
   git clone -q /fix/oc.bundle /w && cd /w && cp /src/packages/platform/bizcity.test.json packages/platform/
   corepack pnpm install --frozen-lockfile && corepack pnpm -r run build
-  node packages/testing/bin/bizcity-test.mjs run --config packages/platform/bizcity.test.json --workers 4'
+  node packages/testing/bin/bizcity-test.mjs run --config packages/platform/bizcity.test.json --workers 4 --root /out/evidence'
 ```
 
-Your `packages/platform/bizcity.test.json` (see [ADAPTIVE-TEST-RUNNER.md](ADAPTIVE-TEST-RUNNER.md) §2) is copied in. The test database is on your machine, so it must list `"allowHosts": ["host.docker.internal"]` under `database`; the runner refuses any other non-local host. Work inside the container's own file system: file modes do not exist on a folder mounted from Windows. In Git Bash on Windows, put `MSYS_NO_PATHCONV=1` before each `docker run` and write `$(pwd -W)` instead of `$PWD`, or Git Bash rewrites the paths. This recipe was run as written (Git Bash form) on `main` 6b38cf1e: 204 files, 1049 passed, 9 skipped, and `sync-pull.test.mjs` failed once in the parallel run but passed 13/13 cases three times on its own, a flaky test under load rather than a regression.
+Your `packages/platform/bizcity.test.json` (see [ADAPTIVE-TEST-RUNNER.md](ADAPTIVE-TEST-RUNNER.md) §2) is copied in. The test database is on your machine, so it must list `"allowHosts": ["host.docker.internal"]` under `database`; the runner refuses any other non-local host. Work inside the container's own file system: file modes do not exist on a folder mounted from Windows. In Git Bash on Windows, put `MSYS_NO_PATHCONV=1` before each `docker run` and write `$(pwd -W)` instead of `$PWD`, or Git Bash rewrites the paths. This recipe was run as written (Git Bash form) on `main` 6b38cf1e: 204 files, 1049 passed, 9 skipped, and `sync-pull.test.mjs` failed once in the parallel run but passed 13/13 cases three times on its own, a flaky test under load rather than a regression. <!-- [2026-12-18 07:22 PM Johnny Chu - Chu Hoàng Anh] CONTRIB-START — giữ evidence ra ngoài container -->Its cause is still unknown: the evidence of that run stayed inside the container and was deleted with it, and 12 more runs of the file next to heavy tests did not fail. That is why the recipe now writes the evidence to `../linux-evidence` (`--root /out/evidence`): read the failing batch there before you remove anything.
 
 ## 4. When your change touches what a Trust Silk names
 
