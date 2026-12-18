@@ -148,6 +148,8 @@ Liệu "lý do NO-OP chỉ mang tính kỹ thuật" có nên bị coi là INVALI
 
 ## 7. Câu hỏi cho chủ (Q-SCG)
 
+<!-- [2026-12-18 06:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05c SCG-6 --> Số liệu cho Q-SCG-1…3 và đề xuất bắt buộc theo bậc: [57-SCG-SHADOW-REPORT.md](57-SCG-SHADOW-REPORT.md).
+
 - **Q-SCG-1:** Đường nghiệp vụ của open-ketoan có tính cả `apps/api/src/phan-he/**` và `apps/web/src/phan-he/**`? Đề xuất: chỉ tính API; web để SCG-6 đo trước.
 - **Q-SCG-2:** Sau SCG-6, bật bắt buộc ở đâu trước: hook trước khi đẩy của app, hay CI khi có lại thanh toán? Mặc định là chưa bật.
 - **Q-SCG-3:** NO-OP với lý do chỉ mang tính kỹ thuật ("không đụng lõi") khi diff có tín hiệu nghiệp vụ: chuyển thành INVALID sau SCG-6?
