@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-18 07:22 PM Johnny Chu - Chu Hoàng Anh] CONTRIB-START — giữ evidence ra ngoài container -->
+- **Docs:** the Linux recipe in `CONTRIBUTOR-START.md` keeps the run evidence outside the container (`--root /out/evidence` → `../linux-evidence`); the one `sync-pull.test.mjs` failure could not be read because its evidence was deleted with the container, and 12 runs under load did not reproduce it.
+
 <!-- [2026-12-18 06:57 PM Johnny Chu - Chu Hoàng Anh] CONTRIB-START — Linux và Windows phủ ca khác nhau; công thức chạy trên Linux -->
 - **Docs:** `CONTRIBUTOR-START.md` lists which `packages/platform` cases only Windows or only Linux runs (measured: 0 failed on both) and how to run the suite on Linux from Windows with the `postgres:16` image and Node 22.
 
