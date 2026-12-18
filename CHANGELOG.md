@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-18 08:41 PM Johnny Chu - Chu Hoàng Anh] STAB gỡ blocker -->
+- **Docs:** `docs/trust/STABILITY-BLOCKED-DECISIONS.md` — the four BLOCKED stability properties (RS-01, PS-01, PS-03, BC-03) need an owner-approved budget, SLO or app list; the page proposes each one (marked unapproved), names the existing tool it reuses and how to record approval, with dev-machine reference numbers from `inspect/do-moc.mjs` that are not evidence.
+
 <!-- [2026-12-18 08:05 PM Johnny Chu - Chu Hoàng Anh] STAB DEEP refresh — RL-02 generator -->
 - **Tests:** the RL-02 systematic verifier no longer depends on how many steps the release gate has. After UIU-07b added a step, seed 3 produced no eligible (ĐẠT) report and the property failed with no counterexample; half of the generated reports are now built eligible. Seeds 1000–1059: 7/60 failed before, 0/60 after (`LOI-DA-GAP` L-213).
 - **Tools:** `stability-maturity --run` reruns a seed once when `node` dies at startup on Windows (exit `3221226505` = 0xC0000409, no test ran — L-160) and keeps the crashed run_id as `crash_run_id`; a second crash, or any run that ran tests, keeps its result.

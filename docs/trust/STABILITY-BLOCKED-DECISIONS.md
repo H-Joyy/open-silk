@@ -1,0 +1,82 @@
+# Stability — bốn thuộc tính BLOCKED: điều chủ cần quyết
+
+<!-- [2026-12-18 08:41 PM Johnny Chu - Chu Hoàng Anh] STAB gỡ blocker — gói quyết định cho RS-01 · PS-01 · PS-03 · BC-03; mọi con số là ĐỀ XUẤT, chưa duyệt -->
+
+> Trạng thái: **đề xuất, chưa duyệt.** Không con số nào dưới đây có hiệu lực cho tới khi chủ ghi duyệt vào `docs/trust/stability-properties.json`.
+> Agent không tự đặt ngân sách, không tự duyệt, không gỡ `blocked` khi chưa có quyết định của chủ.
+> Catalog: [stability-properties.json](stability-properties.json) · bảng sinh: [STABILITY-MATURITY.md](STABILITY-MATURITY.md) · đặc tả: [STABILITY.md](STABILITY.md).
+
+Sau [#805](https://github.com/hoanganh8389/open-silk/pull/805), 26/30 thuộc tính PASS và DI-03 đã gỡ được bằng mã. Bốn thuộc tính còn lại không gỡ được bằng mã, vì oracle của chúng là **một con số do chủ duyệt** (ngân sách, SLO) hoặc **một danh sách app do chủ duyệt**. Thiếu oracle thì một verifier chỉ đo được xu hướng, không kết luận được PASS hay FAIL.
+
+## Số tham khảo đã đo (máy dev, KHÔNG phải bằng chứng)
+
+Số dưới đây chỉ giúp chọn bậc độ lớn cho ngân sách. Đây là máy dev chạy nhiều việc khác cùng lúc, không phải máy đo cố định, nên không dùng làm bằng chứng PASS.
+
+`TEST_DATABASE_URL=… DO_MOC_N=300 node packages/platform/test/inspect/do-moc.mjs`, đo 2026-12-18 trên `main` `87d89626`, Node v24.15.0, win32, Postgres 16.15 chạy trong container cục bộ. Một lượt gồm: thêm một Nhóm khách (ghi, có bằng chứng và sự kiện), đọc lại, rồi đọc danh sách. Lượt chạy gồm 2 vòng, mỗi vòng 300 lượt.
+
+| Chế độ | P50 (ms) | P95 (ms) | Heap tăng trong lúc đo (MB) |
+|---|---|---|---|
+| không truy vết | 16,83–17,32 | 18,32–19,16 | 0,42–0,45 |
+| `INSPECTOR=sampled`, cờ 20 % | 17,32–18,78 | 18,73–22,10 | 0,42–0,46 |
+
+Chưa đo: RSS, p99, tỉ lệ lỗi dưới tải song song, độ sâu hàng đợi, hạn xả tồn đọng.
+
+## Bốn quyết định
+
+Mỗi quyết định gồm: đề xuất, công cụ dùng lại (không thêm engine hay runner), và chỗ ghi duyệt. Phương án A là phương án khuyên dùng.
+
+### Q-STAB-1 · RS-01 ngân sách heap / RSS
+
+- **Hồ sơ tải đề xuất:** dùng lại lượt của `do-moc.mjs` (module golden thật), chạy tuần tự 10 000 lượt, có 100 lượt khởi động trước khi đo.
+- **A (khuyên dùng):**
+  - heapUsed sau khi ép dọn rác, cuối so với đầu: tăng ≤ 5 MB.
+  - Đo heap 10 điểm cách đều: độ dốc ≤ 0,5 MB trên 1 000 lượt.
+  - RSS tăng ≤ 64 MB.
+  - Bậc độ lớn lấy từ mức 0,4 MB / 300 lượt đã đo, nhân biên an toàn khoảng 10 lần cho máy khác.
+- **B:** chỉ dùng heap (bỏ RSS), vì RSS trên Windows dao động theo bộ cấp phát.
+- **Cần thêm:** một máy đo cố định (đề xuất hồ sơ `linux-ref` như `do-slo-dx.mjs`). Ngân sách đo trên máy dev không được tính.
+- **Verifier sẽ làm:** một tệp `stab-rs01-*.test.mjs` gọi lại lượt của `do-moc`. Ca systematic là đường cong heap theo seed. Ca negative là bản mutant giữ tham chiếu (rò rỉ có chủ ý), bản này phải bị bắt.
+
+### Q-STAB-2 · PS-01 SLO độ trễ / tỉ lệ lỗi
+
+- **Hồ sơ tải đề xuất:** dùng lại lượt `do-moc`, 1 000 lượt × 4 luồng song song, cơ sở dữ liệu có 10 000 dòng sẵn trong bảng của module golden.
+- **A (khuyên dùng):**
+  - p95 ≤ 50 ms, p99 ≤ 100 ms.
+  - Tỉ lệ lỗi = 0 trên mọi lượt (lượt hỏng vẫn tính vào mẫu số, như `do-slo-dx`).
+  - p95 tuần tự đã đo là 18–22 ms; nhân 2–2,5 lần để chừa chỗ cho tải song song.
+- **B:** chỉ đặt ngưỡng tương đối: p95 không tăng quá 20 % so với lượt nền đã ký trên cùng máy. Cách này không cần chọn số tuyệt đối, nhưng cần lưu lượt nền.
+- **Quy tắc thống kê:** chỉ công bố p95 khi có ít nhất 20 mẫu, cùng ngưỡng với `MIN_P95` của `do-slo-dx.mjs`; p99 cần ít nhất 100 mẫu.
+
+### Q-STAB-3 · PS-03 hàng đợi / thử lại / hạn xả tồn đọng
+
+- **Hồ sơ tải và ngắt đề xuất:**
+  - Phát 1 000 sự kiện bền vững.
+  - Ngắt dispatcher bằng SIGKILL trong 10 giây (dùng lại cách ngắt của RS-03 / RC-02, tệp `stab-rs03-worker-isolation`, `stab-crash-durability`).
+  - Khởi động lại.
+- **A (khuyên dùng):**
+  - Tồn đọng xả hết trong ≤ 60 giây sau khi khởi động lại.
+  - Tỉ lệ thử lại ≤ 1 % số sự kiện.
+  - Độ sâu hàng đợi lớn nhất ≤ số sự kiện đã phát (không nhân bản).
+  - **Chưa đo các số này lần nào;** cần chạy đo một lượt trước khi chốt.
+- **B:** chỉ chốt "xả hết, không mất, không trùng" (đã có ở RC-02 / RS-03) và để hạn xả ở mức báo cáo, không làm cổng chặn.
+
+### Q-STAB-4 · BC-03 app được chứng nhận
+
+- **Hiện trạng:** `docs/trust/ma-tran-ung-dung.json` có `open-cake` (chờ UAR-05A) và `open-ketoan` (chờ UAR-05B) ở chế độ `ngoai`. `tools/ma-tran-ban-phat-hanh.mjs` ghi hai ô này là SKIPPED, không tính đạt.
+- **A (khuyên dùng):**
+  - Chứng nhận trước `examples/personal-assets`: chế độ `a04` chạy được ngay, dùng `--strict` trên artifact đã phát hành.
+  - Thêm `open-cake` và `open-ketoan` khi UAR-05A/B xong.
+  - Bộ smoke tối thiểu cho mỗi app: tạo, đọc lại, một hành động ghi sổ, khôi phục bản sao lưu trên cơ sở dữ liệu mẫu.
+- **B:** chờ UAR-05 xong rồi chứng nhận cả ba cùng lúc.
+- **Ghi chú:** cả hai phương án cần CI hoặc một máy chạy repo app. Repo app thuộc lane khác, lane I không tự sửa.
+
+## Cách ghi duyệt
+
+Chủ duyệt bằng một commit sửa `docs/trust/stability-properties.json`: thay `blocked` của thuộc tính bằng ngân sách đã chọn, kèm `"review": {"by", "date"}`. Sau đó mới thêm verifier, rồi `node tools/stability-maturity.mjs --run --budget=deep` sẽ chấm. Commit duyệt không đi qua agent.
+
+| Mã | Thuộc tính | Phương án khuyên | Đã đo? | Chủ quyết |
+|---|---|---|---|---|
+| Q-STAB-1 | RS-01 | A | heap 300 lượt (dev) | ☐ |
+| Q-STAB-2 | PS-01 | A | p50 / p95 tuần tự (dev) | ☐ |
+| Q-STAB-3 | PS-03 | A, sau một lượt đo | chưa | ☐ |
+| Q-STAB-4 | BC-03 | A | ma trận hiện có (SKIPPED ngoài) | ☐ |
