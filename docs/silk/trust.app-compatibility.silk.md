@@ -9,12 +9,12 @@ keywords: [BC-03, app, chứng nhận app, artifact lõi, smoke, app compatibili
 version: 0.1.0
 language: vi
 repo: hoanganh8389/open-silk
-commit: d5e0d58a06a739ec9aac7ed861bab13836a5fa55
+commit: d975e894943c68910c6d8591272d0238feddc03d
 updated: 2026-12-18
 origin: retrospective
 spec: proposed
-implementation: spec-only
-verification: none
+implementation: partial
+verification: reported
 acceptance: not-recorded
 sharing: repo
 contributors: [Johnny Chu - Chu Hoàng Anh]
@@ -37,22 +37,24 @@ app đã chứng nhận chạy đúng trên artifact lõi phù hợp. Trust Silk
 
 | ID | Quy tắc | Loại | Nguồn |
 |---|---|---|---|
-| R01 | App đã chứng nhận qua smoke runtime / nghiệp vụ khi dùng artifact lõi tương thích (BC-03, revision 1) | invariant | `docs/trust/stability-properties.json#BC-03` |
+| R01 | App đã chứng nhận qua smoke runtime / nghiệp vụ khi dùng artifact lõi tương thích (BC-03, revision 1) | invariant | `docs/trust/stability-properties.json#BC-03` · `packages/platform/test/stab-bc03-app-smoke.test.mjs` |
 
 ## Phạm vi áp dụng
 
-- Phạm vi đã kiểm: chưa khai (chưa có verifier)
-- Oracle độc lập: chưa khai
+- Phạm vi đã kiểm: app trong approved_budget.certify_first (hiện personal-assets) × hai thẻ phát hành v* mới nhất: toàn bộ test của app trên worktree của thẻ (tools/app-tren-ban-phat-hanh.mjs, bỏ qua ⇒ không đạt) + smoke examples/<app>/test/smoke/restore.smoke.mjs trên cùng lõi phát hành: tạo → đọc lại qua API → sổ yêu cầu + sổ kiểm toán → pg_dump → khôi phục vào CSDL cách ly → vân dữ liệu khớp
+- Oracle độc lập: hợp đồng viết tay từ approved_budget (Q-STAB-4 A): công cụ A04 in KẾT LUẬN: ĐẠT và smoke có ca qua, 0 ca bỏ qua, ở cả thẻ mới nhất (positive) và thẻ liền trước (systematic); vân dữ liệu (fingerprintDatabase của lõi phát hành) của bản khôi phục khớp bản gốc
 - Bắt buộc ở cổng phát hành: chưa (chờ chủ duyệt) · phạm vi / oracle đã duyệt: chưa
 
 ## Cảnh báo
 
-- BLOCKED: danh sách app đã duyệt (Q-STAB-4 A, 2026-12-18): chứng nhận personal-assets trước; chưa có bộ smoke 4 bước và chưa có verifier — cần: bộ smoke personal-assets: tạo, đọc lại, một hành động ghi sổ, khôi phục bản sao lưu trên CSDL mẫu; verifier chạy tools/ma-tran-ban-phat-hanh.mjs --strict trên artifact đã phát hành; open-cake sau UAR-05A, open-ketoan sau UAR-05B (từ 2026-12-18)
+- Chỉ personal-assets; open-cake chờ UAR-05A, open-ketoan chờ UAR-05B
+- Không phụ thuộc seed: 5 seed DEEP lặp cùng một phép thử
+- Smoke chạy qua app.inject, chưa qua HTTP thật; app trong repo, chưa phải repo ngoài
 - Kết quả PASS của verifier chỉ đúng trong phạm vi ở trên; không suy rộng, không chuyển sang repo khác. Độ trưởng thành và health đọc ở docs/trust/STABILITY-MATURITY.md (máy sinh), không ghi ở đây.
 
 ## Tests
 
-- Chưa có verifier.
+- Verifier: `packages/platform/test/stab-bc03-app-smoke.test.mjs` (ca có tiền tố "STAB BC-03")
 
 ## Dùng lại
 
