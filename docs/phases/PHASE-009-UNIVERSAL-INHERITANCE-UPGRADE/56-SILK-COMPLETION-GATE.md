@@ -148,6 +148,12 @@ Liệu "lý do NO-OP chỉ mang tính kỹ thuật" có nên bị coi là INVALI
 
 ## 7. Câu hỏi cho chủ (Q-SCG)
 
+<!-- [2026-12-18 07:00 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05c Q-SCG --> **Chủ trả lời 18/12:**
+- **Q-SCG-1:** chỉ đường API. open-ketoan thêm `apps/api/src/phan-he/**` vào `docs/silk/gate.json` qua PR app, chủ rà.
+- **Q-SCG-2:** **chưa chặn**. Sau 0.9.6, hook app chỉ nhắc. Bậc 1 xét lại sau một lượt chạy bóng nữa.
+- **Q-SCG-3:** giữ là lời nhắc (NOOP_REASON_TECHNICAL), không INVALID.
+- **Q-SCG-4:** giao khanhtd trong PHASE-044. Lane R chỉ ghi chú, không sửa `hr.payroll`.
+
 <!-- [2026-12-18 06:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05c SCG-6 --> Số liệu cho Q-SCG-1…3 và đề xuất bắt buộc theo bậc: [57-SCG-SHADOW-REPORT.md](57-SCG-SHADOW-REPORT.md).
 
 - **Q-SCG-1:** Đường nghiệp vụ của open-ketoan có tính cả `apps/api/src/phan-he/**` và `apps/web/src/phan-he/**`? Đề xuất: chỉ tính API; web để SCG-6 đo trước.
