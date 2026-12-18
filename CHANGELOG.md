@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-18 10:16 PM Johnny Chu - Chu Hoàng Anh] STAB BC-03 -->
+- **Trust:** BC-03 has a verifier (Q-STAB-4 A). It certifies `personal-assets` on the two newest release tags: the app's own suite on the released core (`tools/app-tren-ban-phat-hanh.mjs`) plus a smoke on the same core, `examples/personal-assets/test/smoke/restore.smoke.mjs`. The smoke creates and reads back an asset, checks the request and audit ledgers, backs up, restores into an isolated database and compares data fingerprints. No stability property is declared BLOCKED any more.
+
 <!-- [2026-12-18 09:05 PM Johnny Chu - Chu Hoàng Anh] STAB RS-01 / PS-01 -->
 - **Trust:** RS-01 (heap / RSS) and PS-01 (latency / errors) have verifiers that read the owner-approved budgets (Q-STAB-1/2 A) and run the golden module in a separate process. Positive and systematic cases count only on the linux-ref machine (a container limited to 2 CPU + 4 GiB with Postgres inside, `sh tools/stab-linux-ref.sh`); elsewhere they are skipped, so the property is BLOCKED, never PASS. Mutants (kept ~4 KB heap per round, 10 % slow rounds, one failing round) are caught on any machine. PS-03 (queue / retry / drain after a dispatcher is killed and restarted) gets the same treatment (Q-STAB-3 A). Fixed L-214: a `skip: null` option made node:test report a case that ran as SKIP. `stability-maturity --only=ID,…` runs a few properties and merges them into the existing evidence, recording machine and commit.
 

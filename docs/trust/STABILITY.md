@@ -59,7 +59,7 @@ Chạy lại một phản ví dụ: `STAB_SEED=<seed> TEST_DATABASE_URL=… node
 | RC-03 | `packages/platform/test/stab-sync-recovery-contract.test.mjs` | một hiệu ứng + một biên nhận, thứ tự nhận lần đầu trong subject | handler ghi bằng kết nối tự commit |
 | BC-01 | `packages/platform/test/stab-bc01-public-surface.test.mjs` | hợp đồng semver viết tay trên chữ ký thật | bộ so bỏ kiểm chữ ký |
 | BC-02 | `packages/platform/test/stab-sync-recovery-contract.test.mjs` | bảng hợp đồng bizcity_sync@1 viết tay | handler "bắt tất" |
-| BC-03 | — | **BLOCKED có lý do**: cần smoke nghiệp vụ của app thật trên CSDL dữ liệu, ghim artifact lõi (chủ duyệt danh sách app + bộ smoke); Q-STAB-4 ở [STABILITY-BLOCKED-DECISIONS.md](STABILITY-BLOCKED-DECISIONS.md) | — |
+| BC-03 | `stab-bc03-app-smoke` | app chủ duyệt (Q-STAB-4 A: personal-assets) trên hai thẻ phát hành mới nhất: bộ test của app (`tools/app-tren-ban-phat-hanh.mjs`) + smoke tạo → đọc lại → sổ → sao lưu → khôi phục cách ly → đối soát (`examples/personal-assets/test/smoke/restore.smoke.mjs`); cần container có pg_dump <!-- [2026-12-18 10:16 PM Johnny Chu - Chu Hoàng Anh] STAB BC-03 --> | lõi rỗng · một dòng mất sau khôi phục |
 | RL-01 | `packages/cli/test/stab-rl01-rl02-release.test.mjs` | nhận ⇔ bộ nguyên vẹn + đúng chữ ký (khoá tạm) | cổng nhận bỏ bước chữ ký (giả mạo nhất quán lọt) |
 | RL-02 | cùng tệp | bước pass ⇔ mọi lượt PASS, Σ bỏ qua + todo = 0; ĐẠT ⇔ mọi điều kiện SC-UC | bộ phán bỏ qua số ca bỏ qua |
 | RL-03 | `packages/testing/test/stab-rl03-regression-gate.test.mjs` | ngữ nghĩa tập trên lượt thật của sổ bằng chứng | kết luận theo số đếm |

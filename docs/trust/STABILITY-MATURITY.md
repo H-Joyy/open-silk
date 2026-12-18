@@ -2,7 +2,7 @@
 
 <!-- SINH TỰ ĐỘNG bởi tools/stability-maturity.mjs — không sửa tay; sửa catalog ở docs/trust/stability-properties.json rồi chạy lại -->
 
-Catalog **0.9-draft** · thước đo **M0-M5 0.1-draft** (**chưa duyệt**) · cổng **NOT_CONFIGURED**.
+Catalog **0.10-draft** · thước đo **M0-M5 0.1-draft** (**chưa duyệt**) · cổng **NOT_CONFIGURED**.
 Đích: `main@c6e58984ec` · node v24.15.0 · CSDL thử có · đo lúc 2026-12-18T13:07:15.213Z. Bản phát hành: **chưa đo** (chưa có lượt nào trên artifact phát hành) ⇒ UNKNOWN.
 Mức bằng chứng: **LOCAL_REPORTED** — run_id trỏ sổ bằng chứng cục bộ của máy đo (`.bizcity/evidence`, không công khai); CI GitHub không chạy. Không phải CI_VERIFIED.
 Ngân sách lượt đo: **deep** (seed: mặc định, 7, 99, 3, 20270101) · chữ ký ảnh chụp: **UNSIGNED** (`docs/trust/stability-evidence-latest.json.sig`, người ký `docs/trust/stability-signers`).
@@ -12,7 +12,7 @@ Stability Maturity KHÔNG phải Trust Score và không đổi trọng số T01�
 
 **Maturity 0.0 / 100 · Ready 0.0 / 100 · có kết quả hợp lệ 29 / 30 · cổng NOT_CONFIGURED**
 
-Health: PASS 28 · FAIL 1 · UNKNOWN 0 · BLOCKED 1 · N/A 0 · mức bằng chứng chờ duyệt: DI-01 (M3), DI-02 (M3), DI-03 (M3), TS-01 (M3), TS-02 (M3), TS-03 (M3), RS-01 (M3), RS-02 (M3), RS-03 (M3), BC-01 (M3), BC-02 (M3), SM-01 (M3), SM-02 (M3), SM-03 (M3), RC-01 (M3), RC-02 (M3), RC-03 (M3), SI-01 (M3), SI-02 (M3), SI-03 (M3), PS-02 (M3), PS-03 (M3), RL-01 (M3), RL-02 (M3), RL-03 (M3), FP-01 (M3), FP-02 (M3), FP-03 (M3)
+Health: PASS 28 · FAIL 1 · UNKNOWN 1 · BLOCKED 0 · N/A 0 · mức bằng chứng chờ duyệt: DI-01 (M3), DI-02 (M3), DI-03 (M3), TS-01 (M3), TS-02 (M3), TS-03 (M3), RS-01 (M3), RS-02 (M3), RS-03 (M3), BC-01 (M3), BC-02 (M3), SM-01 (M3), SM-02 (M3), SM-03 (M3), RC-01 (M3), RC-02 (M3), RC-03 (M3), SI-01 (M3), SI-02 (M3), SI-03 (M3), PS-02 (M3), PS-03 (M3), RL-01 (M3), RL-02 (M3), RL-03 (M3), FP-01 (M3), FP-02 (M3), FP-03 (M3)
 
 ## 10 nhóm
 
@@ -21,7 +21,7 @@ Health: PASS 28 · FAIL 1 · UNKNOWN 0 · BLOCKED 1 · N/A 0 · mức bằng ch�
 | DI Data Integrity | T02 | 0.0 | 0.0 | 3 / 3 | DI-01 M0 PASS · DI-02 M0 PASS · DI-03 M0 PASS |
 | TS Transaction Safety | T02, T06 | 0.0 | 0.0 | 3 / 3 | TS-01 M0 PASS · TS-02 M0 PASS · TS-03 M0 PASS |
 | RS Runtime Stability | T07 | 0.0 | 0.0 | 3 / 3 | RS-01 M0 PASS · RS-02 M0 PASS · RS-03 M0 PASS |
-| BC Backward Compatibility | T01, T04 | 0.0 | 0.0 | 2 / 3 | BC-01 M0 PASS · BC-02 M0 PASS · BC-03 M0 BLOCKED |
+| BC Backward Compatibility | T01, T04 | 0.0 | 0.0 | 2 / 3 | BC-01 M0 PASS · BC-02 M0 PASS · BC-03 M0 UNKNOWN |
 | SM Safe Migration | T05 | 0.0 | 0.0 | 3 / 3 | SM-01 M0 PASS · SM-02 M0 PASS · SM-03 M0 PASS |
 | RC Recovery | T05, T06 | 0.0 | 0.0 | 3 / 3 | RC-01 M0 PASS · RC-02 M0 PASS · RC-03 M0 PASS |
 | SI Security & Isolation | T03 | 0.0 | 0.0 | 3 / 3 | SI-01 M0 PASS · SI-02 M0 PASS · SI-03 M0 PASS |
@@ -44,7 +44,7 @@ Health: PASS 28 · FAIL 1 · UNKNOWN 0 · BLOCKED 1 · N/A 0 · mức bằng ch�
 | `RS-03` Worker sập được cô lập; việc bền vững xử lý theo chính sách sau khởi động lại | M0 | M3 | PASS | chưa | EXTEND | = | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
 | `BC-01` Hành vi API công khai tương thích với cặp phiên bản đã tuyên bố, trừ thay đổi đã duyệt | M0 | M3 | PASS | chưa | EXTEND | = | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
 | `BC-02` Payload sự kiện phiên bản được hỗ trợ cho kết quả đúng; phiên bản không hỗ trợ bị từ chối rõ | M0 | M3 | PASS | chưa | EXTEND | = | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
-| `BC-03` App đã chứng nhận qua smoke runtime / nghiệp vụ khi dùng artifact lõi tương thích | M0 | M0 | BLOCKED | chưa | EXTEND | = | BLOCKED: danh sách app đã duyệt (Q-STAB-4 A, 2026-12-18): chứng nhận personal-assets trước; chưa có bộ smoke 4 bước và chưa có verifier — cần: bộ smoke personal-assets: tạo, đọc lại, một hành động ghi sổ, khôi phục bản sao lưu trên CSDL mẫu; verifier chạy tools/ma-tran-ban-phat-hanh.mjs --strict trên artifact đã phát hành; open-cake sau UAR-05A, open-ketoan sau UAR-05B |
+| `BC-03` App đã chứng nhận qua smoke runtime / nghiệp vụ khi dùng artifact lõi tương thích | M0 | M0 | UNKNOWN | chưa | EXTEND | 0/BLOCKED → 0/UNKNOWN | verifier positive chưa PASS trên đích |
 | `SM-01` Migration chỉ đổi phần được duyệt, giữ nguyên dữ liệu cần bảo toàn | M0 | M3 | PASS | chưa | REUSE | = | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
 | `SM-02` Chạy lại migration đã áp không lặp hiệu ứng và không đổi checksum trái phép | M0 | M3 | PASS | chưa | REUSE | = | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
 | `SM-03` Migration lỗi dừng an toàn và có đường khôi phục / tiến tiếp đã kiểm chứng | M0 | M3 | PASS | chưa | EXTEND | = | đủ bằng chứng M3, chờ chủ duyệt phạm vi / oracle (review) |
@@ -102,6 +102,9 @@ Health: PASS 28 · FAIL 1 · UNKNOWN 0 · BLOCKED 1 · N/A 0 · mức bằng ch�
 | BC-02 | systematic | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | BC-02 | negative | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | BC-02 | limit | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
+| BC-03 | positive | UNKNOWN | chưa chạy |
+| BC-03 | systematic | UNKNOWN | chưa chạy |
+| BC-03 | negative | UNKNOWN | chưa chạy |
 | SM-01 | positive | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | SM-01 | systematic | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | SM-01 | negative | PASS | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
@@ -190,12 +193,6 @@ Health: PASS 28 · FAIL 1 · UNKNOWN 0 · BLOCKED 1 · N/A 0 · mức bằng ch�
 | `packages/platform/test/stab-ps03-queue-drain.test.mjs` | `20261218T142947467Z-5e7a5ef5698462fa` | PASS | 3 / 3 | `86c2246c5bc1` |
 | `packages/platform/test/stab-rs01-memory-budget.test.mjs` | `20261218T145033852Z-f54045f3e1b5e55d` | PASS | 3 / 3 | `659b04894892` |
 
-## BLOCKED có lý do (chưa kiểm được trong môi trường hiện có — không tính PASS)
-
-| ID | Lý do | Cần | Từ |
-|---|---|---|---|
-| BC-03 | danh sách app đã duyệt (Q-STAB-4 A, 2026-12-18): chứng nhận personal-assets trước; chưa có bộ smoke 4 bước và chưa có verifier | bộ smoke personal-assets: tạo, đọc lại, một hành động ghi sổ, khôi phục bản sao lưu trên CSDL mẫu; verifier chạy tools/ma-tran-ban-phat-hanh.mjs --strict trên artifact đã phát hành; open-cake sau UAR-05A, open-ketoan sau UAR-05B | 2026-12-18 |
-
 ## Giới hạn đã biết (không tính PASS cho phần này)
 
 - `DI-01` Thời điểm giết là thời gian thực: seed cố định lịch, không cố định điểm cắt
@@ -211,6 +208,9 @@ Health: PASS 28 · FAIL 1 · UNKNOWN 0 · BLOCKED 1 · N/A 0 · mức bằng ch�
 - `RS-03` Chưa giết B / cả hai cùng lúc (đã có ở RC-02: một dispatcher bị giết lặp)
 - `BC-01` Chỉ mức CHỮ KÝ; hành vi khác nhau giữa hai bản cùng chữ ký cần chạy song song hai bản (tools/dien-tap/do-api.mjs) — chưa chạy
 - `BC-02` Sổ nhận chọn handler theo type, KHÔNG theo version: gói version 2 của loại đã biết vào handler version 1 (ca known-gap; yêu cầu LANES §9.4)
+- `BC-03` Chỉ personal-assets; open-cake chờ UAR-05A, open-ketoan chờ UAR-05B
+- `BC-03` Không phụ thuộc seed: 5 seed DEEP lặp cùng một phép thử
+- `BC-03` Smoke chạy qua app.inject, chưa qua HTTP thật; app trong repo, chưa phải repo ngoài
 - `SM-03` Chỉ đường tiến tiếp (sửa tệp); khôi phục bằng sao lưu thuộc RC-01
 - `SM-03` Chưa ngắt tiến trình giữa hai tệp (sập thật) — mỗi tệp một giao dịch nên trùng với ca lỗi giữa lô
 - `RC-01` Không có container có pg_dump ⇒ ca bị bỏ qua ⇒ BLOCKED, không PASS
@@ -252,3 +252,4 @@ Health: PASS 28 · FAIL 1 · UNKNOWN 0 · BLOCKED 1 · N/A 0 · mức bằng ch�
 - 0.7-draft (2026-12-18): Chủ duyệt phương án A cho Q-STAB-1…4 (RS-01, PS-01, PS-03, BC-03): ngân sách / SLO / danh sách app ghi ở trường approved_budget { by, date, decision, source, … }. Bốn thuộc tính vẫn BLOCKED, lý do chuyển sang việc còn lại (verifier, máy linux-ref, lượt đo PS-03 trước khi chốt). approved_budget KHÔNG phải review mức bằng chứng M0–M5.
 - 0.8-draft (2026-12-18): RS-01, PS-01 hết khai blocked: verifier stab-rs01-memory-budget / stab-ps01-latency-slo đọc approved_budget (Q-STAB-1/2 A), positive / systematic chỉ tính trên máy linux-ref (container cgroup 2 CPU + 4 GiB, STAB_MACHINE=linux-ref), negative là đột biến chạy mọi máy. Công cụ: --only=ID chạy riêng vài thuộc tính và gộp vào bằng chứng, ghi máy + commit của lượt bổ sung.
 - 0.9-draft (2026-12-18): PS-03 hết khai blocked: verifier stab-ps03-queue-drain đọc approved_budget (Q-STAB-3 A, thêm outage_s = 10 cùng số đã duyệt), positive / systematic chỉ tính trên linux-ref; lượt linux-ref đầu là lượt đo trước khi chốt. Sửa L-214: skip: null làm ca đã chạy bị báo SKIP — mọi verifier tải đi qua boQua().
+- 0.10-draft (2026-12-18): BC-03 hết khai blocked: verifier stab-bc03-app-smoke (Q-STAB-4 A) chứng nhận personal-assets trên hai thẻ phát hành mới nhất bằng tools/app-tren-ban-phat-hanh.mjs + smoke sao lưu / khôi phục cách ly (examples/personal-assets/test/smoke/restore.smoke.mjs). Hết BLOCKED trong catalog: 30/30 có verifier.
