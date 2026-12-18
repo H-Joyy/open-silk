@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-18 03:18 PM Võ Hoàng] PHASE-008 SUC-01d (đóng góp) -->
+- **@bizcity/web-shell (additive):** `DataGrid` gives apps CSS hooks for icons, with no new prop and no visual change. Each toolbar button keeps `.bz-grid-btn` and gets its own class: `.bz-grid-btn-clear` (toolbar and slim footer), `.bz-grid-btn-export`, `.bz-grid-btn-export-all`, `.bz-grid-btn-export-page`, `.bz-grid-btn-columns`, `.bz-grid-btn-expand`, `.bz-grid-btn-collapse`. The group-row arrow (▾ / ▸) is now inside `<span class="bz-grid-caret" aria-hidden="true">` instead of a bare text node, so an app can swap it for an icon (open-ketoan S047-45).
+
 <!-- [2026-12-18 03:16 PM Johnny Chu - Chu Hoàng Anh] CONTRIB-START -->
 - **Docs:** `docs/guides/CONTRIBUTOR-START.md` — where framework contributors with write access start: claim a lane row, the checks to run locally while CI is off, Trust Silk pins (two commits, merge commit), and where optimising pays off first. Linked from `CONTRIBUTING.md`.
 

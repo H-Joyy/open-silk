@@ -1,5 +1,6 @@
 // @bizcity-layer U web-shell
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-18 03:17 PM Võ Hoàng] PHASE-008 SUC-01d — nút thanh công cụ có thêm lớp riêng (bz-grid-btn-clear / -export / -export-all / -export-page / -columns / -expand / -collapse) để app gắn icon bằng CSS; không đổi hình mặc định (đóng góp)
 // [2026-12-12 01:38 AM Johnny Chu - Chu Hoàng Anh] META-2 (bizcity-platform LCL-META) — TSDoc tiếng Anh cho API công khai còn thiếu mô tả + thẻ @bizcity-role + nhãn lớp U web-shell; chỉ chú thích, không đổi hành vi (K0)
 // [2026-12-08 12:26 AM Johnny Chu - Chu Hoàng Anh] CHUAN-HOA-GIAO-DIEN lát 3b — thành phần vẽ `DataGrid` chuyển từ open-ketoan (133 tệp): cùng props,
 //   mọi phép tính ở grid-model.ts (3a). Phần dính app thành chỗ cắm: xuất tệp (`onExport`, Q-UI-2), tiền tố khoá lưu (`storagePrefix`), khung tự vừa
@@ -306,16 +307,16 @@ export function DataGrid<T>(p: DataGridProps<T>) {
         </span>
         <span className="bz-grid-sp" />
         {p.tree && <>
-          <button type="button" className="bz-grid-btn" onClick={view$.expandAll}>{t('grid.expand_all')}</button>
-          <button type="button" className="bz-grid-btn" onClick={() => view$.exp.set([])}>{t('grid.collapse_all')}</button>
+          <button type="button" className="bz-grid-btn bz-grid-btn-expand" onClick={view$.expandAll}>{t('grid.expand_all')}</button>
+          <button type="button" className="bz-grid-btn bz-grid-btn-collapse" onClick={() => view$.exp.set([])}>{t('grid.collapse_all')}</button>
         </>}
-        {active && <button type="button" className="bz-grid-btn" onClick={resetAll}>{t('grid.clear')}</button>}
+        {active && <button type="button" className="bz-grid-btn bz-grid-btn-clear" onClick={resetAll}>{t('grid.clear')}</button>}
         {p.onExportAll ? <>
-          <button type="button" className="bz-grid-btn" onClick={() => p.onExportAll?.()} title={t('grid.export_all_title')}>{t('grid.export_all')}</button>
-          {p.onExport && <button type="button" className="bz-grid-btn" onClick={doExport} title={t('grid.export_page_title')}>{t('grid.export_page')}</button>}
-        </> : p.onExport && !p.exportRef ? <button type="button" className="bz-grid-btn" onClick={doExport} title={t('grid.export_title')}>{t('grid.export')}</button> : null}
+          <button type="button" className="bz-grid-btn bz-grid-btn-export-all" onClick={() => p.onExportAll?.()} title={t('grid.export_all_title')}>{t('grid.export_all')}</button>
+          {p.onExport && <button type="button" className="bz-grid-btn bz-grid-btn-export-page" onClick={doExport} title={t('grid.export_page_title')}>{t('grid.export_page')}</button>}
+        </> : p.onExport && !p.exportRef ? <button type="button" className="bz-grid-btn bz-grid-btn-export" onClick={doExport} title={t('grid.export_title')}>{t('grid.export')}</button> : null}
         <div className="bz-grid-chooser" ref={chooserRef}>
-          <button type="button" className="bz-grid-btn" aria-expanded={chooser} onClick={() => setChooser((v) => !v)} title={t('grid.columns_title')}>{t('grid.columns')}</button>
+          <button type="button" className="bz-grid-btn bz-grid-btn-columns" aria-expanded={chooser} onClick={() => setChooser((v) => !v)} title={t('grid.columns_title')}>{t('grid.columns')}</button>
           {chooser && chooserDrop}
         </div>
       </div>}
@@ -396,7 +397,7 @@ export function DataGrid<T>(p: DataGridProps<T>) {
       </div>
       {slim && (!p.hideCount || active) && <div className="bz-grid-foot">
         <span>{t('grid.count_label')}: <b>{n(dataRows.length)}</b>{active ? <span className="bz-grid-muted"> / {n(dataTotal)}{t('grid.filtering')}</span> : null}{p.note ? <span className="bz-grid-muted"> · {p.note}</span> : null}</span>
-        {active && <button type="button" className="bz-grid-btn" onClick={resetAll}>{t('grid.clear')}</button>}
+        {active && <button type="button" className="bz-grid-btn bz-grid-btn-clear" onClick={resetAll}>{t('grid.clear')}</button>}
       </div>}
       {colPop && srv?.headerFilter && <PopShell x={colPop.x} y={colPop.y} label={`${t('grid.col_filter')}: ${headerTitle(p.columns.find((c) => c.key === colPop.key) ?? { key: colPop.key, header: colPop.key })}`} onClose={closeColPop}>
         {srv.headerFilter.render(colPop.key, closeColPop)}</PopShell>}

@@ -1,5 +1,6 @@
 // @bizcity-layer U web-shell
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-18 03:17 PM Võ Hoàng] PHASE-008 SUC-01d — mũi tên dòng nhóm bọc trong span.bz-grid-caret (aria-hidden) để app thay icon bằng CSS; không đổi hình mặc định (đóng góp)
 // [2026-12-14 11:51 PM Johnny Chu - Chu Hoàng Anh] VFER-009…012 (#708…#711) — phần "dòng nào hiện, đi thế nào, vẽ ra sao" của DataGrid: tách khỏi data-grid.tsx
 import { useEffect, useId, useMemo, type KeyboardEvent, type ReactElement, type ReactNode, type CSSProperties } from 'react';
 import { useT } from './i18n.js';
@@ -140,7 +141,7 @@ function spansOf<T>(x: GridRowsProps<T>): Map<string, number[]> {
 
 function GroupRow<T>({ x, d }: { x: GridRowsProps<T>; d: Extract<DisplayRow<T>, { kind: 'g' }> }): ReactElement {
   return <tr className="bz-grid-grouprow" aria-expanded={d.open} onClick={() => x.toggleGroup(d.key)}>
-    <td colSpan={x.columnCount} style={{ paddingLeft: `calc(var(--space-2) + ${d.level} * var(--space-5))` }}>{d.open ? '▾' : '▸'} <b>{d.title}:</b> {d.value} <span className="bz-grid-muted">({x.count(d.count)})</span></td></tr>;
+    <td colSpan={x.columnCount} style={{ paddingLeft: `calc(var(--space-2) + ${d.level} * var(--space-5))` }}><span className="bz-grid-caret" aria-hidden="true">{d.open ? '▾' : '▸'}</span> <b>{d.title}:</b> {d.value} <span className="bz-grid-muted">({x.count(d.count)})</span></td></tr>;
 }
 
 function rowClass<T>(x: GridRowsProps<T>, r: T, key: string, kind: RowKind): string | undefined {
