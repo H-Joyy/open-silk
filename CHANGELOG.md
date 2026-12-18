@@ -2,7 +2,7 @@
 
 ## [Chưa phát hành]
 
-<!-- [2026-12-18 06:45 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05c SCG-6 -->
+<!-- [2026-12-18 06:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05c SCG-6 -->
 - **Docs:** `57-SCG-SHADOW-REPORT.md` — Silk Completion Gate run in shadow on 122 merged open-ketoan PRs (16–18/12): 22 flagged, 20 right, 1 debatable, 1 false alarm; 18 of 32 business PRs had no Silk decision. Proposes enforcement in steps for the owner to approve; nothing is enabled.
 
 <!-- [2026-12-18 04:18 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05c SCG-4b -->
