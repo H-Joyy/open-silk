@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-18 06:45 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05c SCG-6 -->
+- **Docs:** `57-SCG-SHADOW-REPORT.md` — Silk Completion Gate run in shadow on 122 merged open-ketoan PRs (16–18/12): 22 flagged, 20 right, 1 debatable, 1 false alarm; 18 of 32 business PRs had no Silk decision. Proposes enforcement in steps for the owner to approve; nothing is enabled.
+
 <!-- [2026-12-18 04:18 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05c SCG-4b -->
 - **@bizcity/cli (additive):** Platform tooling pin moves to `f3886a49` (bizcity-platform #294–#297, Silk Completion Gate). `bizcity tool run silk.gate` takes `--pr-body <file in the app>` and reads the PR's `Silk:` field. An empty field, `NO-OP` with no reason or with the template text, a changed Silk without a version bump, `REUSE` of a rule that does not exist, and a cross-repo `REUSE` that cannot be resolved are now MISSING, INVALID or UNKNOWN, never a pass. New operations: `silk.shadow <prs.json>` re-checks merged PRs and only reports (`--business-path` for a trial path), and `intake.assets` checks one decision per Business / Trust Silk (exit 1 ⇒ INVALID). `intake.start` takes `--assets`. `silk.new` takes `--contributor gh:<login>` and `--from [owner/repo]#PR[@sha]|@sha`, and a retrospective Silk without both is refused. The managed AGENTS block and the PR template now carry the `Silk:` line (block `86205f1b`). `--strict` is not in the allowlist: turning the gate into a block is the project owner's decision.
 
