@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-18 06:57 PM Johnny Chu - Chu Hoàng Anh] CONTRIB-START — Linux và Windows phủ ca khác nhau; công thức chạy trên Linux -->
+- **Docs:** `CONTRIBUTOR-START.md` lists which `packages/platform` cases only Windows or only Linux runs (measured: 0 failed on both) and how to run the suite on Linux from Windows with the `postgres:16` image and Node 22.
+
 <!-- [2026-12-18 06:51 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05c SCG-6b -->
 - **@bizcity/cli:** Platform tooling pin moves to `d4570b76` (bizcity-platform #298). `silk.gate` no longer counts a Silk that changed only through merging another branch as the PR's decision: it does not make the PR INVALID and does not cover it (warning `INHERITED_VIA_MERGE`). The shadow rerun is in `57-SCG-SHADOW-REPORT.md` §5b: no false alarm among the 28 flagged PRs (one debatable, #1899).
 
