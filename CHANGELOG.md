@@ -11,6 +11,9 @@
 <!-- [2026-12-18 01:33 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-2 -->
 - **@bizcity/testing (additive, opt-in):** `bizcity-test plan|run --shadow-since REF` records which test files the repository's Trust Silks would pick for the change since REF (the file changed, a Silk names it with a changed file, or the Silk changed) and which they would defer. The run still runs every file and reports `shadow_impacted`, `shadow_deferred` and `shadow_missed` (failing files the proposal would have deferred). Changed files no Silk names are listed as `unmapped` and the proposal is marked not confident. Nothing is skipped (Adaptive Test Memory step b).
 
+<!-- [2026-12-18 08:58 AM Võ Hoàng] PHASE-008 SUC-01c (đóng góp) -->
+- **@bizcity/web-shell (additive):** `DataGrid` gets `sortTrigger?: 'header' | 'button'`. `'header'` (default) is unchanged: the header text is the sort button. `'button'` puts a separate ↕ button after the header (↑ / ↓ and highlighted on the sorted column, server mode shows the multi-sort order) and clicking the header text does nothing — for apps whose users click headers to select or drag columns (open-ketoan S047-43 / S047-45). Works in client and server mode; `noSort` columns get no button. New CSS class `.bz-grid-sort-btn`.
+
 <!-- [2026-12-17 01:05 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-1 — đo lần hai -->
 - **Docs:** `ADAPTIVE-TEST-RUNNER.md` records a second measurement of `bizcity-test --prioritize` (migration checksum regression): the regression's files finished at 4.4 s / 21 s instead of 198 s / 290 s, none missed; one run, one regression, no time saving claimed.
 

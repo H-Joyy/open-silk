@@ -51,6 +51,9 @@ export interface DataGridProps<T> {
   empty?: ReactNode;
   /** Client mode: a header button sorts ascending → descending → off (`noSort` columns excluded). Server mode sorts through `server.onSort`. */
   sortable?: boolean;
+  // [2026-12-18 08:58 AM Võ Hoàng] PHASE-008 SUC-01c — sortTrigger: chỉ sắp bằng nút ↕ riêng, bấm chữ tiêu đề không sắp (open-ketoan S047-43 / S047-45) (đóng góp)
+  /** What sorts a column: 'header' (default) — the header text is the sort button; 'button' — a separate ↕ button after the header, clicking the header text does nothing. */
+  sortTrigger?: 'header' | 'button';
   /** Client mode: sort applied when the grid opens. */
   defaultSort?: { key: string; dir: 'asc' | 'desc' };
   maxHeight?: string;
@@ -344,11 +347,15 @@ export function DataGrid<T>(p: DataGridProps<T>) {
               const mark = sk ? `${sk.dir === 'asc' ? ' ↑' : ' ↓'}${srv!.sort.length > 1 ? srv!.sort.indexOf(sk) + 1 : ''}` : '';
               const cs = !srv && state.sort?.key === c.key ? state.sort : null;
               const clientSort = !srv && !!p.sortable && !c.noSort;
+              const sortButton = p.sortTrigger === 'button';
               return (
               <th key={c.key} scope="col" draggable={!!p.groupable && !srv && !c.noFilter} aria-sort={sk ? (sk.dir === 'asc' ? 'ascending' : 'descending') : cs ? (cs.dir === 1 ? 'ascending' : 'descending') : undefined}
                 onDragStart={(e) => { e.dataTransfer.setData('text/bz-grid-col', c.key); e.dataTransfer.effectAllowed = 'copy'; }}
                 className={cx(isNumeric(c.type) && 'bz-num', c.type === 'check' && 'bz-center', c.className, pinClass(c))} style={pinStyle(c)} title={c.title}>
-                {canSort ? <button type="button" className="bz-grid-sort" title={t('list.sort_hint')} onClick={(e) => srv!.onSort(c.key, e.shiftKey)}>{c.header}{mark}</button>
+                {sortButton
+                  ? <>{c.header}{(canSort || clientSort) && <button type="button" className={cx('bz-grid-sort-btn', (sk || cs) && 'bz-on')} title={t(canSort ? 'list.sort_hint' : 'grid.sort_hint')} aria-label={`${t(canSort ? 'list.sort_hint' : 'grid.sort_hint')}: ${headerTitle(c)}`}
+                      onClick={(e) => { e.stopPropagation(); if (canSort) srv!.onSort(c.key, e.shiftKey); else setState((s) => ({ ...s, sort: nextSort(s.sort, c.key) })); }}>{sk ? mark.trim() : cs ? (cs.dir === 1 ? '↑' : '↓') : '↕'}</button>}</>
+                  : canSort ? <button type="button" className="bz-grid-sort" title={t('list.sort_hint')} onClick={(e) => srv!.onSort(c.key, e.shiftKey)}>{c.header}{mark}</button>
                   : clientSort ? <button type="button" className="bz-grid-sort" title={t('grid.sort_hint')} onClick={() => setState((s) => ({ ...s, sort: nextSort(s.sort, c.key) }))}>{c.header}{cs ? (cs.dir === 1 ? ' ↑' : ' ↓') : ''}</button>
                   : c.header}
                 {!c.noFilter && !srv && <button type="button" className={cx('bz-grid-funnel', state.picks[c.key] && 'bz-on')} title={t('grid.quick_filter')} aria-label={`${t('grid.quick_filter')}: ${headerTitle(c)}`}
@@ -539,6 +546,9 @@ thead .bz-grid-pin{z-index:4}
 .bz-grid-drop .bz-grid-btn,.bz-grid-picker-foot .bz-grid-btn{border-color:var(--border)}
 .bz-grid-btn.bz-grid-btn-primary{background:var(--primary);border-color:var(--primary);color:var(--primary-foreground)}
 .bz-grid-sort{height:auto;padding:0;border:0;background:none;font:inherit;color:inherit;cursor:pointer}
+.bz-grid-sort-btn{margin-left:var(--space-1);padding:0 2px;border:0;border-radius:var(--radius-sm);background:none;color:var(--subtle-foreground);font:inherit;cursor:pointer}
+.bz-grid-sort-btn:hover{background:var(--primary-soft);color:var(--primary)}
+.bz-grid-sort-btn.bz-on{color:var(--primary)}
 .bz-grid-filter input[aria-invalid="true"]{border-color:var(--destructive)}
 @media (max-width:640px){.bz-grid-table thead{display:none}.bz-grid-table,.bz-grid-table tbody,.bz-grid-table tfoot,.bz-grid-table tr,.bz-grid-table td{display:block;width:auto;max-width:none}.bz-grid-table tr{border-bottom:1px solid var(--border);padding:var(--space-2) var(--space-3)}.bz-grid-table td{border:0;padding:2px 0;text-align:left;white-space:normal}.bz-grid-table td[data-l]::before{content:attr(data-l) ": ";color:var(--muted-foreground);font-size:var(--fs-xs)}.bz-grid-table tfoot td:not([data-l]):empty,.bz-grid-table td.bz-grid-sel:empty{display:none}.bz-grid-pin{position:static}.bz-grid-table td.bz-grid-merged{display:block}}
 @media print{.bz-grid-tools,.bz-grid-groupby,.bz-grid-filter,.bz-grid-resize,.bz-grid-funnel{display:none}.bz-grid-wrap{max-height:none!important;overflow:visible}.bz-grid-table{width:100%}.bz-grid-table td{white-space:normal;max-width:none}.bz-grid-table thead{position:static}}
