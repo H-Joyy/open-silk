@@ -77,7 +77,7 @@ test('UIU-AT-20 silk.new: Silk created by a command from rules whose sources exi
   assert.equal(missing.status, 'INVALID', missing.output + missing.stderr);
   assert.ok(!existsSync(path.join(app, 'docs', 'silk', 'ban-hang.khac.silk.md')), 'nothing written when refused');
   assert.throws(() => run('silk.new', { ...NEW('NT-1', 'x.y'), out: 'f' }), /--out is not allowed/);
-  assert.throws(() => run('silk.new', { ...NEW('NT-1', 'x.y'), rule: 'one string' }), /--rule is not allowed/, 'a repeatable flag must come from the CLI parser as a list');
+  assert.throws(() => run('silk.new', { ...NEW('NT-1', 'x.y'), rule: true }), /--rule is not allowed/, 'a repeatable flag needs a value'); // [2026-12-18 09:55 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05c SCG-7 — một chuỗi giờ được nhận (một lần --contributor); cờ trơn vẫn bị từ chối
 });
 
 test('UIU-AT-20 intake.report: Silk committed as generated ⇒ not hand-written; edited before its first commit ⇒ hand-written even with --manual 0', { skip }, () => {
