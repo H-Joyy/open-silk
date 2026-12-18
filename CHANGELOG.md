@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-18 11:55 PM Võ Hoàng] PHASE-008 VFER-017 (đóng góp) -->
+- **Web shell (i18n):** numbers and money follow the chosen UI language (VFER-017). New `intlLocale(lang)` (`vi` ⇒ `vi-VN`, `en` ⇒ `en-US`), new `FormatProvider({ timeZone })` sets the unit time zone, and `useFormat(own?)` returns the context format options (number locale from `I18nProvider`) with a component's own `format` prop winning. `DataGrid`, `Money`, `DocumentSummary`, `NumInput`, `Modal`, `KpiStrip` and `ResetPasswordSheet` use the context when no `format` is passed; counts inside list / import sentences use the chosen language. Without a provider nothing changes (vi-VN, Asia/Ho_Chi_Minh); dates stay dd/MM/yyyy in both languages (Q-I18N-2), and the server `formatDate('en', …)` now gives DD/MM/YYYY too (was ISO).
+
 <!-- [2026-12-18 11:06 PM Johnny Chu - Chu Hoàng Anh] PERF-PS01 Q-STAB-5 A -->
 - **Docs:** ADR-0020 (proposed) for Q-STAB-5 option A, chosen by the owner: refresh table statistics after imports of 1 000 rows or more. The app runtime role cannot run `ANALYZE` on Postgres 16 (it is silently skipped), so the proposal is a core `SECURITY DEFINER` function. That privileged mechanism waits for owner approval; the core work is handed to lane R (CLAIMS PERF-PS01-R). PS-01 stays FAIL.
 

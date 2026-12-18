@@ -10,7 +10,7 @@
  *   resolveLocale({ requested, user, tenant, acceptLanguage })   chọn ngôn ngữ: tham số ⇒ tuỳ chọn người (bizcity.ui.locale) ⇒ cài đặt đơn vị
  *                                        (bizcity.ui.locale) ⇒ Accept-Language ⇒ 'vi'. Chỉ nhận ngôn ngữ trong LOCALES.
  *   formatDecimal(locale, "1234567.5")   số / tiền bằng thao tác CHUỖI (không Number — R-MONEY): vi "1.234.567,5", en "1,234,567.5".
- *   formatDate(locale, "2026-12-02")     vi "02/12/2026", en "2026-12-02" (ISO, tránh nhầm tháng / ngày kiểu Mỹ).
+ *   formatDate(locale, "2026-12-02")     "02/12/2026" ở cả vi và en (Q-I18N-2: sổ sách Việt Nam, tránh nhầm MM/DD kiểu Mỹ).
  *   core.i18n.catalog  GET /api/v1/i18n?locale=&ns=   bộ chuỗi đã chọn ngôn ngữ (đã lùi về tiếng Việt cho khoá chưa dịch) để web-shell nạp.
  * Chưa làm ở bản này: chuyển chuỗi đang viết thẳng trong mã / thông báo lỗi sang khoá — làm dần theo màn.
  */
@@ -112,13 +112,14 @@ export function formatDecimal(locale: Locale, v: string | number | bigint): stri
   return `${m[1]}${int}${m[3] !== undefined ? dec + m[3] : ''}`;
 }
 /**
- * Ngày YYYY-MM-DD ⇒ vi DD/MM/YYYY; en giữ ISO. Sai khuôn ⇒ trả nguyên.
+ * Ngày YYYY-MM-DD ⇒ DD/MM/YYYY ở mọi ngôn ngữ (Q-I18N-2). Sai khuôn ⇒ trả nguyên.
  * @bizcity-role FND UIX
  */
-export function formatDate(locale: Locale, d: string): string {
+// [2026-12-19 12:30 AM Võ Hoàng] PHASE-008 VFER-017 — Q-I18N-2: en cũng DD/MM/YYYY như web-shell (trước: en giữ ISO); tham số locale giữ để không phá chữ ký (đóng góp)
+export function formatDate(_locale: Locale, d: string): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d);
   if (!m) return d;
-  return locale === 'vi' ? `${m[3]}/${m[2]}/${m[1]}` : d;
+  return `${m[3]}/${m[2]}/${m[1]}`;
 }
 
 // Chuỗi dùng chung của khung giao diện (bốn trạng thái, nút cơ bản) — web-shell nạp qua core.i18n.catalog

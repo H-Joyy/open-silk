@@ -11,6 +11,7 @@
  */
 import { createContext, createElement, useContext, useEffect, useMemo, useState, type ReactElement, type ReactNode } from 'react';
 import { SHELL_MESSAGES, SHELL_NS } from './shell-messages.js';
+import { intlLocale, type FormatOptions } from './format.js';
 import { isShellLocale, makeT, SHELL_CATALOGS, shellT, type ShellCatalogs, type ShellLocale, type ShellT } from './i18n-core.js';
 
 export { makeT, shellT, isShellLocale, SHELL_CATALOGS, SHELL_LOCALES, type ShellT, type ShellLocale, type ShellCatalogs } from './i18n-core.js';
@@ -23,6 +24,10 @@ export interface ShellCatalogState { locale: ShellLocale; catalogs: ShellCatalog
 type Call = (actionId: string, input: Record<string, unknown>) => Promise<any>;
 
 const Ctx = createContext<{ locale: ShellLocale; t: ShellT }>({ locale: 'vi', t: shellT });
+// [2026-12-18 11:55 PM Võ Hoàng] PHASE-008 VFER-017 — múi giờ của đơn vị theo ngữ cảnh (FormatProvider); locale số lấy từ ngôn ngữ của I18nProvider (đóng góp)
+const TzCtx = createContext<string | undefined>(undefined);
+// Có I18nProvider bên ngoài hay không: không có ⇒ useFormat trả {} (màn cũ y như trước)
+const HasI18n = createContext(false);
 
 // [2026-12-03 12:04 AM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-2 — nạp bộ chuỗi máy chủ (hàm không React, test được); lỗi / phong bì lạ ⇒ null (giữ tiếng Việt)
 /**
@@ -46,7 +51,7 @@ export async function loadShellCatalog(call: Call, locale?: ShellLocale): Promis
 
 // [2026-12-03 12:04 AM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-2 — I18nProvider: khởi đầu tiếng Việt; có `call` ⇒ hỏi máy chủ một lần
 /**
- * React provider that supplies `{ t, locale }` to `useT`, starting from built-in catalogs and loading the server catalog via `core.i18n.catalog` when `call` is given.
+ * React provider that supplies `{ t, locale }` to `useT` (and the number locale to `useFormat`), starting from built-in catalogs and loading the server catalog via `core.i18n.catalog` when `call` is given.
  * @bizcity-role UIX
  */
 export function I18nProvider({ call, locale, initial, children }: { call?: Call; locale?: ShellLocale; initial?: ShellCatalogState; children?: ReactNode }): ReactElement {
@@ -58,7 +63,7 @@ export function I18nProvider({ call, locale, initial, children }: { call?: Call;
     return () => { live = false; };
   }, [locale]); // eslint-disable-line react-hooks/exhaustive-deps
   const value = useMemo(() => ({ locale: st.locale, t: makeT(st.locale, st.catalogs) }), [st]);
-  return createElement(Ctx.Provider, { value }, children);
+  return createElement(Ctx.Provider, { value }, createElement(HasI18n.Provider, { value: true }, children));
 }
 
 /**
@@ -67,4 +72,30 @@ export function I18nProvider({ call, locale, initial, children }: { call?: Call;
  */
 export function useT(): { t: ShellT; locale: ShellLocale } {
   return useContext(Ctx);
+}
+
+// [2026-12-18 11:55 PM Võ Hoàng] PHASE-008 VFER-017 — useFormat: locale số theo ngôn ngữ đang chọn; `own` (prop `format` của thành phần) đè lên ngữ cảnh (đóng góp)
+/**
+ * Format options for the nearest `I18nProvider`: number locale from the chosen UI language and the unit time zone.
+ * A component's own `format` prop (`own`) wins field by field; with no provider and no `own` ⇒ `{}` (vi-VN, Asia/Ho_Chi_Minh).
+ * Dates keep dd/MM/yyyy in every language; only numbers and money follow the language.
+ * @bizcity-role UIX FND
+ */
+export function useFormat(own?: FormatOptions): FormatOptions {
+  const { locale } = useContext(Ctx);
+  const has = useContext(HasI18n);
+  const timeZone = useContext(TzCtx);
+  return useMemo(() => {
+    const ctx: FormatOptions = { ...(has ? { locale: intlLocale(locale) } : {}), ...(timeZone ? { timeZone } : {}) };
+    return own ? { ...ctx, ...own } : ctx;
+  }, [has, locale, timeZone, own?.locale, own?.timeZone]); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
+// [2026-12-18 11:55 PM Võ Hoàng] PHASE-008 VFER-017 — FormatProvider: múi giờ hiển thị của đơn vị cho mọi thành phần bên trong (đóng góp)
+/**
+ * Supplies the unit time zone (e.g. `Asia/Ho_Chi_Minh`) to `useFormat` for every component inside; the number locale still comes from `I18nProvider`.
+ * @bizcity-role UIX FND
+ */
+export function FormatProvider({ timeZone, children }: { timeZone?: string; children?: ReactNode }): ReactElement {
+  return createElement(TzCtx.Provider, { value: timeZone }, children);
 }
