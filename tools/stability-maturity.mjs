@@ -22,7 +22,7 @@
  *   Chữ ký ảnh chụp: docs/trust/stability-evidence-latest.json.sig (ssh-keygen -Y sign, namespace opensilk-stability, người ký trong docs/trust/stability-signers).
  *     Công cụ chỉ KIỂM, không ký (khoá ở người chủ); --run xoá chữ ký cũ vì bằng chứng đã đổi. VERIFIED ⇒ mức LOCAL_SIGNED, còn lại LOCAL_REPORTED.
  */
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -46,6 +46,15 @@ export const WIN_NATIVE_CRASH = 3221226505;
 /** Có chạy lại lượt này đúng MỘT lần không: chỉ khi mã thoát là crash gốc Windows (L-160) VÀ chưa có ca nào trong TAP. Lượt chạy lại hỏng tiếp ⇒ giữ nguyên, không PASS. */
 export function nativeCrashRetry(run, retried = false) {
   return !retried && run.exit === WIN_NATIVE_CRASH && run.run_status !== 'PASS' && run.tests.length === 0;
+}
+// [2026-12-18 09:00 PM Johnny Chu - Chu Hoàng Anh] STAB RS-01 / PS-01 — đọc --only=RS-01,PS-01; mã lạ ⇒ thoát, không đoán
+export function onlyIds(argv, cat) {
+  const a = argv.find((x) => x.startsWith('--only='));
+  if (!a) return null;
+  const ids = a.slice(7).split(',').map((x) => x.trim()).filter(Boolean);
+  const bad = ids.filter((id) => !cat.properties.some((p) => p.id === id));
+  if (!ids.length || bad.length) throw new Error(`--only: mã thuộc tính lạ ${bad.join(', ') || '(rỗng)'}`);
+  return ids;
 }
 /** Gộp kết quả nhiều seed của một tệp: ca hỏng / bỏ qua ở bất kỳ seed nào thắng; ca thiếu ở một seed ⇒ không PASS. */
 export function mergeSeedRuns(runs) {
@@ -152,6 +161,7 @@ export function render(cat, evidence, current, signature = 'UNSIGNED') {
     `Đích: ${evidence ? `\`main@${evidence.commit.slice(0, 10)}\`${evidence.dirty ? ' (cây làm việc có thay đổi chưa commit lúc đo)' : ''} · node ${evidence.node} · CSDL thử ${evidence.db ? 'có' : '**không**'} · đo lúc ${evidence.at}` : '**chưa đo** — chạy `node tools/stability-maturity.mjs --run`'}. Bản phát hành: **chưa đo** (chưa có lượt nào trên artifact phát hành) ⇒ UNKNOWN.`,
     `Mức bằng chứng: **${signature === 'VERIFIED' ? 'LOCAL_SIGNED' : 'LOCAL_REPORTED'}** — run_id trỏ sổ bằng chứng cục bộ của máy đo (\`.bizcity/evidence\`, không công khai); CI GitHub không chạy. Không phải CI_VERIFIED.`,
     `Ngân sách lượt đo: **${evidence?.budget ?? 'pr'}**${evidence?.seeds ? ` (seed: ${evidence.seeds.map((x) => x ?? 'mặc định').join(', ')})` : ''} · chữ ký ảnh chụp: **${signature}** (\`${SIG}\`, người ký \`${SIGNERS}\`).`, '',
+    ...(evidence?.partial ?? []).map((x) => `Lượt bổ sung (\`--only\`): **${x.only.join(', ')}** · ${x.budget} · ${x.platform}${x.machine ? ` / ${x.machine}` : ''} · node ${x.node} · \`${x.commit.slice(0, 10)}\`${x.dirty ? ' (cây làm việc có thay đổi chưa commit)' : ''} · ${x.at.slice(0, 16)}Z.`), // [2026-12-18 09:00 PM Johnny Chu - Chu Hoàng Anh] STAB RS-01 / PS-01 — lượt --only nói rõ máy và commit
     'Stability Maturity KHÔNG phải Trust Score và không đổi trọng số T01–T09. Mức phản ánh độ kiểm chứng, không phải xác suất không có lỗi.', '',
     `**Maturity ${r1(all.maturity)} / 100 · Ready ${r1(all.ready)} / 100 · có kết quả hợp lệ ${all.coverage} / ${all.n} · cổng ${cat.rubric.gate}**`, '',
     `Health: PASS ${counts.PASS} · FAIL ${counts.FAIL} · UNKNOWN ${counts.UNKNOWN} · BLOCKED ${counts.BLOCKED} · N/A ${counts['N/A']} · mức bằng chứng chờ duyệt: ${res.filter((x) => !x.level && x.proven).map((x) => `${x.id} (M${x.proven})`).join(', ') || 'không'}`, '',
@@ -195,7 +205,11 @@ if (isMain) {
     const before = evidence ? Object.fromEntries(cat.properties.map((p) => { const x = propertyResult(p, evidence, current); return [p.id, { level: x.level, health: x.health }]; })) : null;
     const next = { tool: 'tools/stability-maturity.mjs', budget: budgetName, ...(budget.seeds.length > 1 ? { seeds: budget.seeds } : {}), catalog: cat.version, rubric: cat.rubric.version, commit: git('rev-parse', 'HEAD'), dirty, node: process.version, db: !!process.env.TEST_DATABASE_URL, at: new Date().toISOString(), files: {},
       ...(before ? { previous: { at: evidence.at, commit: evidence.commit, levels: before } } : {}) };
-    const files = [...new Set(cat.properties.flatMap((p) => (p.verifiers ?? []).map((v) => v.file)))].sort();
+    // [2026-12-18 09:00 PM Johnny Chu - Chu Hoàng Anh] STAB RS-01 / PS-01 — --only=ID,ID chạy riêng verifier của vài thuộc tính (vd trên máy linux-ref) và GỘP vào bằng chứng đã có; mỗi tệp ghi máy / commit của lượt bổ sung
+    const only = onlyIds(process.argv, cat);
+    if (only && (!evidence || !budget.persist)) { console.log('✗ --only cần bằng chứng đã có và --budget=pr|deep'); process.exit(1); }
+    const files = [...new Set(cat.properties.filter((p) => !only || only.includes(p.id)).flatMap((p) => (p.verifiers ?? []).map((v) => v.file)))].sort();
+    if (only && !files.length) { console.log(`✗ --only=${only.join(',')}: không thuộc tính nào có verifier`); process.exit(1); }
     const tmp = mkdtempSync(path.join(tmpdir(), 'stab-run-'));
     try {
       const pattern = budget.roles.length < ROLES.length ? budget.roles.flatMap((role) => ['--test-name-pattern', `^STAB [A-Z]{2}-0[1-3] ${role}`]) : [];
@@ -218,11 +232,13 @@ if (isMain) {
             const r2 = await recordCommand({ ...args });
             run = { seed, run_id: r2.run_id, run_status: r2.status, exit: r2.exitCode ?? -1, tests: existsSync(tap) ? parseTap(readFileSync(tap, 'utf8')) : [], crash_run_id: run.run_id };
           }
+          // [2026-12-18 09:24 PM Johnny Chu - Chu Hoàng Anh] STAB RS-01 / PS-01 — STAB_TAP_DIR: giữ TAP của từng lượt (dòng chẩn đoán: số đo heap / p95 / hạn xả) theo run_id; mặc định không giữ
+          if (process.env.STAB_TAP_DIR && existsSync(tap)) { mkdirSync(process.env.STAB_TAP_DIR, { recursive: true }); copyFileSync(tap, path.join(process.env.STAB_TAP_DIR, `${run.run_id}.tap`)); }
           runs.push(run);
         }
         delete process.env.STAB_SEED;
         const tests = mergeSeedRuns(runs); const worst = runs.find((x) => x.run_status !== 'PASS') ?? runs[0];
-        next.files[f] = { sha: current(f), exit: worst.exit, run_id: worst.run_id, run_status: worst.run_status, tests, ...(runs.some((x) => x.crash_run_id) ? { native_crash_retries: runs.filter((x) => x.crash_run_id).map(({ seed, crash_run_id }) => ({ seed, crash_run_id })) } : {}), ...(runs.length > 1 ? { seed_runs: runs.map(({ seed, run_id, run_status, crash_run_id }) => ({ seed, run_id, run_status, ...(crash_run_id ? { crash_run_id } : {}) })) } : {}) };
+        next.files[f] = { ...(only ? { at: new Date().toISOString(), commit: next.commit, dirty, node: process.version, platform: process.platform, machine: process.env.STAB_MACHINE ?? null } : {}), sha: current(f), exit: worst.exit, run_id: worst.run_id, run_status: worst.run_status, tests, ...(runs.some((x) => x.crash_run_id) ? { native_crash_retries: runs.filter((x) => x.crash_run_id).map(({ seed, crash_run_id }) => ({ seed, crash_run_id })) } : {}), ...(runs.length > 1 ? { seed_runs: runs.map(({ seed, run_id, run_status, crash_run_id }) => ({ seed, run_id, run_status, ...(crash_run_id ? { crash_run_id } : {}) })) } : {}) };
         console.log(`  ${worst.run_status === 'PASS' ? '✓' : '✗'} ${f} — ${tests.length} ca · ${runs.map((x) => `lượt ${x.run_id} ${x.run_status}`).join(' · ')}`);
       }
     } finally { rmSync(tmp, { recursive: true, force: true }); }
@@ -230,7 +246,10 @@ if (isMain) {
       const bad = Object.entries(next.files).filter(([, e]) => e.run_status !== 'PASS');
       console.log(`stability --budget=${budgetName}: ${files.length - bad.length}/${files.length} tệp PASS — không ghi bằng chứng (chỉ một phần vai)`); process.exit(bad.length ? 1 : 0);
     }
-    evidence = next;
+    if (only) {
+      const files2 = { ...evidence.files, ...next.files };
+      evidence = { ...evidence, files: files2, partial: [...(evidence.partial ?? []), { at: next.at, commit: next.commit, dirty, budget: budgetName, only, node: process.version, platform: process.platform, machine: process.env.STAB_MACHINE ?? null, files: Object.keys(next.files) }] };
+    } else evidence = next;
     writeFileSync(path.join(ROOT, EVIDENCE), JSON.stringify(evidence, null, 2) + '\n');
     rmSync(path.join(ROOT, SIG), { force: true }); // bằng chứng đã đổi ⇒ chữ ký cũ không còn đúng
   }

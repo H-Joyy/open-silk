@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-18 09:05 PM Johnny Chu - Chu Hoàng Anh] STAB RS-01 / PS-01 -->
+- **Trust:** RS-01 (heap / RSS) and PS-01 (latency / errors) have verifiers that read the owner-approved budgets (Q-STAB-1/2 A) and run the golden module in a separate process. Positive and systematic cases count only on the linux-ref machine (a container limited to 2 CPU + 4 GiB with Postgres inside, `sh tools/stab-linux-ref.sh`); elsewhere they are skipped, so the property is BLOCKED, never PASS. Mutants (kept ~4 KB heap per round, 10 % slow rounds, one failing round) are caught on any machine. PS-03 (queue / retry / drain after a dispatcher is killed and restarted) gets the same treatment (Q-STAB-3 A). Fixed L-214: a `skip: null` option made node:test report a case that ran as SKIP. `stability-maturity --only=ID,…` runs a few properties and merges them into the existing evidence, recording machine and commit.
+
 <!-- [2026-12-18 10:04 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05c SCG-7 — sửa cờ lặp -->
 - **CLI (fix):** `bizcity tool run silk.new --contributor gh:x --from @sha` no longer fails with "--contributor is not allowed" (0.9.6 bug: the parser gave a string, the operation wanted a list). `--contributor` / `--from` stay a single string when given once (`intake.report`, `migrate meta` unchanged) and become a list when repeated; list operations accept one value too. `silk.shadow --business-path` now takes its value (it was parsed as a switch). A one-value flag given twice is refused with "takes one value". New test `scg7-cli-flags.test.mjs` goes through the real parser (`main`).
 
