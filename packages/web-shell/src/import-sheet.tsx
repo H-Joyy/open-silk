@@ -13,6 +13,7 @@ import { useEffect, useRef, useState, type ReactElement } from 'react';
 import type { Call } from './components.js';
 import type { ScreenMeta } from './model.js';
 import { useT } from './i18n.js';
+import { intlLocale } from './format.js';
 import { Btn } from './ui-kit.js';
 import {
   AUTO_PICK, IMPORT_LIMITS, buildMapping, chooseColumn, decodeDownload, encodeFile, errorsCsv, headersOf, importActions, jobView, loadRemembered, mapRows, mappingBlocked, precheckFile,
@@ -74,7 +75,7 @@ export interface ImportSheetProps {
  * @bizcity-role UIX DAT
  */
 export function ImportSheet({ meta, call, onClose, onWritten, initial }: ImportSheetProps): ReactElement {
-  const { t } = useT();
+  const { t, locale } = useT(); const loc = intlLocale(locale); // [2026-12-18 11:55 PM Võ Hoàng] PHASE-008 VFER-017 — số đếm trong câu theo ngôn ngữ (đóng góp)
   const ids = importActions(meta);
   const [s, setS] = useState<ImportState>({ ...emptyImportState(), ...initial });
   const set = (p: Partial<ImportState>) => setS((o) => ({ ...o, ...p }));
@@ -168,8 +169,8 @@ export function ImportSheet({ meta, call, onClose, onWritten, initial }: ImportS
             <input type="file" accept=".xlsx,.csv" onChange={(e) => { const f = e.target.files?.[0]; if (f) void pick(f); }} />
           </label>}
       <ul className="bz-imp-limits">
-        <li>{t('import.limit.now', { rows: IMPORT_LIMITS.syncRows.toLocaleString('vi-VN'), mb: IMPORT_LIMITS.syncMb })}</li>
-        <li>{t('import.limit.bg', { rows: IMPORT_LIMITS.bgRows.toLocaleString('vi-VN'), mb: IMPORT_LIMITS.bgMb })}</li>
+        <li>{t('import.limit.now', { rows: IMPORT_LIMITS.syncRows.toLocaleString(loc), mb: IMPORT_LIMITS.syncMb })}</li>
+        <li>{t('import.limit.bg', { rows: IMPORT_LIMITS.bgRows.toLocaleString(loc), mb: IMPORT_LIMITS.bgMb })}</li>
         <li>{t('import.limit.cols', { cols: IMPORT_LIMITS.cols })}</li>
       </ul>
       {errBox}
@@ -184,7 +185,7 @@ export function ImportSheet({ meta, call, onClose, onWritten, initial }: ImportS
     body = <>
       <p className="bz-imp-target">{t('import.file_line', { name: s.file?.name ?? '' })}</p>
       {s.mode === 'bg' && <div className="bz-imp-bg" role="status">
-        <b>{s.bgRows ? t('import.bg.big', { rows: s.bgRows.toLocaleString('vi-VN') }) : t('import.bg.big_unknown')}</b> {t('import.bg.bell')}
+        <b>{s.bgRows ? t('import.bg.big', { rows: s.bgRows.toLocaleString(loc) }) : t('import.bg.big_unknown')}</b> {t('import.bg.bell')}
         <label><input type="checkbox" checked={s.autoWrite} onChange={(e) => set({ autoWrite: e.target.checked })} /> {t('import.bg.auto_write')}</label>
       </div>}
       {errBox}
@@ -214,9 +215,9 @@ export function ImportSheet({ meta, call, onClose, onWritten, initial }: ImportS
     body = <>
       <p className="bz-imp-target">{t('import.file_line', { name: s.job.fileName })}</p>
       <div className="bz-imp-job" data-phase={v.phase} role="status">
-        <b>{t(`import.job.${v.phase}`, { written: s.job.written.toLocaleString('vi-VN'), errors: s.job.errorCount.toLocaleString('vi-VN'), label })}</b>
-        {v.percent !== null && v.poll && <progress max={100} value={v.percent} aria-label={t('import.job.progress', { done: (v.phase === 'writing' ? s.job.written : s.job.checked).toLocaleString('vi-VN'), total: s.job.total.toLocaleString('vi-VN') })} />}
-        {v.poll && <span className="bz-hint">{t('import.job.progress', { done: (v.phase === 'writing' ? s.job.written : s.job.checked).toLocaleString('vi-VN'), total: s.job.total.toLocaleString('vi-VN') })} · {t('import.bg.bell')}</span>}
+        <b>{t(`import.job.${v.phase}`, { written: s.job.written.toLocaleString(loc), errors: s.job.errorCount.toLocaleString(loc), label })}</b>
+        {v.percent !== null && v.poll && <progress max={100} value={v.percent} aria-label={t('import.job.progress', { done: (v.phase === 'writing' ? s.job.written : s.job.checked).toLocaleString(loc), total: s.job.total.toLocaleString(loc) })} />}
+        {v.poll && <span className="bz-hint">{t('import.job.progress', { done: (v.phase === 'writing' ? s.job.written : s.job.checked).toLocaleString(loc), total: s.job.total.toLocaleString(loc) })} · {t('import.bg.bell')}</span>}
         {v.phase === 'errors' && <span className="bz-hint">{t('import.nothing_written_rule')}</span>}
       </div>
       {errBox}
@@ -225,7 +226,7 @@ export function ImportSheet({ meta, call, onClose, onWritten, initial }: ImportS
       {v.canCancel && <Btn onClick={() => jobDo('core.imports.cancel')}>{t('import.job.cancel')}</Btn>}
       {v.phase === 'errors' && <Btn onClick={() => call('core.imports.errors', { id: s.job!.id }).then((r) => saveDownload(decodeDownload(r, 'loi-nhap.csv')), () => undefined)}>{t('import.errors_csv')}</Btn>}
       {v.phase === 'errors' && <Btn onClick={() => setS(emptyImportState())}>{t('import.again')}</Btn>}
-      {v.phase === 'waiting' && <Btn tone="primary" className="bz-primary" onClick={() => jobDo('core.imports.write')}>{t('import.write', { count: (s.job.total - s.job.errorCount).toLocaleString('vi-VN') })}</Btn>}
+      {v.phase === 'waiting' && <Btn tone="primary" className="bz-primary" onClick={() => jobDo('core.imports.write')}>{t('import.write', { count: (s.job.total - s.job.errorCount).toLocaleString(loc) })}</Btn>}
       <Btn onClick={onClose}>{v.poll ? t('import.bg.close') : t('import.close')}</Btn>
     </footer>;
   } else if (s.step === 3 && s.result) {
@@ -234,15 +235,15 @@ export function ImportSheet({ meta, call, onClose, onWritten, initial }: ImportS
     const cols = s.rows.filter((x) => x.header);
     body = <>
       <div className="bz-imp-nums">
-        <span data-k="ok"><b>{r.ok.toLocaleString('vi-VN')}</b>{t('import.num.ok')}</span>
-        <span data-k="bad"><b>{bad.toLocaleString('vi-VN')}</b>{t('import.num.bad')}</span>
+        <span data-k="ok"><b>{r.ok.toLocaleString(loc)}</b>{t('import.num.ok')}</span>
+        <span data-k="bad"><b>{bad.toLocaleString(loc)}</b>{t('import.num.bad')}</span>
         <span data-k="written"><b>0</b>{t('import.num.written')}</span>
       </div>
       {bad > 0 && <>
         <p className="bz-state bz-error" role="alert">{t('import.nothing_written_rule')}</p>
         <table className="bz-table bz-imp-errs"><thead><tr><th>{t('import.csv.row')}</th><th>{t('import.csv.field')}</th><th>{t('import.csv.error')}</th></tr></thead>
           <tbody>{r.errors.slice(0, 100).map((e, i) => <tr key={`${e.row}.${e.field}.${i}`}><td data-l={t('import.csv.row')}>{e.row}</td><td data-l={t('import.csv.field')}>{labels[e.field] ?? e.field}</td><td data-l={t('import.csv.error')}>{e.message}</td></tr>)}</tbody></table>
-        {bad > 100 && <p className="bz-hint">{t('import.more_errors', { count: (bad - 100).toLocaleString('vi-VN') })}</p>}
+        {bad > 100 && <p className="bz-hint">{t('import.more_errors', { count: (bad - 100).toLocaleString(loc) })}</p>}
       </>}
       {r.preview.length > 0 && <details className="bz-imp-preview" open={bad === 0}><summary>{t('import.preview', { count: r.preview.length })}</summary>
         <table className="bz-table"><thead><tr>{cols.map((c) => <th key={c.field}>{c.label}</th>)}</tr></thead>
@@ -253,12 +254,12 @@ export function ImportSheet({ meta, call, onClose, onWritten, initial }: ImportS
     foot = <footer><Btn disabled={!!s.busy} onClick={() => set({ step: 2, err: null })}>{t('import.back')}</Btn>
       {bad > 0 && <Btn onClick={() => saveDownload(decodeDownload({ filename: 'loi-nhap.csv', contentType: 'text/csv; charset=utf-8', content: errorsCsv(r.errors, labels, t), encoding: 'utf8' }))}>{t('import.errors_csv')}</Btn>}
       <Btn tone="primary" className="bz-primary" busy={s.busy === 'writing'} disabled={bad > 0 || r.ok === 0 || !!s.busy} onClick={() => void write()}>
-        {bad > 0 ? t('import.write_blocked', { count: r.ok.toLocaleString('vi-VN'), errors: bad.toLocaleString('vi-VN') }) : t('import.write', { count: r.ok.toLocaleString('vi-VN') })}</Btn></footer>;
+        {bad > 0 ? t('import.write_blocked', { count: r.ok.toLocaleString(loc), errors: bad.toLocaleString(loc) }) : t('import.write', { count: r.ok.toLocaleString(loc) })}</Btn></footer>;
   } else {
     const n = s.written ?? s.job?.written ?? 0;
-    body = <div className="bz-state bz-ok" role="status">{t('import.done', { count: n.toLocaleString('vi-VN'), label })}</div>;
+    body = <div className="bz-state bz-ok" role="status">{t('import.done', { count: n.toLocaleString(loc), label })}</div>;
     foot = <footer><Btn onClick={() => setS(emptyImportState())}>{t('import.another')}</Btn>
-      <Btn tone="primary" className="bz-primary" onClick={onClose}>{t('import.view_new', { count: n.toLocaleString('vi-VN') })}</Btn></footer>;
+      <Btn tone="primary" className="bz-primary" onClick={onClose}>{t('import.view_new', { count: n.toLocaleString(loc) })}</Btn></footer>;
   }
 
   const reached = s.job && jobView(s.job).phase === 'done' ? 4 : s.step;
