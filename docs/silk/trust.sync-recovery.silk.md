@@ -9,7 +9,7 @@ keywords: [RC-03, đồng bộ, hội tụ, gửi trùng, inbox, sync recovery, 
 version: 0.1.0
 language: vi
 repo: hoanganh8389/open-silk
-commit: d5e0d58a06a739ec9aac7ed861bab13836a5fa55
+commit: d975e894943c68910c6d8591272d0238feddc03d
 updated: 2026-12-18
 origin: retrospective
 spec: proposed

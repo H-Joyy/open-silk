@@ -1,6 +1,6 @@
 {
   "_note": "[2026-12-16 09:24 PM Johnny Chu - Chu Hoàng Anh] STAB-P0 (lane I) — catalog 30 thuộc tính ổn định (10 nhóm × 3). Bổ sung cho Trust Engine, KHÔNG phải 10 trụ cột Trust mới; không đổi trọng số T01–T09. Chỉ khai thuộc tính, verifier, oracle, phạm vi — KHÔNG ghi PASS / FAIL ở đây: kết quả do tools/stability-maturity.mjs --run sinh vào stability-evidence-latest.json. `related` = test nền tái dùng được (chưa phải verifier, không tính mức). `review` = chủ duyệt phạm vi + oracle; null ⇒ mức tính M0 dù có bằng chứng (hiện \"chờ duyệt\").",
-  "version": "0.9-draft",
+  "version": "0.10-draft",
   "rubric": {
     "version": "M0-M5 0.1-draft",
     "approved": false,
@@ -59,6 +59,11 @@
       "version": "0.9-draft",
       "date": "2026-12-18",
       "change": "PS-03 hết khai blocked: verifier stab-ps03-queue-drain đọc approved_budget (Q-STAB-3 A, thêm outage_s = 10 cùng số đã duyệt), positive / systematic chỉ tính trên linux-ref; lượt linux-ref đầu là lượt đo trước khi chốt. Sửa L-214: skip: null làm ca đã chạy bị báo SKIP — mọi verifier tải đi qua boQua()."
+    },
+    {
+      "version": "0.10-draft",
+      "date": "2026-12-18",
+      "change": "BC-03 hết khai blocked: verifier stab-bc03-app-smoke (Q-STAB-4 A) chứng nhận personal-assets trên hai thẻ phát hành mới nhất bằng tools/app-tren-ban-phat-hanh.mjs + smoke sao lưu / khôi phục cách ly (examples/personal-assets/test/smoke/restore.smoke.mjs). Hết BLOCKED trong catalog: 30/30 có verifier."
     }
   ],
   "pillars": [
@@ -1136,22 +1141,42 @@
       "reuse": "EXTEND",
       "mandatory": false,
       "review": null,
-      "scope": null,
-      "oracle": null,
-      "methods": [],
-      "required_variants": [],
-      "verifiers": [],
+      "scope": "app trong approved_budget.certify_first (hiện personal-assets) × hai thẻ phát hành v* mới nhất: toàn bộ test của app trên worktree của thẻ (tools/app-tren-ban-phat-hanh.mjs, bỏ qua ⇒ không đạt) + smoke examples/<app>/test/smoke/restore.smoke.mjs trên cùng lõi phát hành: tạo → đọc lại qua API → sổ yêu cầu + sổ kiểm toán → pg_dump → khôi phục vào CSDL cách ly → vân dữ liệu khớp",
+      "oracle": "hợp đồng viết tay từ approved_budget (Q-STAB-4 A): công cụ A04 in KẾT LUẬN: ĐẠT và smoke có ca qua, 0 ca bỏ qua, ở cả thẻ mới nhất (positive) và thẻ liền trước (systematic); vân dữ liệu (fingerprintDatabase của lõi phát hành) của bản khôi phục khớp bản gốc",
+      "methods": [
+        "matrix",
+        "targeted-mutation"
+      ],
+      "required_variants": [
+        "latest-release",
+        "previous-release",
+        "restore"
+      ],
+      "verifiers": [
+        {
+          "role": "positive",
+          "file": "packages/platform/test/stab-bc03-app-smoke.test.mjs",
+          "names": [
+            "STAB BC-03 positive"
+          ]
+        },
+        {
+          "role": "systematic",
+          "file": "packages/platform/test/stab-bc03-app-smoke.test.mjs",
+          "names": [
+            "STAB BC-03 systematic"
+          ]
+        },
+        {
+          "role": "negative",
+          "file": "packages/platform/test/stab-bc03-app-smoke.test.mjs",
+          "names": [
+            "STAB BC-03 negative"
+          ]
+        }
+      ],
       "related": [],
-      "plan": "Ma trận app theo ghim chính xác (T04.matrix-*), test trên CSDL có dữ liệu; không suy ra từ typecheck",
-      "blocked": {
-        "reason": "danh sách app đã duyệt (Q-STAB-4 A, 2026-12-18): chứng nhận personal-assets trước; chưa có bộ smoke 4 bước và chưa có verifier",
-        "needs": [
-          "bộ smoke personal-assets: tạo, đọc lại, một hành động ghi sổ, khôi phục bản sao lưu trên CSDL mẫu",
-          "verifier chạy tools/ma-tran-ban-phat-hanh.mjs --strict trên artifact đã phát hành",
-          "open-cake sau UAR-05A, open-ketoan sau UAR-05B"
-        ],
-        "since": "2026-12-18"
-      },
+      "plan": "Q-STAB-4 A: personal-assets trước; đột biến lõi rỗng + mất một dòng sau khôi phục",
       "silk": {
         "id": "trust.app-compatibility",
         "version": "0.1.0",
@@ -1199,7 +1224,12 @@
           "restore-backup"
         ],
         "strict": true
-      }
+      },
+      "known_gaps": [
+        "Chỉ personal-assets; open-cake chờ UAR-05A, open-ketoan chờ UAR-05B",
+        "Không phụ thuộc seed: 5 seed DEEP lặp cùng một phép thử",
+        "Smoke chạy qua app.inject, chưa qua HTTP thật; app trong repo, chưa phải repo ngoài"
+      ]
     },
     {
       "id": "SM-01",

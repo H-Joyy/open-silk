@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-18 10:16 PM Johnny Chu - Chu Hoàng Anh] STAB BC-03 -->
+- **Trust:** BC-03 has a verifier (Q-STAB-4 A). It certifies `personal-assets` on the two newest release tags: the app's own suite on the released core (`tools/app-tren-ban-phat-hanh.mjs`) plus a smoke on the same core, `examples/personal-assets/test/smoke/restore.smoke.mjs`. The smoke creates and reads back an asset, checks the request and audit ledgers, backs up, restores into an isolated database and compares data fingerprints. No stability property is declared BLOCKED any more.
+
 <!-- [2026-12-18 10:07 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05c SCG-7 — cờ --pr-body / --assets -->
 - **CLI (fix):** `bizcity tool run silk.gate --pr-body <file>` and `tool run intake.start --assets <…>` no longer fail with "unexpected argument(s)" (0.9.6: the parser did not know these value flags). A test now checks that every value flag in the tool allowlist is a value flag of the parser.
 

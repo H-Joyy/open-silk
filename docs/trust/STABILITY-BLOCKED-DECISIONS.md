@@ -74,6 +74,15 @@ Mỗi quyết định gồm: đề xuất, công cụ dùng lại (không thêm 
 
 PS-01 vượt SLO trên linux-ref (ca dương p95 65,3 ms, một biến thể systematic 51,7 ms > 50 ms). Chủ chọn (2026-12-18): **giữ SLO, PS-01 ở FAIL, coi là việc tối ưu hiệu năng** — ghi ở `approved_budget.on_fail` của PS-01, việc mở là PERF-PS01 ở CLAIMS. Không nới SLO, không đổi hồ sơ tải.
 
+## Kết quả sau khi viết verifier <!-- [2026-12-18 10:16 PM Johnny Chu - Chu Hoàng Anh] STAB BC-03 -->
+
+| Mã | Thuộc tính | Kết quả | Ở đâu |
+|---|---|---|---|
+| Q-STAB-1 | RS-01 | PASS (linux-ref, 5 seed) | #810 |
+| Q-STAB-2 | PS-01 | FAIL — chủ giữ SLO, PERF-PS01 | #810 |
+| Q-STAB-3 | PS-03 | PASS (linux-ref, đo trước khi chốt) | #810 |
+| Q-STAB-4 | BC-03 | PASS (v0.9.6 + v0.9.5, 5 seed) | #812 |
+
 ## Máy linux-ref <!-- [2026-12-18 09:05 PM Johnny Chu - Chu Hoàng Anh] STAB RS-01 / PS-01 -->
 
 Một container `postgres:16` (Debian bookworm) chạy trên máy dev, giới hạn cgroup **2 CPU + 4 GiB** (`--cpus=2 --memory=4g`), Node 22, Postgres chạy ngay trong container, mã lấy từ commit đã commit. Verifier RS-01 / PS-01 tự kiểm `STAB_MACHINE=linux-ref`, Linux, `cpu.max = 200000 100000`, `memory.max = 4294967296`; sai một điều ⇒ bỏ qua ⇒ BLOCKED, không PASS. Chạy: `sh tools/stab-linux-ref.sh RS-01,PS-01` (gộp vào bằng chứng bằng `stability-maturity --only`). Đây là cấu hình cố định trên cùng một máy vật lý, không phải máy đo riêng (ghi ở known_gaps); chủ muốn máy khác thì đổi định nghĩa ở đây và trong `_stab-load.mjs`.

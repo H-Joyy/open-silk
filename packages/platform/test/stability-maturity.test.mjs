@@ -72,9 +72,10 @@ test('blocked có lý do ⇒ BLOCKED, mức 0, nêu điều cần; khai thiếu 
   assert.equal(M.score([{ level: r.level, health: r.health }]).coverage, 0, 'BLOCKED không tính là có kết quả hợp lệ');
   const cat = JSON.parse(readFileSync(new URL('../../../docs/trust/stability-properties.json', import.meta.url), 'utf8'));
   const broken = structuredClone(cat);
-  const i = broken.properties.findIndex((p) => !p.verifiers?.length); // hết P2 mọi thuộc tính không verifier đều đã blocked — làm hỏng khai báo của một cái
+  // [2026-12-18 10:16 PM Johnny Chu - Chu Hoàng Anh] STAB BC-03 — catalog 0.10 hết thuộc tính blocked: dựng một cái không verifier để làm hỏng khai báo blocked
+  const i = 0; broken.properties[i].verifiers = []; broken.properties[i].scope = null; broken.properties[i].oracle = null;
   broken.properties[i].blocked = { reason: 'x' };
-  const j = broken.properties.findIndex((p) => p.verifiers?.length);
+  const j = broken.properties.findIndex((p, k) => k !== i && p.verifiers?.length);
   broken.properties[j].blocked = b;
   const bad = M.validateCatalog(broken);
   assert.ok(bad.some((x) => /blocked cần/.test(x)) && bad.some((x) => /không khai blocked/.test(x)), bad.join('\n'));
