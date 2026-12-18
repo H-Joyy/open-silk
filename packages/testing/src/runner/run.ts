@@ -9,6 +9,7 @@ import { runBatch, type BatchContext } from './batch.js';
 import type { RunnerConfig } from './config.js';
 import { adminUrl, freeConnections, withServerLock } from './isolate.js';
 import { sourceState, testDigest, type Batch, type TestPlan } from './plan.js';
+import { shadowOutcome, type ShadowOutcome } from './shadow.js';
 
 const HARD_CAP = 8;
 
@@ -47,7 +48,11 @@ export interface RunOptions {
 }
 
 /** Result of one run: the parent run id and its judged verdict. */
-export interface RunOutcome extends Verdict { run_id: string; workers: number; duration_ms: number }
+export interface RunOutcome extends Verdict {
+  run_id: string; workers: number; duration_ms: number;
+  /* [2026-12-18 01:29 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-2 — đối chiếu đề xuất chọn bóng với lượt đủ; vắng khi không có đề xuất */
+  shadow?: ShadowOutcome;
+}
 
 interface Progress { done: number; active: number; passed: number; failed: number; skipped: number }
 
@@ -100,18 +105,33 @@ async function prepare(o: RunOptions, env: NodeJS.ProcessEnv): Promise<{ admin: 
   return { admin, ...decided };
 }
 
-function metrics(v: Verdict, workers: number, batches: number, results: BatchResult[]): Manifest['metrics'] {
-  const m = (key: string, value: number, unit: string, direction: string) => ({ key, value, unit, direction });
-  const out = [m('files_expected', v.filesExpected, 'files', 'bounded'), m('files_terminal', v.filesTerminal, 'files', 'higher'), m('workers', workers, 'workers', 'bounded'), m('batches', batches, 'batches', 'bounded')];
+const metric = (key: string, value: number, unit: string, direction: string) => ({ key, value, unit, direction });
+
+// [2026-12-18 01:29 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-2 — đề xuất chọn bóng đối chiếu với lượt đủ: tệp hỏng mà đề xuất sẽ hoãn = sót
+function shadowOf(plan: TestPlan, results: BatchResult[]): ShadowOutcome | undefined {
+  return plan.shadow && plan.scope === 'full' ? shadowOutcome(plan.shadow, results.flatMap((r) => r.files ?? [])) : undefined;
+}
+
+function metrics(v: Verdict, workers: number, results: BatchResult[], plan: TestPlan): Manifest['metrics'] {
+  const m = metric;
+  const out = [m('files_expected', v.filesExpected, 'files', 'bounded'), m('files_terminal', v.filesTerminal, 'files', 'higher'), m('workers', workers, 'workers', 'bounded'), m('batches', plan.batches.length, 'batches', 'bounded')];
   // [2026-12-17 09:19 AM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM-1 — thời gian tới mẻ hỏng đầu tiên; vắng khi không mẻ nào hỏng
   const failed = results.filter((r) => r.status !== 'PASS' && typeof r.ended_ms === 'number').map((r) => r.ended_ms!);
   if (failed.length) out.push(m('first_failure_ms', Math.min(...failed), 'ms', 'lower'));
+  const s = shadowOf(plan, results);
+  if (s) out.push(m('shadow_impacted', s.impacted, 'files', 'bounded'), m('shadow_deferred', s.deferred, 'files', 'bounded'), m('shadow_missed', s.missed.length, 'files', 'lower'));
   return out;
 }
 
 // commit / lock chưa biết thì vắng, không ghi null (R-VR-2)
 function manifestSource({ commit, dirty, lock_digest }: TestPlan['source']): Record<string, unknown> {
   return { ...(commit ? { commit } : {}), dirty, ...(lock_digest ? { lock_digest } : {}) };
+}
+
+function recipeCommand(plan: TestPlan, workers: number): string[] {
+  const order = plan.priority ? ['--prioritize'] : [];
+  const shadow = plan.shadow ? ['--shadow-since', plan.shadow.since_commit] : [];
+  return ['bizcity-test', 'run', '--workers', String(workers), ...order, ...shadow];
 }
 
 function manifestOf(o: RunOptions, head: { run_id: string; started_at: string }, v: Verdict, extra: { duration_ms: number; workers: number; artifacts: unknown[]; results: BatchResult[] }): Manifest {
@@ -121,12 +141,12 @@ function manifestOf(o: RunOptions, head: { run_id: string; started_at: string },
     schema: 'bizcity_verification_run@1', ...head, repo: o.plan.repo,
     scope: { mode: o.plan.scope, name: o.profile ?? 'default' }, kind: 'test', runner: 'bizcity-test', runner_version: o.toolVersion,
     source: manifestSource(o.plan.source),
-    recipe: { command: ['bizcity-test', 'run', '--workers', String(extra.workers), ...(o.plan.priority ? ['--prioritize'] : [])], config_digest: o.plan.config_digest, test_digest: o.plan.test_digest, missing: ['fixture_digest', 'source_digest'] },
+    recipe: { command: recipeCommand(o.plan, extra.workers), config_digest: o.plan.config_digest, test_digest: o.plan.test_digest, missing: ['fixture_digest', 'source_digest'] },
     environment: { type: env.CI ? 'ci' : 'local', os: process.platform, arch: process.arch, runtime: `node ${process.version}`, ...(o.config.database ? { db_engine: 'postgres' } : {}) },
     finished_at: new Date(Math.max(Date.parse(head.started_at), Date.now())).toISOString(), duration_ms: extra.duration_ms,
     status: v.status, exit_code: v.status === 'PASS' ? 0 : 1,
     ...(first ? { reason: { code: first.code, message: redactText(`${first.file ? `${first.file}: ` : ''}${first.message} (${v.problems.length} problem(s))`, { roots: [o.appDir] }).slice(0, 400) } } : {}),
-    counts: v.counts, metrics: metrics(v, extra.workers, o.plan.batches.length, extra.results), artifacts: extra.artifacts,
+    counts: v.counts, metrics: metrics(v, extra.workers, extra.results, o.plan), artifacts: extra.artifacts,
     relations: o.retryOf ? { retry_of: o.retryOf } : {},
     provenance: { type: 'machine', tool: '@bizcity/testing/runner', tool_version: o.toolVersion },
   } as Manifest;
@@ -158,7 +178,8 @@ export async function runPlan(o: RunOptions): Promise<RunOutcome> {
   const facts = { timedOut: total.aborted, aborted: !!o.signal?.aborted, sourceAfter: sourceState(o.appDir), testDigestAfter: digestOrEmpty(o) };
   const verdict = judgeRun(o.plan, results, facts, o.config.allowSkips);
   save(o, head, verdict, { results, duration_ms, workers });
-  return { ...verdict, run_id: head.run_id, workers, duration_ms };
+  const shadow = shadowOf(o.plan, results);
+  return { ...verdict, run_id: head.run_id, workers, duration_ms, ...(shadow ? { shadow } : {}) };
 }
 
 // tệp test bị xoá giữa chừng ⇒ không băm được ⇒ coi như đã đổi (không ném)
