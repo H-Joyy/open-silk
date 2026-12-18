@@ -9,8 +9,8 @@ keywords: [RL-01, phát hành, chữ ký, digest, artifact, release signature, t
 version: 0.1.0
 language: vi
 repo: hoanganh8389/open-silk
-commit: aa5f43cb85bb9485593cbe337f1b38b2c47d56e9
-updated: 2026-12-17
+commit: d304529dd8df236dfd936d3191cba28a6e9332a3
+updated: 2026-12-18
 origin: retrospective
 spec: proposed
 implementation: partial
@@ -49,6 +49,7 @@ artifact phát hành trùng digest với artifact đã kiểm và có chữ ký 
 
 - Khoá ký tạm của test, không phải khoá phát hành thật
 - Chưa cài gói tgz đã nhận rồi so hành vi (chỉ băm + chữ ký)
+- Lỗi đã gặp `docs/LOI-DA-GAP.md#L-213` (KG · P2, đã sửa)
 - Kết quả PASS của verifier chỉ đúng trong phạm vi ở trên; không suy rộng, không chuyển sang repo khác. Độ trưởng thành và health đọc ở docs/trust/STABILITY-MATURITY.md (máy sinh), không ghi ở đây.
 
 ## Tests
