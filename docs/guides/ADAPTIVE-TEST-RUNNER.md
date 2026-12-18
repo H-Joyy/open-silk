@@ -110,11 +110,14 @@ On the same Open Silk change as above, with `*.md` and `CITATION.cff` ignored: 2
 
 | Fix undone | Test files that failed | Proposal | Missed |
 |---|---|---|---|
-| #678 | none: no test catches it | 0 files, not confident | 0 |
+| #678 | none on Windows: the test that guards it is skipped there (see below) | 0 files, not confident | 0 |
 | #622 | `kiem-tien.test.mjs` | 0 files, not confident | 1 |
 | L-206 (#653) | `entity-activities`, `l206-tra-chu-module` | 0 files, not confident | 2 |
 | L-202 (#587) | `l202-mat-ket-noi` | 0 files, not confident | 1 |
 | L-200 (#564) | `l200-touch-api-key` | 0 files, not confident | 1 |
+
+<!-- [2026-12-18 04:18 PM Johnny Chu - Chu Hoàng Anh] ONE-SILK ATM — #678 có test, chỉ chạy trên POSIX -->
+#678 is not a test gap. It makes backup files readable only by the service account (`0600`, folders `0700`), and `backup-access-retry.test.mjs` checks exactly that, but skips the check on Windows, where POSIX file modes do not exist. These runs were on Windows, so the case was `SKIP`, not a catch. Run once more on Linux (Postgres 16, Node 22, same commit family, isolated test database): with the fix the case passed; with the fix undone it failed (`expected: 384` = `0o600`, `actual: 420` = `0o644`). Seven platform test files skip a case on Windows; run the suite on Linux before you say a fix is covered.
 
 The baseline run had no failing file. Trust Silks name test files, not source files, so a source change never reaches them: every proposal deferred all 204 files and was rightly marked not confident. Linking tests to source files by import was checked on the same five failing files, without running anything: direct imports catch 2 of 5; transitive imports catch 4 of 5 but propose 127 to 161 of 204 files; `kiem-tien.test.mjs` reads source as data through a scanner and no import graph reaches it. The first run of #622 stopped after 49 s with no output (the runner process itself crashed, see L-212) and was run again. So `--shadow-since` stays a measurement: `shadow_missed` must reach 0 on real changes, with a confident proposal, before any file is skipped.
 
