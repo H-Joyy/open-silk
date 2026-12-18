@@ -65,14 +65,14 @@ function load(root: string, id: string): { m?: Manifest; failed?: string[] | nul
 const eq = (a: unknown, b: unknown): boolean | null => (a == null || b == null ? null : a === b);
 
 /**
- * Compare a baseline run with a candidate run of the same command. Read-only.
+ * Compare a baseline run with a candidate run of the same command. Read-only. A candidate that failed with no failed case in its report is UNKNOWN (cases may not have run).
  * @bizcity-role TST CTR
  * @bizcity-use Khi cần biết lượt kiểm mới có làm hỏng ca nào vốn đạt ở lượt nền hay không, mà vẫn thấy đủ các ca hỏng sẵn.
  */
 export function compareRuns(root: string, baseline: string, candidate: string): Comparison {
   const b = load(root, baseline); const c = load(root, candidate);
   const input = inputOf(b.m, c.m);
-  const reasons = reasonsOf(b, c, input.same_command, baseline === candidate);
+  const reasons = reasonsOf(b, c, input.same_command, { baseline, candidate });
   const bf = new Set(b.failed ?? []); const cf = new Set(c.failed ?? []);
   const res = { baseline, candidate, input, new: [...cf].filter((x) => !bf.has(x)), existing: [...cf].filter((x) => bf.has(x)), fixed: [...bf].filter((x) => !cf.has(x)), reasons };
   if (reasons.length) return { ...res, status: 'UNKNOWN' };
@@ -84,9 +84,13 @@ function inputOf(bm: Manifest | undefined, cm: Manifest | undefined): Comparison
   const b = pickInput(bm); const c = pickInput(cm);
   return { same_commit: eq(b.commit, c.commit), same_lock: eq(b.lock, c.lock), same_command: b.command !== null && b.command === c.command };
 }
-function reasonsOf(b: Loaded, c: Loaded, sameCommand: boolean, sameRun: boolean): string[] {
-  const reasons = [b.why, c.why].filter((x): x is string => !!x);
+// [2026-12-18 01:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-07b — lượt mới FAIL mà báo cáo KHÔNG có ca hỏng nào: lệnh hỏng ở chỗ báo cáo không ghi (worker test sập, lỗi ngoài ca) ⇒
+//   có thể có ca chưa chạy, nên không biết ⇒ UNKNOWN, không CLEAR. Lượt NỀN như vậy thì không đổi: ca nền thiếu chỉ làm ca hỏng mới bị tính là NEW (phía an toàn).
+const incomplete = (x: Loaded, id: string): string | null =>
+  x.m?.status === 'FAIL' && x.failed?.length === 0 ? `${id}: the command failed (exit ${x.m.exit_code ?? '?'}) but its report has no failed case — some cases may not have run (e.g. a crashed test worker)` : null;
+function reasonsOf(b: Loaded, c: Loaded, sameCommand: boolean, ids: { baseline: string; candidate: string }): string[] {
+  const reasons = [b.why, c.why, incomplete(c, ids.candidate)].filter((x): x is string => !!x);
   if (b.m && c.m && !sameCommand) reasons.push('the two runs executed different commands — not comparable');
-  if (sameRun) reasons.push('baseline and candidate are the same run');
+  if (ids.baseline === ids.candidate) reasons.push('baseline and candidate are the same run');
   return reasons;
 }
