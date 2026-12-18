@@ -54,8 +54,12 @@ const VALUE_FLAGS = new Set(['--dir', '--keep', '--prefix', '--admin-url', '--ap
   // [2026-12-16 01:36 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05b — cờ có giá trị của tool run intake.start / intake.report
   // [2026-12-16 02:39 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-AT-20 — cờ của tool run silk.new (--rule lặp được)
   '--title', '--intent', '--rule', '--keywords', '--related', '--distinct-from', '--language', '--repo-name', '--origin',
-  '--task', '--target', '--query', '--decision', '--ids', '--pr', '--contributor', '--attribution', '--mode', '--runs', '--compare', '--required-skipped', '--review', '--manual', '--body', '--rules-used', '--changed-reason', '--profile', '--agent']);
-const MULTI_FLAGS = new Set(['--param', '--rule', '--plan', '--tool-receipt', '--app-ledger', '--apply-receipt']); // lặp được: --param a=1 --param b=2 ⇒ ['a=1', 'b=2']
+  '--task', '--target', '--query', '--decision', '--ids', '--pr', '--contributor', '--attribution', '--mode', '--runs', '--compare', '--required-skipped', '--review', '--manual', '--body', '--rules-used', '--changed-reason', '--profile', '--agent',
+  // [2026-12-18 09:55 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05c SCG-7 — silk.shadow --business-path (trước đây parser coi là công tắc ⇒ luôn bị từ chối)
+  '--business-path']);
+const MULTI_FLAGS = new Set(['--param', '--rule', '--plan', '--tool-receipt', '--app-ledger', '--apply-receipt', '--business-path']);
+// [2026-12-18 09:55 PM Johnny Chu - Chu Hoàng Anh] PHASE-009 UIU-05c SCG-7 — một giá trị là chuỗi (intake.report --contributor, migrate meta --from); lặp lại ⇒ danh sách (silk.new ghi công nhiều người, nhiều nguồn)
+const LIST_WHEN_REPEATED = new Set(['--contributor', '--from']); // lặp được: --param a=1 --param b=2 ⇒ ['a=1', 'b=2']
 
 const USAGE = `bizcity <command> [--json]   (alias: opensilk)
 
@@ -199,7 +203,10 @@ export function parseArgs(argv) {
       if (VALUE_FLAGS.has(name)) {
         const v = eq > 0 ? a.slice(eq + 1) : argv[i + 1];
         if (v === undefined || (eq < 0 && v.startsWith('--'))) throw usage(`${name} needs a value`);
-        if (MULTI_FLAGS.has(name)) (flags[name.slice(2)] ??= []).push(v); else flags[name.slice(2)] = v;
+        const k = name.slice(2);
+        if (MULTI_FLAGS.has(name)) (flags[k] ??= []).push(v);
+        else if (LIST_WHEN_REPEATED.has(name) && flags[k] !== undefined) flags[k] = [].concat(flags[k], v);
+        else flags[k] = v;
         if (eq < 0) i += 1;
       } else flags[name.slice(2)] = true;
     } else pos.push(a);
